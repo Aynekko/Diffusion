@@ -2278,7 +2278,7 @@ int HUD_RenderFrame( const ref_viewpass_t *rvp )
 
 	SMAA();
 
-	if( gl_fsr->value > 0.0f )
+	if( gl_fsr->value > 0.0f && gl_renderscale->value <= 1.0f )
 		FSR();
 	else
 		DownScale();

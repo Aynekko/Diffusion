@@ -1568,9 +1568,6 @@ void Enhance( void )
 
 void FSR( void )
 {
-	if( gl_fsr->value <= 0.0f )
-		return;
-
 	if( IsBuildingCubemaps() )
 		return;
 
@@ -1702,7 +1699,7 @@ void SMAA( void )
 
 void DownScale( void )
 {
-	if( gl_renderscale->value >= 1.0f )
+	if( gl_renderscale->value == 1.0f )
 		return;
 
 	GL_Setup2D();

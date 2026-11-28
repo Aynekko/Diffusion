@@ -2171,7 +2171,7 @@ void R_VidInit( void )
 	if( gl_renderscale->value <= 0.0f )
 		CVAR_SET_FLOAT( "gl_renderscale", 1.0f );
 
-	tr.renderscale = bound( 0.25f, gl_renderscale->value, 1.0f );
+	tr.renderscale = bound( 0.25f, gl_renderscale->value, 2.0f );
 
 	// get the actual screen size
 	glState.width = RENDER_GET_PARM( PARM_SCREEN_WIDTH, 0 ) * tr.renderscale;
