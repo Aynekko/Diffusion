@@ -362,6 +362,8 @@ static const dllfunc_t fbofuncs[] =
 { "glDeleteRenderbuffers"                 , (void **)&pglDeleteRenderbuffers },
 { "glGenRenderbuffers"                    , (void **)&pglGenRenderbuffers },
 { "glRenderbufferStorage"                 , (void **)&pglRenderbufferStorage },
+{ "glRenderbufferStorageMultisample"      , (void **)&pglRenderbufferStorageMultisample },
+{ "glBlitFramebuffer"                     , (void **)&pglBlitFramebuffer },
 { "glGetRenderbufferParameteriv"          , (void **)&pglGetRenderbufferParameteriv },
 { "glIsFramebuffer"                       , (void **)&pglIsFramebuffer },
 { "glBindFramebuffer"                     , (void **)&pglBindFramebuffer },
@@ -947,7 +949,6 @@ bool R_Init( void )
 
 	R_InitWeather();
 	R_GrassInit();
-	InitPostEffects();
 	
 	pglPointSize( 10.0f );
 

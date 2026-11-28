@@ -2373,6 +2373,7 @@ void R_DrawLightForSurfList( plight_t *pl )
 	const bool bUseRefractedWater = (!tr.lowmemory && (gl_water_refraction->value > 0) && (e->curstate.renderfx != kRenderFxNoRefraction) && (tr.waterTextures.Count() > 0));
 
 	bool bGotScreencopy = false;
+	bool bSceneResolved = false;
 
 	glsl_program_t *cur_shader = NULL;
 
@@ -2564,9 +2565,18 @@ void R_DrawLightForSurfList( plight_t *pl )
 					GL_Bind( GL_TEXTURE4, tr.screen_depth ); // u_DepthMap
 					if( !bGotScreencopy )
 					{
-						pglCopyTexSubImage2D( GL_TEXTURE_2D, 0, 0, 0, 0, 0, glState.width, glState.height );
+						bSceneResolved = R_ResolveSceneForSampling();
+						if( !bSceneResolved )
+							pglCopyTexSubImage2D( GL_TEXTURE_2D, 0, 0, 0, 0, 0, glState.width, glState.height );
+
 						bGotScreencopy = true;
 					}
+
+					if( bSceneResolved )
+						GL_Bind( GL_TEXTURE4, R_SceneDepthTexture() ); // u_DepthMap
+					else
+						GL_Bind( GL_TEXTURE4, tr.screen_depth ); // u_DepthMap
+
 					Vector2D screensizeinv = Vector2D( 1.0f / (float)glState.width, 1.0f / (float)glState.height );
 					pglUniform2fARB( RI->currentshader->u_ScreenSizeInv, screensizeinv.x, screensizeinv.y );
 				}
@@ -2878,6 +2888,7 @@ void R_DrawBrushList( void )
 	int i;
 
 	bool bGotScreencopy = false;
+	bool bSceneResolved = false;
 
 	GL_Cull( GL_FRONT );
 
@@ -3097,23 +3108,31 @@ void R_DrawBrushList( void )
 			// diffusion - refracted water!!!
 			if( FBitSet( s->flags, SURF_WATER ) && bUseRefractedWater )
 			{
-				// request screen depth
-				GL_Bind( GL_TEXTURE6, tr.screen_depth ); // u_DepthMap
 				if( !bGotScreencopy )
-					pglCopyTexSubImage2D( GL_TEXTURE_2D, 0, 0, 0, 0, 0, glState.width, glState.height );
+				{
+					bGotScreencopy = true;
+					bSceneResolved = R_ResolveSceneForSampling();
 
-				// request screen color
-				GL_Bind( GL_TEXTURE3, tr.screen_color ); // u_ScreenMap
-				if( !bGotScreencopy )
-					pglCopyTexSubImage2D( GL_TEXTURE_2D, 0, 0, 0, 0, 0, glState.width, glState.height );
+					if( !bSceneResolved )
+					{
+						// no MSAA (or subview): old path, depth then color
+						GL_Bind( GL_TEXTURE6, tr.screen_depth );
+						pglCopyTexSubImage2D( GL_TEXTURE_2D, 0, 0, 0, 0, 0, glState.width, glState.height );
+
+						GL_Bind( GL_TEXTURE3, tr.screen_color );
+						pglCopyTexSubImage2D( GL_TEXTURE_2D, 0, 0, 0, 0, 0, glState.width, glState.height );
+					}
+				}
+
+				// bind every time, texture units may have changed since the last water surface
+				GL_Bind( GL_TEXTURE6, bSceneResolved ? R_SceneDepthTexture() : tr.screen_depth ); // u_DepthMap
+				GL_Bind( GL_TEXTURE3, bSceneResolved ? R_SceneColorTexture() : tr.screen_color ); // u_ScreenMap
 
 				GL_Bind( GL_TEXTURE4, tr.waterTextures[(int)(tr.time * 20.0f) % tr.waterTextures.Count()] ); // u_NormalMap
 
 			//	float brushbounds = 4096.0f;// 2.0f * (e->curstate.mins - e->curstate.maxs).Length();
 			//	pglUniform1fARB( RI->currentshader->u_zFar, -brushbounds );
 				pglUniform2fARB( RI->currentshader->u_ScreenSizeInv, screensizeinv.x, screensizeinv.y );
-
-				bGotScreencopy = true;
 			}
 
 			// diffusion - interior mapping

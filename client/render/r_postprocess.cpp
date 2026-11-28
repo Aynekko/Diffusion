@@ -29,12 +29,6 @@ GNU General Public License for more details.
 #define TARGET_SIZE256	256
 #define TARGET_SIZE512	512
 
-#ifdef __APPLE__
-static const bool bSCENE_FBO = true;
-#else
-static const bool bSCENE_FBO = false;
-#endif
-
 bool ApplyGaussBlur = false;
 static int ScreenWaterTexture = 0;
 static int ScreenAO1 = 0;
@@ -65,7 +59,27 @@ static GLuint pp_native_fbo;
 static int pp_cur;
 static bool pp_active;
 
+// MSAA: the default framebuffer is multisampled by the window/driver, but our scene FBOs are
+// plain textures, so they never were. The scene draws into this multisampled FBO instead and is
+// resolved (blitted) into pp_scene_fbo[0] right before the first post effect reads the screen.
+static GLuint pp_msaa_fbo;
+static GLuint pp_msaa_color_rb;
+static GLuint pp_msaa_depth_rb;
+static bool pp_msaa_resolved;
+
+#ifndef GL_READ_FRAMEBUFFER_EXT
+#define GL_READ_FRAMEBUFFER_EXT		0x8CA8
+#define GL_DRAW_FRAMEBUFFER_EXT		0x8CA9
+#endif
+#ifndef GL_SAMPLES
+#define GL_SAMPLES			0x80A9
+#endif
+#ifndef GL_MAX_SAMPLES
+#define GL_MAX_SAMPLES			0x8D57
+#endif
+
 void RenderFSQ( int wide, int tall );
+void R_ResolveSceneTarget( void );
 
 static GLuint PP_CreateFBO( int color, int depth )
 {
@@ -103,6 +117,14 @@ static void InitSceneTarget( void )
 	}
 
 	PP_DeleteFBO( pp_native_fbo );
+	PP_DeleteFBO( pp_msaa_fbo );
+
+	if( pp_msaa_color_rb )
+		pglDeleteRenderbuffers( 1, &pp_msaa_color_rb );
+	if( pp_msaa_depth_rb )
+		pglDeleteRenderbuffers( 1, &pp_msaa_depth_rb );
+	pp_msaa_color_rb = pp_msaa_depth_rb = 0;
+	pp_msaa_resolved = true;
 
 	if( pp_depth )
 		FREE_TEXTURE( pp_depth );
@@ -132,30 +154,118 @@ static void InitSceneTarget( void )
 	if( tr.screen_color_native )
 		pp_native_fbo = PP_CreateFBO( tr.screen_color_native, 0 );
 
+	// use the same sample count the window's default framebuffer was created with,
+	// so MSAA follows whatever the engine/user configured (0 = MSAA is off)
 	pglBindFramebuffer( GL_FRAMEBUFFER_EXT, 0 );
+
+	GLint samples = 0, maxSamples = 0;
+	pglGetIntegerv( GL_SAMPLES, &samples );
+	pglGetIntegerv( GL_MAX_SAMPLES, &maxSamples );
+	samples = Q_min( samples, maxSamples );
+
+	if( samples > 1 && pglRenderbufferStorageMultisample && pglBlitFramebuffer )
+	{
+		// formats must match the resolve targets (scenecolor / scenedepth textures) or the blit fails
+		pglGenRenderbuffers( 1, &pp_msaa_color_rb );
+		pglBindRenderbuffer( GL_RENDERBUFFER_EXT, pp_msaa_color_rb );
+		pglRenderbufferStorageMultisample( GL_RENDERBUFFER_EXT, samples, GL_RGBA8, glState.width, glState.height );
+
+		pglGenRenderbuffers( 1, &pp_msaa_depth_rb );
+		pglBindRenderbuffer( GL_RENDERBUFFER_EXT, pp_msaa_depth_rb );
+		pglRenderbufferStorageMultisample( GL_RENDERBUFFER_EXT, samples, GL_DEPTH_COMPONENT24, glState.width, glState.height );
+		pglBindRenderbuffer( GL_RENDERBUFFER_EXT, 0 );
+
+		pglGenFramebuffers( 1, &pp_msaa_fbo );
+		pglBindFramebuffer( GL_FRAMEBUFFER_EXT, pp_msaa_fbo );
+		pglFramebufferRenderbuffer( GL_FRAMEBUFFER_EXT, GL_COLOR_ATTACHMENT0_EXT, GL_RENDERBUFFER_EXT, pp_msaa_color_rb );
+		pglFramebufferRenderbuffer( GL_FRAMEBUFFER_EXT, GL_DEPTH_ATTACHMENT_EXT, GL_RENDERBUFFER_EXT, pp_msaa_depth_rb );
+		pglDrawBuffer( GL_COLOR_ATTACHMENT0_EXT );
+		pglReadBuffer( GL_COLOR_ATTACHMENT0_EXT );
+		ValidateFBO();
+
+		pglBindFramebuffer( GL_FRAMEBUFFER_EXT, 0 );
+	}
+}
+
+static void PP_BlitMSAA( void )
+{
+	// scissor would clip the blit
+//	const bool scissor = pglIsEnabled( GL_SCISSOR_TEST ) != 0;
+//	if( scissor )
+//		pglDisable( GL_SCISSOR_TEST );
+
+	pglBindFramebuffer( GL_READ_FRAMEBUFFER_EXT, pp_msaa_fbo );
+	pglBindFramebuffer( GL_DRAW_FRAMEBUFFER_EXT, pp_scene_fbo[pp_cur] );
+	pglBlitFramebuffer( 0, 0, glState.width, glState.height, 0, 0, glState.width, glState.height, GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT, GL_NEAREST );
+
+//	if( scissor )
+//		pglEnable( GL_SCISSOR_TEST );
+}
+
+// copies the multisampled scene (color + depth) into the single-sampled scene FBO and
+// switches drawing to it for good. Only the first call after R_BeginSceneTarget does work.
+void R_ResolveSceneTarget( void )
+{
+	if( !pp_active || !pp_msaa_fbo || pp_msaa_resolved )
+		return;
+
+	pp_msaa_resolved = true;
+	PP_BlitMSAA();
+
+	// everything drawn from now on (post effects, HUD overlays) goes to the resolved target
+	pglBindFramebuffer( GL_FRAMEBUFFER_EXT, pp_scene_fbo[pp_cur] );
+}
+
+// mid-scene screen read (water refraction etc). With MSAA active, glCopyTexSubImage2D can't read
+// the multisampled FBO, so resolve into the scene textures instead and keep drawing with MSAA.
+// Returns true if R_SceneColorTexture() / R_SceneDepthTexture() now hold the screen,
+// false if the caller must do its usual glCopyTexSubImage2D.
+bool R_ResolveSceneForSampling( void )
+{
+	if( !pp_active || !pp_msaa_fbo || pp_msaa_resolved || glState.frameBuffer != FBO_MAIN )
+		return false;
+
+	PP_BlitMSAA();
+	pglBindFramebuffer( GL_FRAMEBUFFER_EXT, pp_msaa_fbo );
+	return true;
+}
+
+int R_SceneColorTexture( void )
+{
+	return pp_color[pp_cur];
+}
+
+int R_SceneDepthTexture( void )
+{
+	return pp_depth;
 }
 
 GLuint R_MainFramebuffer( void )
 {
-	return pp_active ? pp_scene_fbo[pp_cur] : 0;
+	if( !pp_active )
+		return 0;
+
+	if( pp_msaa_fbo && !pp_msaa_resolved )
+		return pp_msaa_fbo;
+
+	return pp_scene_fbo[pp_cur];
 }
 
 void R_BeginSceneTarget( void )
 {
-	if( !bSCENE_FBO )
-	{
-		pp_active = false;
-		return;
-	}
-	
 	pp_cur = 0;
 	pp_active = pp_scene_fbo[0] && !IsBuildingCubemaps();
+
+	// the multisampled path costs fps (bigger FBO + resolve blits), so only use it when MSAA is
+	// actually wanted. "resolved = true" makes every MSAA branch below fall through to the plain path.
+	const bool useMSAA = (pp_msaa_fbo && gl_msaa->value > 0.0f && gl_smaa->value <= 0.0f);
+	pp_msaa_resolved = !useMSAA;
 
 	if( !pp_active )
 		return;
 
 	glState.frameBuffer = FBO_MAIN;
-	pglBindFramebuffer( GL_FRAMEBUFFER_EXT, pp_scene_fbo[pp_cur] );
+	pglBindFramebuffer( GL_FRAMEBUFFER_EXT, R_MainFramebuffer( ));
 	GL_DepthMask( GL_TRUE );
 	pglClearColor( 0.0f, 0.0f, 0.0f, 1.0f );
 	pglClear( GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT );
@@ -165,6 +275,8 @@ void R_PresentSceneTarget( void )
 {
 	if( !pp_active )
 		return;
+
+	R_ResolveSceneTarget(); // no post effects ran this frame, still need the MSAA resolve
 
 	pp_active = false;
 	pglBindFramebuffer( GL_FRAMEBUFFER_EXT, 0 );
@@ -179,7 +291,12 @@ void R_PresentSceneTarget( void )
 // subviews like mirrors draw into their own framebuffers, those still need the old copies
 static bool PP_Enabled( void )
 {
-	return pp_active && glState.frameBuffer == FBO_MAIN;
+	if( !pp_active || glState.frameBuffer != FBO_MAIN )
+		return false;
+
+	// every post helper asks this first, so the MSAA resolve happens before the first screen read
+	R_ResolveSceneTarget();
+	return true;
 }
 
 static int PP_Capture( int texture, int unit )
@@ -291,11 +408,6 @@ static void InitAutoExposure(void)
 	}
 
 	pglBindFramebuffer( GL_FRAMEBUFFER_EXT, 0 );
-}
-
-void InitPostEffects( void )
-{
-	
 }
 
 static void InitSSAO( void )
