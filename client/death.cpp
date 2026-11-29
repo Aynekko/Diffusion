@@ -38,9 +38,9 @@ struct DeathNoticeItem
 #define DEATHNOTICE_TOP		32
 #define DEATHNOTICE_RIGHT	40
 #define DEATHNOTICE_ROUNDING 7
-#define DEATHNOTICE_SPACING 60
+#define DEATHNOTICE_SPACING 6
 
-static int DEATHNOTICE_DISPLAY_TIME = 6;
+static float DEATHNOTICE_DISPLAY_TIME = 6.0f;
 DeathNoticeItem rgDeathNoticeList[MAX_DEATHNOTICES+1];
 
 float g_ColorBlue[3] = { 0.6f, 0.8f, 1.0f };
@@ -103,7 +103,9 @@ int CHudDeathNotice :: Draw( float flTime )
 	if( CVAR_TO_BOOL( ui_is_active ) )
 		return 0;
 	
-	int x, y, r, g, b;
+	int x, r, g, b;
+
+	float y_current = 0.0f;
 
 	for( int i = 0; i < MAX_DEATHNOTICES; i++ )
 	{
@@ -122,12 +124,22 @@ int CHudDeathNotice :: Draw( float flTime )
 		rgDeathNoticeList[i].flDisplayTime = Q_min( rgDeathNoticeList[i].flDisplayTime, gHUD.m_flTime + DEATHNOTICE_DISPLAY_TIME );
 
 		// Draw the death notice
-		rgDeathNoticeList[i].ypos_lerp = lerp( rgDeathNoticeList[i].ypos_lerp, YRES( DEATHNOTICE_TOP ) + (DEATHNOTICE_SPACING * i), 7.0f * g_fFrametime );
-		y = rgDeathNoticeList[i].ypos_lerp;
+		rgDeathNoticeList[i].ypos_lerp = lerp( rgDeathNoticeList[i].ypos_lerp, YRES( DEATHNOTICE_TOP ) + y_current + (DEATHNOTICE_SPACING * gHUD.fScale), 7.0f * g_fFrametime );
+
+		const float y = rgDeathNoticeList[i].ypos_lerp;
+		float total_height = 0;
 
 		int id = (rgDeathNoticeList[i].iId == -1) ? m_HUD_d_skull : rgDeathNoticeList[i].iId;
 		const float SpriteHeight = gHUD.GetSpriteRect( id ).bottom - gHUD.GetSpriteRect( id ).top;
 		x = ScreenWidth - DEATHNOTICE_RIGHT - ConsoleStringLen( rgDeathNoticeList[i].szVictim ) - ( gHUD.GetSpriteRect( id ).right - gHUD.GetSpriteRect( id ).left );
+
+		// see what's taller - text or sprite, to get total height
+		total_height = SpriteHeight;
+		if( TTF_GetCharHeight() > total_height )
+			total_height = TTF_GetCharHeight();
+
+		// add in rectangle borders
+		total_height += 5.0f;
 
 		if( !rgDeathNoticeList[i].iSuicide )
 			x -= (10 + ConsoleStringLen( rgDeathNoticeList[i].szKiller ));
@@ -135,13 +147,21 @@ int CHudDeathNotice :: Draw( float flTime )
 		// diffusion - if there's our name in this deathnotice, draw background
 		if( CheckLocalPlayerName( rgDeathNoticeList[i].szVictim ) || CheckLocalPlayerName( rgDeathNoticeList[i].szKiller ) )
 		{
-			// -5 and +10 are the 5px rectangle extensions to the left and right
-			FillRoundedRGBA( x - 5, y - (SpriteHeight * 0.25f), ScreenWidth - x - DEATHNOTICE_RIGHT + 10, SpriteHeight + 5, DEATHNOTICE_ROUNDING, 0.5f, 0.5f, 0.5f, 0.5f );
+			const int border = 10;
+			FillRoundedRGBA( x - border, y, ScreenWidth - x - DEATHNOTICE_RIGHT + border + border, total_height, DEATHNOTICE_ROUNDING, 0.5f, 0.5f, 0.5f, 0.5f );
 		}
+
+		const float txt_y_pos = y + ((total_height - TTF_GetCharHeight()) * 0.5f);
+		const float spr_y_pos = y + ((total_height - SpriteHeight) * 0.5f);
 
 		// and now, draw killer's name
 		if( !rgDeathNoticeList[i].iSuicide )
-			x = 10 + DrawConsoleString( x, y, rgDeathNoticeList[i].szKiller );
+		{
+			const float *kc = rgDeathNoticeList[i].KillerColor;
+			if( kc )
+				gEngfuncs.pfnDrawSetTextColor( kc[0], kc[1], kc[2] );
+			x = 10 + DrawConsoleString( x, txt_y_pos, rgDeathNoticeList[i].szKiller );
+		}
 
 		r = 255;
 		g = 80;
@@ -157,12 +177,17 @@ int CHudDeathNotice :: Draw( float flTime )
 
 		// Draw death weapon
 		SPR_Set( gHUD.GetSprite( id ), r, g, b );
-		SPR_DrawAdditive( 0, x, y - (SpriteHeight * 0.25f), &gHUD.GetSpriteRect( id ));
+		SPR_DrawAdditive( 0, x, spr_y_pos, &gHUD.GetSpriteRect( id ));
 
 		x += (gHUD.GetSpriteRect( id ).right - gHUD.GetSpriteRect( id ).left );
 
 		// Draw victims name
-		x = DrawConsoleString( x, y, rgDeathNoticeList[i].szVictim );
+		const float *vc = rgDeathNoticeList[i].VictimColor;
+		if( vc )
+			gEngfuncs.pfnDrawSetTextColor( vc[0], vc[1], vc[2] );
+		x = DrawConsoleString( x, txt_y_pos, rgDeathNoticeList[i].szVictim );
+
+		y_current += total_height + (DEATHNOTICE_SPACING * gHUD.fScale);
 	}
 
 	return 1;

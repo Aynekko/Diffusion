@@ -716,7 +716,9 @@ int TTF_PfnDrawString( int x, int y, const char *str, int r, int g, int b )
 
 int TTF_PfnDrawConsoleString( int x, int y, const char *string )
 {
-	return x + TTF_DrawString( (float)x, (float)y, string, s_textColor, g_pTTFDefault, TTF_PFN_FLAGS );
+	int w = TTF_DrawString( (float)x, (float)y, string, s_textColor, g_pTTFDefault, TTF_PFN_FLAGS );
+	s_textColor[0] = s_textColor[1] = s_textColor[2] = 255;
+	return x + w;
 }
 
 void TTF_PfnDrawConsoleStringLen( const char *string, int *length, int *height )
