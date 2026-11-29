@@ -32,6 +32,8 @@ struct DeathNoticeItem
 	float	*KillerColor;
 	float	*VictimColor;
 	float ypos_lerp;
+	int iKillerIndex;
+	int iVictimIndex;
 };
 
 #define MAX_DEATHNOTICES	5
@@ -63,16 +65,6 @@ float *GetClientColor( int clientIndex )
 	return NULL;
 }
 
-bool CheckLocalPlayerName( const char *playername )
-{
-	char *localname = (char *)CVAR_GET_STRING( "name" );
-
-	if( !Q_strcmp( playername, localname ) )
-		return true;
-
-	return false;
-}
-
 DECLARE_MESSAGE( m_DeathNotice, DeathMsg );
 
 int CHudDeathNotice :: Init( void )
@@ -102,6 +94,9 @@ int CHudDeathNotice :: Draw( float flTime )
 {
 	if( CVAR_TO_BOOL( ui_is_active ) )
 		return 0;
+
+	cl_entity_t *localPlayer = gEngfuncs.GetLocalPlayer();
+	const int localIndex = localPlayer ? localPlayer->index : 0;
 	
 	int x, r, g, b;
 
@@ -145,7 +140,7 @@ int CHudDeathNotice :: Draw( float flTime )
 			x -= (10 + ConsoleStringLen( rgDeathNoticeList[i].szKiller ));
 
 		// diffusion - if there's our name in this deathnotice, draw background
-		if( CheckLocalPlayerName( rgDeathNoticeList[i].szVictim ) || CheckLocalPlayerName( rgDeathNoticeList[i].szKiller ) )
+		if( localIndex > 0 && (rgDeathNoticeList[i].iKillerIndex == localIndex || rgDeathNoticeList[i].iVictimIndex == localIndex) )
 		{
 			const int border = 10;
 			FillRoundedRGBA( x - border, y, ScreenWidth - x - DEATHNOTICE_RIGHT + border + border, total_height, DEATHNOTICE_ROUNDING, 0.5f, 0.5f, 0.5f, 0.5f );
@@ -203,6 +198,11 @@ int CHudDeathNotice :: MsgFunc_DeathMsg( const char *pszName, int iSize, void *p
 	int killer = READ_BYTE();
 	int victim = READ_BYTE();
 
+	if( killer > MAX_PLAYERS )
+		killer = 0; // invalid, treat as world
+	if( victim <= 0 || victim > MAX_PLAYERS )
+		victim = 255; // invalid or object, treat as non-player kill
+
 	char killedwith[32];
 
 	Q_strncpy( killedwith, "d_", 32 );
@@ -245,7 +245,7 @@ int CHudDeathNotice :: MsgFunc_DeathMsg( const char *pszName, int iSize, void *p
 	const char *victim_name = NULL;
 
 	// If victim is -1, the killer killed a specific, non-player object (like a sentrygun)
-	if((( char )victim) != -1 )
+	if( victim != 255 )
 		victim_name = g_PlayerInfoList[victim].name;
 
 	if( !victim_name )
@@ -261,7 +261,7 @@ int CHudDeathNotice :: MsgFunc_DeathMsg( const char *pszName, int iSize, void *p
 	}
 
 	// Is it a non-player object kill?
-	if( ((char)victim) == -1 )
+	if( victim == 255 )
 	{
 		rgDeathNoticeList[i].iNonPlayerKill = true;
 
@@ -281,6 +281,9 @@ int CHudDeathNotice :: MsgFunc_DeathMsg( const char *pszName, int iSize, void *p
 	int spr = gHUD.GetSpriteIndex( killedwith );
 
 	rgDeathNoticeList[i].iId = spr;
+
+	rgDeathNoticeList[i].iKillerIndex = killer;
+	rgDeathNoticeList[i].iVictimIndex = (victim == 255) ? 0 : victim;
 
 	DEATHNOTICE_DISPLAY_TIME = CVAR_GET_FLOAT( "hud_deathnotice_time" );
 	rgDeathNoticeList[i].flDisplayTime = gHUD.m_flTime + DEATHNOTICE_DISPLAY_TIME;
