@@ -892,6 +892,7 @@ public:
 	void MessageDraw( const char *pText, int x, int y );
 	void Enable( void );
 	void CloseWindow( bool mouse = false );
+	void RefreshFrame( int text_width = 0 );
 	
 	char m_szMOTD[MAX_MOTD_LENGTH];
 	const char *curText;

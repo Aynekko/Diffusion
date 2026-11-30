@@ -9,7 +9,7 @@
 The only purpose of this whole thing here is to show a fixed-sized window
 with a fixed-sized CLOSE button, and a text of any kind.
 Player reads the text and closes the window, that's all there is to it.
-The texts are taken from titles.txt or feeded by MOTD from server.
+The texts are taken from titles.txt or fed by MOTD from server.
 ====================================================================================
 */
 
@@ -26,6 +26,22 @@ int BtnTextWidth;
 #define BUTTON_HEIGHT 50
 
 DECLARE_MESSAGE( m_PseudoGUI, ShowNote );
+
+static int MeasureLine( const char *s )
+{
+	int w = 0;
+
+	TTF_ResetUtf8State();
+
+	while( *s && *s != '\n' )
+	{
+		unsigned char c = *s++;
+		if( c == '\r' ) continue;
+		w += TextMessageDrawChar( ScreenWidth + 1, ScreenHeight + 1, c, 0, 0, 0 );
+	}
+
+	return w;
+}
 
 void CPseudoGUI::CloseWindow( bool mouse )
 {
@@ -79,43 +95,8 @@ int CPseudoGUI::VidInit( void )
 	scrolled_lines = 0;
 
 	// init frame
-	rFrame.w = FRAME_WIDTH * gHUD.fScale;
-	rFrame.h = FRAME_HEIGHT * gHUD.fScale;
-	rFrame.x = (ScreenWidth / 2) - (rFrame.w / 2);
-	rFrame.y = (ScreenHeight / 2) - (rFrame.h / 2);
-	rFrame.r = rFrame.g = rFrame.b = 80.f / 255.f;
-	rFrame.a = 0.8f;
+	RefreshFrame();
 
-	// init Close button
-	rClose.w = rFrame.w * 0.5f;
-	rClose.h = BUTTON_HEIGHT * gHUD.fScale;
-	rClose.x = rFrame.x + (rFrame.w / 2) - (rClose.w / 2);
-	rClose.y = (rFrame.y + rFrame.h) - rClose.h - 20 * gHUD.fScale; // frame bottom - button height - 20
-	client_textmessage_t *MsgClose = TextMessageGet( "BTTN_CLOSE" );
-	BtnText = NULL;
-	if( MsgClose )
-	{
-		// we need to count the length to figure out the coordinates...
-		BtnText = MsgClose->pMessage;
-		BtnTextWidth = 0;
-		TTF_ResetUtf8State();
-		while( *BtnText )
-		{
-			if( *BtnText == '\n' )
-				break;
-			else
-			{
-				unsigned char c = *BtnText;
-				BtnTextWidth += TextMessageDrawChar( ScreenWidth + 1, ScreenHeight + 1, c, 0, 0, 0 );
-			}
-
-			BtnText++;
-		}
-
-		BtnText = MsgClose->pMessage;
-		rClose.w = BtnTextWidth + 300 * gHUD.fScale;
-		rClose.x = rFrame.x + (rFrame.w / 2) - (rClose.w / 2);
-	}
 	return 1;
 }
 
@@ -128,6 +109,41 @@ int CPseudoGUI::MsgFunc_ShowNote( const char *pszName, int iSize, void *pbuf )
 	Enable();
 
 	return 1;
+}
+
+void CPseudoGUI::RefreshFrame( int text_width )
+{
+	border = 60 * gHUD.fScale;
+
+	const float base_frame_width = FRAME_WIDTH * gHUD.fScale;
+	const float new_frame_width = border + text_width + border;
+
+	rFrame.w = (new_frame_width > base_frame_width) ? new_frame_width : base_frame_width;
+	rFrame.h = FRAME_HEIGHT * gHUD.fScale;
+	rFrame.x = (ScreenWidth / 2) - (rFrame.w / 2);
+	rFrame.y = (ScreenHeight / 2) - (rFrame.h / 2);
+	rFrame.r = rFrame.g = rFrame.b = 80.f / 255.f;
+	rFrame.a = 0.8f;
+
+	rClose.w = rFrame.w * 0.5f;
+	rClose.h = BUTTON_HEIGHT * gHUD.fScale;
+	rClose.x = rFrame.x + (rFrame.w / 2) - (rClose.w / 2);
+	rClose.y = (rFrame.y + rFrame.h) - rClose.h - 20 * gHUD.fScale; // frame bottom - button height - 20
+
+	BtnText = NULL;
+	client_textmessage_t *MsgClose = TextMessageGet( "BTTN_CLOSE" );
+	if( MsgClose )
+	{
+		// we need to count the length to figure out the coordinates...
+		BtnText = MsgClose->pMessage;
+		BtnTextWidth = MeasureLine( BtnText );
+		rClose.w = BtnTextWidth + 300 * gHUD.fScale;
+		rClose.x = rFrame.x + (rFrame.w / 2) - (rClose.w / 2);
+	}
+
+	text_start_x = rFrame.x + border;
+	text_start_y = rFrame.y + border;
+	text_frame_width = rFrame.w - border - border;
 }
 
 //==============================================================================
@@ -178,61 +194,14 @@ void CPseudoGUI::Enable( void )
 		}
 		tmp_text++;
 	}
+
+	// check last line width
+	if( width > totaltextWidth )
+		totaltextWidth = width;
 	
 	totaltextWidth += 5; // add a bit
 
-	border = 60 * gHUD.fScale;
-	text_start_x = rFrame.x + border;
-	text_start_y = rFrame.y + border;
-	text_frame_width = rFrame.w - border - border;
-
-	// re-init the frame if text is wider
-	if( totaltextWidth > text_frame_width )
-	{
-		float new_frame_width = border + totaltextWidth + border;
-		rFrame.w = new_frame_width;
-		rFrame.h = FRAME_HEIGHT * gHUD.fScale;
-		rFrame.x = (ScreenWidth / 2) - (rFrame.w / 2);
-		rFrame.y = (ScreenHeight / 2) - (rFrame.h / 2);
-		rFrame.r = rFrame.g = rFrame.b = 80.f / 255.f;
-		rFrame.a = 0.8f;
-
-		// init Close button
-		rClose.w = rFrame.w * 0.5f;
-		rClose.h = BUTTON_HEIGHT * gHUD.fScale;
-		rClose.x = rFrame.x + (rFrame.w / 2) - (rClose.w / 2);
-		rClose.y = (rFrame.y + rFrame.h) - rClose.h - 20 * gHUD.fScale; // frame bottom - button height - 20
-
-		client_textmessage_t *MsgClose = TextMessageGet( "BTTN_CLOSE" );
-		BtnText = NULL;
-		if( MsgClose )
-		{
-			// we need to count the length to figure out the coordinates...
-			BtnText = MsgClose->pMessage;
-			BtnTextWidth = 0;
-			TTF_ResetUtf8State();
-			while( *BtnText )
-			{
-				if( *BtnText == '\n' )
-					break;
-				else
-				{
-					unsigned char c = *BtnText;
-					BtnTextWidth += TextMessageDrawChar( ScreenWidth + 1, ScreenHeight + 1, c, 0, 0, 0 );
-				}
-
-				BtnText++;
-			}
-
-			BtnText = MsgClose->pMessage;
-			rClose.w = BtnTextWidth + 300 * gHUD.fScale;
-			rClose.x = rFrame.x + (rFrame.w / 2) - (rClose.w / 2);
-		}
-
-		text_start_x = rFrame.x + border;
-		text_start_y = rFrame.y + border;
-		text_frame_width = rFrame.w - border - border;
-	}
+	RefreshFrame( totaltextWidth );
 
 	m_iFlags |= HUD_ACTIVE;
 	active_button_alpha = 0;
@@ -304,7 +273,7 @@ void CPseudoGUI::MessageDraw( const char *pText, int x, int y )
 	int i, j;
 	const char *pLineStart;
 	const int totalHeight = (num_lines * TTF_GetCharHeight());
-	const int text_end_pos = (ScreenHeight / 2) - (rFrame.h / 2) + rFrame.h - (rClose.h * 3) + TTF_GetCharHeight();
+	const int text_end_pos = rFrame.y + rFrame.h - (rClose.h * 3) + TTF_GetCharHeight();
 	const int text_start_pos = y;
 	// we need to know how many lines went below the allowed drawing position
 	int lines_below = 1 + (totalHeight - (text_end_pos - text_start_pos)) / TTF_GetCharHeight();
