@@ -891,7 +891,7 @@ public:
 	int MsgFunc_ShowNote( const char *pszName, int iSize, void *pbuf );
 	void MessageDraw( const char *pText, int x, int y );
 	void Enable( void );
-	void CloseWindow( bool mouse = false );
+	bool CloseWindow( int keynum = -1, const char *pszCurrentBinding = NULL );
 	void RefreshFrame( int text_width = 0 );
 	
 	char m_szMOTD[MAX_MOTD_LENGTH];
@@ -910,6 +910,18 @@ public:
 	rectangle_t rClose;
 
 	bool DotInRect( rectangle_t *rect, int x, int y );
+
+	// scrollbar handle mouse dragging
+	void UpdateScroll( void );
+	bool MouseDown( void );
+	void MouseUp( void );
+
+	bool  scr_bDragging;
+	float scr_flDragGrab; // cursor offset inside the handle when grabbed
+	int   scr_iVisibleLines;
+	int   scr_iMaxScroll;
+	rectangle_t rTrack;
+	rectangle_t rHandle;
 };
 
 class CMouseCursor:public CHudBase

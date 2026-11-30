@@ -2,6 +2,7 @@
 #include "utils.h"
 #include "parsemsg.h"
 #include "r_local.h"
+#include "keydefs.h"
 
 /*
 ====================================================================================
@@ -43,18 +44,26 @@ static int MeasureLine( const char *s )
 	return w;
 }
 
-void CPseudoGUI::CloseWindow( bool mouse )
+bool CPseudoGUI::CloseWindow( int keynum, const char *pszCurrentBinding )
 {
-	if( mouse )
+	bool bClose = true;
+
+	if( keynum == K_MOUSE1 || !Q_strcmp( pszCurrentBinding, "+attack" ) )
 	{
 		if( !DotInRect( &rClose, gHUD.m_Cursor.x, gHUD.m_Cursor.y ) )
-			return;
+			bClose = false;
 	}
-	
-	// close the window
-	m_iFlags &= ~HUD_ACTIVE;
-	curText = NULL;
-	m_szMOTD[0] = '\0'; // terminate motd too
+
+	if( bClose )
+	{
+		// close the window
+		m_iFlags &= ~HUD_ACTIVE;
+		curText = NULL;
+		m_szMOTD[0] = '\0'; // terminate motd too
+		scr_bDragging = false;
+	}
+
+	return bClose;
 }
 
 bool CPseudoGUI::DotInRect( rectangle_t *rect, int x, int y )
@@ -82,6 +91,7 @@ int CPseudoGUI::Init( void )
 	HOOK_MESSAGE( ShowNote );
 	m_szMOTD[0] = '\0';
 	curText = NULL;
+	scr_bDragging = false;
 	gHUD.AddHudElem( this );
 	return 1;
 }
@@ -93,6 +103,7 @@ int CPseudoGUI::VidInit( void )
 	m_szMOTD[0] = '\0';
 	curText = NULL;
 	scrolled_lines = 0;
+	scr_bDragging = false;
 
 	// init frame
 	RefreshFrame();
@@ -206,6 +217,8 @@ void CPseudoGUI::Enable( void )
 	m_iFlags |= HUD_ACTIVE;
 	active_button_alpha = 0;
 	scrolled_lines = 0;
+	scr_bDragging = false;
+	UpdateScroll();
 
 	// set cursor position to a plausible place
 	gEngfuncs.pfnSetMousePos( gEngfuncs.GetWindowCenterX(), gEngfuncs.GetWindowCenterY() + ScreenHeight * 0.15f );
@@ -222,6 +235,22 @@ int CPseudoGUI::Draw( float flTime )
 
 	if( curText == NULL )
 		return 1;
+
+	UpdateScroll(); // this update needed here because it catches mousewheel movement
+
+	if( scr_bDragging )
+	{
+		if( scr_iMaxScroll > 0 )
+		{
+			float travel = rTrack.h - rHandle.h;
+			float pos = gHUD.m_Cursor.y - scr_flDragGrab - rTrack.y;
+			float frac = (travel > 0) ? bound( 0.0f, pos / travel, 1.0f ) : 0.0f;
+			scrolled_lines = (int)(frac * scr_iMaxScroll + 0.5f);
+			UpdateScroll();
+		}
+		else
+			scr_bDragging = false;
+	}
 
 	// draw darken frame
 	FillRoundedRGBA( rFrame.x, rFrame.y, rFrame.w, rFrame.h, 20, rFrame.r, rFrame.g, rFrame.b, rFrame.a );
@@ -267,88 +296,122 @@ int CPseudoGUI::Draw( float flTime )
 	return 1;
 }
 
-// basically a copy-paste from hudmessages
 void CPseudoGUI::MessageDraw( const char *pText, int x, int y )
 {
-	int i, j;
-	const char *pLineStart;
-	const int totalHeight = (num_lines * TTF_GetCharHeight());
-	const int text_end_pos = rFrame.y + rFrame.h - (rClose.h * 3) + TTF_GetCharHeight();
-	const int text_start_pos = y;
-	// we need to know how many lines went below the allowed drawing position
-	int lines_below = 1 + (totalHeight - (text_end_pos - text_start_pos)) / TTF_GetCharHeight();
-	const bool enable_scrollbar = (lines_below - 1 > 0);
-	int tmp_y, tmp_x;
+	const int ch = TTF_GetCharHeight();
+	const int first = scrolled_lines;
+	const int last = first + scr_iVisibleLines;
+	const char *p = pText;
+	int tmp_y = y;
 
-	if( enable_scrollbar )
+	for( int i = 0; i < num_lines && i < last; i++ )
 	{
-		scrolled_lines = bound( 0, scrolled_lines, lines_below - 1 );
-		tmp_y = y - scrolled_lines * TTF_GetCharHeight();
-	}
-	else
-		tmp_y = y;
+		const char *pLineStart = p;
 
-	const char *tmp_text = pText;
+		while( *p && *p != '\n' )
+			p++;
 
-	int lineLength = 0;
+		const int lineLength = p - pLineStart;
 
-	for( i = 0; i < num_lines; i++ )
-	{
-		if( enable_scrollbar )
-		{
-			if( i > num_lines - lines_below + scrolled_lines )
-				break;
-		}
-		
-		lineLength = 0;
-		pLineStart = tmp_text;
-		while( *tmp_text && *tmp_text != '\n' )
-		{
-			unsigned char c = *tmp_text;
-			lineLength++;
-			tmp_text++;
-		}
+		if( *p == '\n' )
+			p++;
 
-		tmp_text++; // Skip LF
-		tmp_x = x;
-
-		// if we scrolled down, we don't draw text lines above the allowed zone - skip
-		if( enable_scrollbar && i < scrolled_lines )
-		{
-			tmp_y += TTF_GetCharHeight();
+		if( i < first )
 			continue;
-		}
 
 		TTF_ResetUtf8State();
+		int tmp_x = x;
 
-		for( j = 0; j < lineLength; j++ )
+		for( int j = 0; j < lineLength; j++ )
 		{
-			unsigned char text = (unsigned char)pLineStart[j];
-			int next = tmp_x;
-
-			if( tmp_x >= 0 && tmp_y >= 0 && next <= ScreenWidth )
-				next += TextMessageDrawChar( tmp_x, tmp_y, text, 255, 255, 255 );
-			tmp_x = next;
+			unsigned char c = (unsigned char)pLineStart[j];
+			if( c == '\r' ) continue;
+			if( tmp_x >= 0 && tmp_y >= 0 && tmp_x <= ScreenWidth )
+				tmp_x += TextMessageDrawChar( tmp_x, tmp_y, c, 255, 255, 255 );
 		}
-		tmp_y += TTF_GetCharHeight();
+
+		tmp_y += ch;
 	}
 
 	TTF_FlushText();
 
-	if( enable_scrollbar && lines_below > 0 )
+	if( scr_iMaxScroll > 0 )
 	{
 		pglEnable( GL_MULTISAMPLE_ARB );
-		const float sbar_w = 20 * gHUD.fScale;
-		const float sbar_x = rFrame.x + rFrame.w - ((border - ( 15 * gHUD.fScale )) * 0.5f) - (sbar_w * 0.5f);
-		const float sbar_h = (text_end_pos - text_start_pos) + TTF_GetCharHeight();
-		FillRoundedRGBA( sbar_x, y, sbar_w, sbar_h, 2, 0.1f, 0.1f, 0.1f, 0.8f );
+		FillRoundedRGBA( rTrack.x, rTrack.y, rTrack.w, rTrack.h, 2, 0.1f, 0.1f, 0.1f, 0.8f );
 
-		// scrollbar handle
-		const float handle_x = sbar_x;
-		const float handle_y = y + ((sbar_h / num_lines) * scrolled_lines);
-		const float handle_h = sbar_h - ((sbar_h / num_lines) * (lines_below - 1));
-
-		FillRoundedRGBA( handle_x, handle_y, sbar_w, handle_h, 2, 0.5f, 0.5f, 0.5f, 0.8f );
+		// brighter while hovered or dragged
+		float v = (scr_bDragging || DotInRect( &rHandle, gHUD.m_Cursor.x, gHUD.m_Cursor.y )) ? 0.7f : 0.5f;
+		FillRoundedRGBA( rHandle.x, rHandle.y, rHandle.w, rHandle.h, 2, v, v, v, 0.8f );
 		pglDisable( GL_MULTISAMPLE_ARB );
 	}
+}
+
+//===========================================================================================
+// scrolling with mouse cursor
+//===========================================================================================
+void CPseudoGUI::UpdateScroll( void )
+{
+	const int ch = TTF_GetCharHeight();
+	const float areaH = (rClose.y - 20 * gHUD.fScale) - text_start_y;
+
+	scr_iVisibleLines = (ch > 0) ? (int)(areaH / ch) : 1;
+	if( scr_iVisibleLines < 1 ) scr_iVisibleLines = 1;
+
+	scr_iMaxScroll = num_lines - scr_iVisibleLines;
+	if( scr_iMaxScroll < 0 ) scr_iMaxScroll = 0;
+
+	scrolled_lines = bound( 0, scrolled_lines, scr_iMaxScroll );
+
+	rTrack.w = (int)(20 * gHUD.fScale + 0.5f);
+	rTrack.x = (int)(rFrame.x + rFrame.w - ((border - 15 * gHUD.fScale) * 0.5f) - rTrack.w * 0.5f + 0.5f);
+	rTrack.y = (int)(text_start_y + 0.5f);
+	rTrack.h = (int)(areaH + 0.5f);
+
+	if( scr_iMaxScroll > 0 )
+	{
+		int hh = (int)(rTrack.h * (float)scr_iVisibleLines / (float)num_lines + 0.5f);
+		const int minH = (int)(20 * gHUD.fScale + 0.5f);
+		if( hh < minH ) hh = minH;
+
+		const int travel = (int)rTrack.h - hh;
+
+		rHandle.x = rTrack.x;
+		rHandle.w = rTrack.w;
+		rHandle.h = hh;
+		rHandle.y = rTrack.y + (int)(travel * ((float)scrolled_lines / (float)scr_iMaxScroll) + 0.5f);
+	}
+}
+
+bool CPseudoGUI::MouseDown( void )
+{
+	if( !(m_iFlags & HUD_ACTIVE) || !curText )
+		return false;
+
+	UpdateScroll();
+
+	if( scr_iMaxScroll > 0 )
+	{
+		if( DotInRect( &rHandle, gHUD.m_Cursor.x, gHUD.m_Cursor.y ) )
+		{
+			scr_bDragging = true;
+			scr_flDragGrab = gHUD.m_Cursor.y - rHandle.y;
+			return true;
+		}
+
+		if( DotInRect( &rTrack, gHUD.m_Cursor.x, gHUD.m_Cursor.y ) )
+		{
+			// click on the track: page up/down
+			scrolled_lines += (gHUD.m_Cursor.y < rHandle.y) ? -scr_iVisibleLines : scr_iVisibleLines;
+			UpdateScroll();
+			return true;
+		}
+	}
+
+	return true;
+}
+
+void CPseudoGUI::MouseUp( void )
+{
+	scr_bDragging = false;
 }

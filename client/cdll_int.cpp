@@ -395,10 +395,24 @@ int HUD_Key_Event( int eventcode, int keynum, const char *pszCurrentBinding )
 		}
 	}
 
-	if( (gHUD.m_PseudoGUI.m_iFlags & HUD_ACTIVE) && (keynum == K_ENTER || keynum == K_MOUSE1 || bUseButton || !Q_strcmp(pszCurrentBinding, "+attack")) )
+	if( gHUD.m_PseudoGUI.m_iFlags & HUD_ACTIVE )
 	{
-		gHUD.m_PseudoGUI.CloseWindow( keynum == K_MOUSE1 || !Q_strcmp( pszCurrentBinding, "+attack" ) );
-		return 0;
+		if( keynum == K_ENTER || keynum == K_MOUSE1 || bUseButton || !Q_strcmp( pszCurrentBinding, "+attack" ) )
+		{
+			if( gHUD.m_PseudoGUI.CloseWindow( keynum, pszCurrentBinding ) )
+				return 0;
+		}
+
+		if( keynum == K_MOUSE1 ) // 241
+		{
+			if( eventcode == 1 ) // pressed down
+			{
+				if( gHUD.m_PseudoGUI.MouseDown() )
+					return 0;
+			}
+			else
+				gHUD.m_PseudoGUI.MouseUp();
+		}
 	}
 
 	if( gHUD.m_CodeInput.CodeInputScreenIsOn && bEscButton )
