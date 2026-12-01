@@ -142,7 +142,17 @@ void HUD_PlayerMove( struct playermove_s *ppmove, int server )
 static void InitFonts( void )
 {
 #ifdef STB_TRUETYPE_IMPLEMENTATION
-	g_pTTFDefault = TTF_LoadFont( g_FontFiles, g_NumFonts, 26 );   // 26 = line height in px at scale 1.0
+	TTF_OnVidRestart();
+
+	if( !g_pTTFDefault )
+		g_pTTFDefault = TTF_LoadFont( g_FontFiles, g_NumFonts, 26 );   // 26 = line height in px at scale 1.0
+
+	if( !g_pTTFDefault )
+	{
+		gHUD.iCharHeight = gHUD.m_scrinfo.iCharHeight;
+		return;
+	}
+
 	gEngfuncs.pfnDrawCharacter = TTF_PfnDrawCharacter;
 	gEngfuncs.pfnDrawConsoleString = TTF_PfnDrawConsoleString;
 	gEngfuncs.pfnDrawSetTextColor = TTF_PfnSetTextColor;
@@ -152,11 +162,8 @@ static void InitFonts( void )
 
 	float s = hud_fontscale->value;
 	if( s < 0.1f ) s = 0.1f;
-	if( g_pTTFDefault )
-	{
-		TTF_SetFontScale( g_pTTFDefault, s );
-		TTF_StringLen( g_pTTFDefault, "A", TTF_DRAW_HUD, NULL, &gHUD.iCharHeight );
-	}
+	TTF_SetFontScale( g_pTTFDefault, s );
+	TTF_StringLen( g_pTTFDefault, "A", TTF_DRAW_HUD, NULL, &gHUD.iCharHeight );
 	
 	// NOTE: gHUD.m_scrinfo.charWidths is not overwritten because it's not used.
 	// I measure character widths by drawing them offscreen, using TextMessageDrawChar
@@ -233,6 +240,10 @@ void HUD_Shutdown( void )
 		delete g_pParticleSystems;
 		g_pParticleSystems = NULL;
 	}
+
+#ifdef STB_TRUETYPE_IMPLEMENTATION
+	TTF_FreeFont( g_pTTFDefault );
+#endif
 }
 
 /*

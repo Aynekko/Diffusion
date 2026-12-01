@@ -169,10 +169,10 @@ void CHud::SetupScale( void )
 	hud_fontscale->value = fScale;
 
 #ifdef STB_TRUETYPE_IMPLEMENTATION
-	float s = hud_fontscale->value;
-	if( s < 0.1f ) s = 0.1f;
 	if( g_pTTFDefault )
 	{
+		float s = hud_fontscale->value;
+		if( s < 0.1f ) s = 0.1f;
 		TTF_SetFontScale( g_pTTFDefault, s );
 		TTF_StringLen( g_pTTFDefault, "A", TTF_DRAW_HUD, NULL, &iCharHeight );
 	}
