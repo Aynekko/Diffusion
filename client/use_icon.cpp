@@ -6,11 +6,15 @@
 
 DECLARE_MESSAGE( m_UseIcon, UseIcon );
 
-int UseIconImage = 0;
-float Rotation = 0.0f;
-int UseInteractImage = 0;
-float alpha = 0;
-Vector InteractPos = g_vecZero;
+static int UseIconImage = 0;
+static float Rotation = 0.0f;
+static int UseInteractImage = 0;
+static float alpha = 0;
+static Vector InteractPos = g_vecZero;
+static const char *const IconName_Use = "use";
+static const char *const IconName_Yes = "use_yes";
+static const char *const IconName_Busy = "use_busy";
+static const char *const IconName_Locked = "use_locked";
 
 int CUseIcon::Init( void )
 {
@@ -23,10 +27,8 @@ int CUseIcon::VidInit( void )
 {
 	UseableEntOrigin = g_vecZero;
 	InteractPos = g_vecZero;
-	if( !UseIconImage )
-		UseIconImage = LOAD_TEXTURE( "sprites/use.dds", NULL, 0, 0 );
-	if( !UseInteractImage )
-		UseInteractImage = LOAD_TEXTURE( "sprites/use_interact.dds", NULL, 0, 0 );
+	UseIconImage = LOAD_TEXTURE( "sprites/use.dds", NULL, 0, 0 );
+	UseInteractImage = LOAD_TEXTURE( "sprites/use_interact.dds", NULL, 0, 0 );
 	Rotation = 0.0f;
 	alpha = 0.0f;
 	return 1;
@@ -84,14 +86,14 @@ int CUseIcon::Draw( float flTime )
 			gEngfuncs.pTriAPI->End();
 			pglPopMatrix();
 		}
+
 		alpha -= 2.0f * g_fFrametime;
+		if( alpha < 0.0f )
+			alpha = 0.0f;
 	}
 	
 	if( UseableEntOrigin.IsNull() )
 		return 1;
-	
-//	x = (ScreenWidth / 2) - 32;  // 64x64 icon, drawing on top of crosshair
-//	y = (ScreenHeight / 2) - 80;
 
 	R_WorldToScreen( UseableEntOrigin, screen );
 	x = XPROJECT( screen[0] );
@@ -128,14 +130,17 @@ int CUseIcon::Draw( float flTime )
 			gEngfuncs.pTriAPI->End();
 			pglPopMatrix();
 			Rotation += 100 * g_fFrametime;
-			if( Rotation >= 360 )
-				Rotation = 0;
+			if( Rotation >= 360.0f )
+				Rotation -= 360.0f;
 		}
 	}
-	else
+	else if( m_UseIcon.spr )
 	{
+		const int w = m_UseIcon.rc.right - m_UseIcon.rc.left;
+		const int h = m_UseIcon.rc.bottom - m_UseIcon.rc.top;
+
 		SPR_Set( m_UseIcon.spr, r, g, b );
-		SPR_DrawAdditive( 0, x - m_UseIcon.rc.right * 0.5f, y - m_UseIcon.rc.bottom * 0.5f, &m_UseIcon.rc );
+		SPR_DrawAdditive( 0, x - w * 0.5f, y - h * 0.5f, &m_UseIcon.rc );
 	}
 
 	return 1;
@@ -187,10 +192,13 @@ void CUseIcon::EnableIcon( int UsePressed )
 	
 	switch( UsePressed )
 	{
-	case 1: pszIconName = "use"; break;
-	case 2: pszIconName = "use_yes"; break;
-	case 3: pszIconName = "use_busy"; break;
-	case 4: pszIconName = "use_locked"; break;
+	case 1: pszIconName = IconName_Use; break;
+	case 2: pszIconName = IconName_Yes; break;
+	case 3: pszIconName = IconName_Busy; break;
+	case 4: pszIconName = IconName_Locked; break;
+	default:
+		m_UseIcon.spr = 0;
+		return;
 	}
 	
 	// the sprite must be listed in hud.txt

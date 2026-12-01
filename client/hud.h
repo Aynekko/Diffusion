@@ -966,7 +966,7 @@ public:
 	int Init(void);
 	int VidInit(void);
 	int Draw(float flTime);
-	int x; int y;
+	float x; float y;
 	int UsePressed;
 	SpriteHandle m_hUseIcon;
 	int MsgFunc_UseIcon( const char *pszName, int iSize, void *pbuf );
