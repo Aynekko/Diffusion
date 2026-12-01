@@ -385,6 +385,12 @@ void CStudioBoneSetup :: CalcAnimation( Vector pos[], Vector4D q[], mstudioseqde
 
 	const float *pweight = pBoneweight( pseqdesc );
 
+	// the sequence flags are authoritative: some models have animdesc->flags == 0 for delta sequences.
+	// controllers must never be added to an additive animation, or they get applied twice
+	const float *pSavedControllers = m_flBoneControllers;
+	if( FBitSet( pseqdesc->flags, STUDIO_DELTA ) )
+		m_flBoneControllers = NULL;
+
 	// BUGBUG: the sequence, the anim, and the model can have all different bone mappings.
 	for( int i = 0; i < m_pStudioHeader->numbones; i++, pbone++, pboneinfo++, panim++ )
 	{
@@ -394,6 +400,8 @@ void CStudioBoneSetup :: CalcAnimation( Vector pos[], Vector4D q[], mstudioseqde
 		q[i] = CalcBoneQuaternion( iFrame, s, animdesc->flags, pbone, pboneinfo, panim );
 		pos[i] = CalcBonePosition( iFrame, s, animdesc->flags, pbone, panim );
 	}
+
+	m_flBoneControllers = pSavedControllers;
 }
 
 //-----------------------------------------------------------------------------
@@ -2061,8 +2069,6 @@ void CStudioBoneSetup :: AddSequenceLayers( CIKContext *pIKContext, Vector pos[]
 
 		if( FBitSet( pLayer->flags, STUDIO_AL_LOCAL ))
 			continue;
-
-		SetBoneControllers( NULL ); // FIXME scientists reset their head controllers when sequence changes, but Alice's model has the controller broken this way (moves twice as far)
 
 		float layerCycle = cycle;
 		float layerWeight = flWeight;

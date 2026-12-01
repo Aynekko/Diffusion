@@ -3465,7 +3465,7 @@ StudioSetupBones
 
 void CStudioModelRenderer::StudioSetupBones( void )
 {
-	float		adj[MAXSTUDIOCONTROLLERS];
+	float adj[MAXSTUDIOCONTROLLERS] = { 0 };
 	cl_entity_t *e = m_pCurrentEntity;	// for more readability
 	CIKContext *pIK = NULL;
 	mstudioboneinfo_t *pboneinfo;
@@ -3556,6 +3556,7 @@ void CStudioModelRenderer::StudioSetupBones( void )
 	CIKContext auto_ik;
 	auto_ik.Init( &m_boneSetup, e->angles, e->origin, 0.0f, 0 );
 	m_boneSetup.CalcAutoplaySequences( &auto_ik, pos, q );
+	m_boneSetup.SetBoneControllers( NULL );
 	if( !CVAR_TO_BOOL( m_pCvarCompatible ) )
 		m_boneSetup.CalcBoneAdj( pos, q, m_pModelInstance->m_controller, e->mouth.mouthopen );
 

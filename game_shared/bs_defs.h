@@ -344,7 +344,7 @@ public:
 	void CalcBoneAdj( Vector pos[], Vector4D q[], const byte controllers[], byte mouthopen );
 	void CalcBoneAdj( float adj[], const byte controllers[], byte mouthopen );
 	void CalcAutoplaySequences( CIKContext *pContext, Vector pos[], Vector4D q[] );
-	void SetStudioPointers( studiohdr_t *pStudioHdr, const float *pPoseParams ) { m_pStudioHeader = pStudioHdr; m_flPoseParams = pPoseParams; }
+	void SetStudioPointers( studiohdr_t *pStudioHdr, const float *pPoseParams ) { m_pStudioHeader = pStudioHdr; m_flPoseParams = pPoseParams; m_flBoneControllers = NULL; }
 	void SetBoneControllers( float *pNewList ) { m_flBoneControllers = pNewList; }
 	void SetBoneWeights( float *pNewList ) { m_flCustomBoneWeight = pNewList; }
 	void SetBoneMask( int iBoneMask ) { m_iBoneMask = iBoneMask; }
