@@ -2315,13 +2315,6 @@ setup light projection for each
 */
 void R_DrawLightForSurfList( plight_t *pl )
 {
-	if( !pl->shadowTexture )
-	{
-		// must always have an actual shadow texture or a stub if it's a shadowless light
-		Msg( "^1Error:^7 R_DrawLightForSurfList: shadow texture for the light is missing!\n" );
-		return;
-	}
-
 	int cached_texture = -1;
 	bool flush_buffer = false;
 	cl_entity_t *e = RI->currententity;
@@ -2348,8 +2341,24 @@ void R_DrawLightForSurfList( plight_t *pl )
 	pl->lightviewProjMatrix.CopyToArray( gl_lightViewProjMatrix );
 	const Vector lightdir = pl->frustum.GetPlane( FRUSTUM_FAR )->normal;
 
-	const float shadowWidth = 1.0f / (float)RENDER_GET_PARM( PARM_TEX_WIDTH, pl->shadowTexture );
-	const float shadowHeight = 1.0f / (float)RENDER_GET_PARM( PARM_TEX_HEIGHT, pl->shadowTexture );
+	float shadowWidth = 0.0f;
+	float shadowHeight = 0.0f;
+
+	if( !pl->shadowTexture )
+	{
+		// in some cases shadow cubemaps are not available at all (old Intel),
+		// so render it as shadowless light with stub values (shader won't use them) and no texture bind
+		// see R_SetupLightProjection() in r_light.cpp
+		// ...but still check for missing texture
+		if( !(pl->flags & CF_NOSHADOWS) )
+			Msg( "^1Error:^7 DrawLightForMeshList: shadow texture for the light is missing!\n" );
+	}
+	else
+	{
+		GL_Bind( GL_TEXTURE3, pl->shadowTexture );
+		shadowWidth = 1.0f / (float)RENDER_GET_PARM( PARM_TEX_WIDTH, pl->shadowTexture );
+		shadowHeight = 1.0f / (float)RENDER_GET_PARM( PARM_TEX_HEIGHT, pl->shadowTexture );
+	}
 
 	Vector4D light_params[6];
 	// light dir
@@ -2369,7 +2378,6 @@ void R_DrawLightForSurfList( plight_t *pl )
 		light_params[5] = Vector4D( tr.fogColor[0], tr.fogColor[1], tr.fogColor[2], tr.fogDensity );
 
 	GL_Bind( GL_TEXTURE2, pl->projectionTexture );
-	GL_Bind( GL_TEXTURE3, pl->shadowTexture );
 	const bool bUseRefractedWater = (!tr.lowmemory && (gl_water_refraction->value > 0) && (e->curstate.renderfx != kRenderFxNoRefraction) && (tr.waterTextures.Count() > 0));
 
 	bool bGotScreencopy = false;

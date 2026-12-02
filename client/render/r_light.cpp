@@ -146,7 +146,15 @@ void R_SetupLightProjection( plight_t *pl, const Vector &origin, const Vector &a
 
 	// set default shadow textures
 	if( pl->pointlight )
-		pl->shadowTexture = tr.depthCubemap;
+	{
+		if( tr.omni_shadows_notsupport )
+		{
+			pl->shadowTexture = 0;
+			pl->flags |= CF_NOSHADOWS; // render as shadowless light
+		}
+		else
+			pl->shadowTexture = tr.depthCubemap;
+	}
 	else
 		pl->shadowTexture = tr.depthTexture;
 	

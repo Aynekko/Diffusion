@@ -629,6 +629,9 @@ void R_DrawLightForGrassMesh( plight_t *pl, grass_t *grass, int tex, word &hLast
 
 	bool UseBump = (gl_bump->value > 0 && grasstexs[tex].gl_normalmapnum > 0);
 
+	float shadowWidth = 0.0f;
+	float shadowHeight = 0.0f;
+
 	if( hLastShader != grass->vbo.hLightShader )
 	{
 		Vector lightdir = pl->frustum.GetPlane( FRUSTUM_FAR )->normal;
@@ -640,8 +643,11 @@ void R_DrawLightForGrassMesh( plight_t *pl, grass_t *grass, int tex, word &hLast
 
 		// write constants
 		pglUniformMatrix4fvARB( RI->currentshader->u_LightViewProjectionMatrix, 1, GL_FALSE, &gl_lightViewProjMatrix[0] );
-		const float shadowWidth = 1.0f / (float)RENDER_GET_PARM( PARM_TEX_WIDTH, pl->shadowTexture );
-		const float shadowHeight = 1.0f / (float)RENDER_GET_PARM( PARM_TEX_HEIGHT, pl->shadowTexture );
+		if( pl->shadowTexture )
+		{
+			shadowWidth = 1.0f / (float)RENDER_GET_PARM( PARM_TEX_WIDTH, pl->shadowTexture );
+			shadowHeight = 1.0f / (float)RENDER_GET_PARM( PARM_TEX_HEIGHT, pl->shadowTexture );
+		}
 
 		Vector4D grasslight_params[7];
 		// light dir
@@ -709,7 +715,17 @@ void R_DrawLightForGrass( plight_t *pl )
 	GL_Cull( GL_NONE );
 
 	GL_Bind( GL_TEXTURE1, pl->projectionTexture );
-	GL_Bind( GL_TEXTURE2, pl->shadowTexture );
+	if( !pl->shadowTexture )
+	{
+		// in some cases shadow cubemaps are not available at all (old Intel),
+		// so render it as shadowless light with stub values (shader won't use them) and no texture bind
+		// see R_SetupLightProjection() in r_light.cpp
+		// ...but still check for missing texture
+		if( !(pl->flags & CF_NOSHADOWS) )
+			Msg( "^1Error:^7 R_DrawLightForGrass: shadow texture for the light is missing!\n" );
+	}
+	else
+		GL_Bind( GL_TEXTURE2, pl->shadowTexture );
 
 	for( int i = 0; i < GRASS_TEXTURES; i++ )
 	{

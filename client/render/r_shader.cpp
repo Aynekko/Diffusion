@@ -1144,7 +1144,8 @@ static void GL_InitBmodelDlightUniforms( glsl_program_t *shader )
 
 	shader->u_ColorMap = pglGetUniformLocationARB( shader->handle, "u_ColorMap" );
 	shader->u_ProjectMap = pglGetUniformLocationARB( shader->handle, "u_ProjectMap" );
-	shader->u_ShadowMap = pglGetUniformLocationARB( shader->handle, "u_ShadowMap" ); // shadow2D or shadowCube
+	if( GL_FindShaderDirective( shader, "BMODEL_HAS_SHADOWS" ) )
+		shader->u_ShadowMap = pglGetUniformLocationARB( shader->handle, "u_ShadowMap" ); // shadow2D or shadowCube
 	shader->u_NormalMap = pglGetUniformLocationARB( shader->handle, "u_NormalMap" );
 	if( GL_FindShaderDirective( shader, "BMODEL_WATER_REFRACTION" ) )
 	{
@@ -1180,7 +1181,8 @@ static void GL_InitBmodelDlightUniforms( glsl_program_t *shader )
 	GL_BindShader( shader );
 	pglUniform1iARB( shader->u_ColorMap, GL_TEXTURE0 );
 	pglUniform1iARB( shader->u_ProjectMap, GL_TEXTURE2 );	// projection lights only
-	pglUniform1iARB( shader->u_ShadowMap, GL_TEXTURE3 );	// shadowmap or cubemap
+	if( GL_FindShaderDirective( shader, "BMODEL_HAS_SHADOWS" ) )
+		pglUniform1iARB( shader->u_ShadowMap, GL_TEXTURE3 );	// shadowmap or cubemap
 	if( GL_FindShaderDirective( shader, "BMODEL_WATER_REFRACTION" ) )
 		pglUniform1iARB( shader->u_DepthMap, GL_TEXTURE4 );
 
@@ -1322,7 +1324,8 @@ static void GL_InitStudioDlightUniforms( glsl_program_t *shader )
 
 	shader->u_ColorMap = pglGetUniformLocationARB( shader->handle, "u_ColorMap" );
 	shader->u_ProjectMap = pglGetUniformLocationARB( shader->handle, "u_ProjectMap" );
-	shader->u_ShadowMap = pglGetUniformLocationARB( shader->handle, "u_ShadowMap" );
+	if( GL_FindShaderDirective( shader, "STUDIO_HAS_SHADOWS" ) )
+		shader->u_ShadowMap = pglGetUniformLocationARB( shader->handle, "u_ShadowMap" );
 	shader->u_BoneQuaternion = pglGetUniformLocationARB( shader->handle, "u_BoneQuaternion" );
 	shader->u_BonePosition = pglGetUniformLocationARB( shader->handle, "u_BonePosition" );
 	shader->u_DynLightBrightness = pglGetUniformLocationARB( shader->handle, "u_DynLightBrightness" );
@@ -1357,7 +1360,8 @@ static void GL_InitStudioDlightUniforms( glsl_program_t *shader )
 	GL_BindShader( shader );
 	pglUniform1iARB( shader->u_ColorMap, GL_TEXTURE0 );
 	pglUniform1iARB( shader->u_ProjectMap, GL_TEXTURE1 );
-	pglUniform1iARB( shader->u_ShadowMap, GL_TEXTURE2 ); // optional
+	if( GL_FindShaderDirective( shader, "STUDIO_HAS_SHADOWS" ) )
+		pglUniform1iARB( shader->u_ShadowMap, GL_TEXTURE2 );
 	pglUniform1iARB( shader->u_NormalMap, GL_TEXTURE3 );
 	if( GL_FindShaderDirective( shader, "STUDIO_INTERIOR" ) )
 		pglUniform1iARB( shader->u_InteriorMap, GL_TEXTURE4 );
@@ -1428,7 +1432,8 @@ static void GL_InitGrassDlightUniforms( glsl_program_t *shader )
 
 	shader->u_ColorMap = pglGetUniformLocationARB( shader->handle, "u_ColorMap" );
 	shader->u_ProjectMap = pglGetUniformLocationARB( shader->handle, "u_ProjectMap" );
-	shader->u_ShadowMap = pglGetUniformLocationARB( shader->handle, "u_ShadowMap" );
+	if( GL_FindShaderDirective( shader, "GRASS_HAS_SHADOWS" ) )
+		shader->u_ShadowMap = pglGetUniformLocationARB( shader->handle, "u_ShadowMap" );
 	shader->u_NormalMap = pglGetUniformLocationARB( shader->handle, "u_NormalMap" );
 
 	shader->u_LightViewProjectionMatrix = pglGetUniformLocationARB( shader->handle, "u_LightViewProjectionMatrix" );
@@ -1440,7 +1445,8 @@ static void GL_InitGrassDlightUniforms( glsl_program_t *shader )
 	GL_BindShader( shader );
 	pglUniform1iARB( shader->u_ColorMap, GL_TEXTURE0 );
 	pglUniform1iARB( shader->u_ProjectMap, GL_TEXTURE1 );// projection texture or XY attenuation
-	pglUniform1iARB( shader->u_ShadowMap, GL_TEXTURE2 ); // shadowmap or cubemap
+	if( GL_FindShaderDirective( shader, "GRASS_HAS_SHADOWS" ) )
+		pglUniform1iARB( shader->u_ShadowMap, GL_TEXTURE2 ); // shadowmap or cubemap
 	pglUniform1iARB( shader->u_NormalMap, GL_TEXTURE3 );
 	GL_BindShader( GL_NONE );
 
