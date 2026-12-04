@@ -20,6 +20,35 @@ int CHudTriggerTimer::VidInit(void)
 	return 1;
 }
 
+void CHudTriggerTimer::DrawTimerText( const bool bDrawFrame, const float y )
+{
+	// draw the timer message
+	const int seconds = Q_max( (int)timer, 0 );
+	char timer_text[32];
+	Q_snprintf( timer_text, sizeof( timer_text ), "Time left: %02d:%02d", seconds / 60, seconds % 60 );
+
+	// figure out text width using this hack
+	int text_width = 0;
+	const char *pText = timer_text;
+	TTF_ResetUtf8State();
+	while( *pText )
+	{
+		unsigned char c = *pText;
+		text_width += TextMessageDrawChar( ScreenWidth + 1, ScreenHeight + 1, c, 0, 0, 0 );
+		pText++;
+	}
+
+	const float x_start = ScreenWidth - text_width - 60;
+
+	if( bDrawFrame )
+		FillRoundedRGBA( x_start, y - 5, text_width + 30, TTF_GetCharHeight() + 10, 5, 0.314f, 0.314f, 0.314f, 0.8f );
+
+	if( critical ) // less than 20% of time left
+		DrawStringReverse( x_start + text_width + 15, y, timer_text, 255, 0, 0 );
+	else
+		DrawStringReverse( x_start + text_width + 15, y, timer_text, 70, 169, 255 );
+}
+
 int CHudTriggerTimer::Draw( float flTime )
 {
 	if( !enabled )
@@ -35,66 +64,55 @@ int CHudTriggerTimer::Draw( float flTime )
 		return 1;
 
 	const char *pText;
-	int text_pos_x;
-	int text_pos_y;
 	int text_width;
-	bool frame_drawn = false;
+	int total_text_width = 0;
+	int total_lines = 0;
+	const float Y_POS = ScreenHeight * 0.1f;
 
 	// draw objective message
 	// figure out text width using this hack
 	if( message[0] != '\0' )
 	{
+		total_lines = 2; // add 2 lines - last text line, and empty line after the text
 		text_width = 0;
 		pText = message;
 		TTF_ResetUtf8State();
+
 		while( *pText )
 		{
 			unsigned char c = *pText;
-			text_width += TextMessageDrawChar( ScreenWidth + 1, ScreenHeight + 1, c, 0, 0, 0 );
+			if( c == '\n' )
+			{
+				total_lines++;
+				if( text_width > total_text_width )
+					total_text_width = text_width;
+				text_width = 0;
+			}
+			else
+				text_width += TextMessageDrawChar( ScreenWidth + 1, ScreenHeight + 1, c, 0, 0, 0 );
+
 			pText++;
 		}
+
+		if( text_width > total_text_width )
+			total_text_width = text_width;
+
 		// draw the frame first
-		FillRoundedRGBA( ScreenWidth - text_width - 60, (ScreenHeight * 0.1f) - 5, text_width + 20, TTF_GetCharHeight() * 3.0f, 5, 0.314f, 0.314f, 0.314f, 0.8f );
-		frame_drawn = true;
-		text_pos_x = ScreenWidth - text_width - 50;
-		text_pos_y = ScreenHeight * 0.1f;
-		DrawString( text_pos_x, text_pos_y, message, 70, 169, 255 );
+		const float x_start = ScreenWidth - total_text_width - 60;
+		FillRoundedRGBA( x_start, Y_POS - 5, total_text_width + 30, TTF_GetCharHeight() * (total_lines + 1) + 10, 5, 0.314f, 0.314f, 0.314f, 0.8f );
+
+		// draw the message text
+		// BUGBUG: with the new TTF fonts I can draw multiple lines with one call,
+		// but the old WAD fonts won't respond to this - there will be a single line that will go off-screen
+		// I'm not going to bother fixing it tbh (do you really want the old WAD fonts back?)
+		DrawStringReverse( x_start + total_text_width + 15, Y_POS, message, 70, 169, 255 );
+
+		DrawTimerText( false, Y_POS + (TTF_GetCharHeight() * total_lines) );
 	}
-
-	// draw the timer message
-	int seconds = timer;
-	int minutes = seconds / 60.0f;
-	seconds = seconds - minutes * 60;
-	char timer_text[20];
-	if( seconds >= 10 )
-		Q_snprintf( timer_text, sizeof( timer_text ), "Time left: %i:%i", minutes, seconds );
-	else
-		Q_snprintf( timer_text, sizeof( timer_text ), "Time left: %i:0%i", minutes, seconds );
-
-	// figure out text width using this hack
-	text_width = 0;
-	pText = timer_text;
-	TTF_ResetUtf8State();
-	while( *pText )
+	else // no message, just timer
 	{
-		unsigned char c = *pText;
-		text_width += TextMessageDrawChar( ScreenWidth + 1, ScreenHeight + 1, c, 0, 0, 0 );
-		pText++;
+		DrawTimerText( true, Y_POS );
 	}
-
-	// draw the frame if it wasn't yet
-	if( !frame_drawn )
-		FillRoundedRGBA( ScreenWidth - text_width - 60, (ScreenHeight * 0.1f) - 5, text_width + 20, TTF_GetCharHeight() * 1.5f, 5, 0.314f, 0.314f, 0.314f, 0.8f );
-
-	text_pos_x = ScreenWidth - text_width - 50;
-	text_pos_y = ScreenHeight * 0.1f;
-	if( message[0] != '\0' ) // if the message was drawn, draw the timer after it
-		text_pos_y += TTF_GetCharHeight() * 1.5f;
-
-	if( critical ) // less than 20% of time left
-		DrawString( text_pos_x, text_pos_y, timer_text, 255, 0, 0 );
-	else
-		DrawString( text_pos_x, text_pos_y, timer_text, 70, 169, 255 );
 
 	return 1;
 }

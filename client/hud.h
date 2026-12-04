@@ -765,6 +765,7 @@ public:
 	int Init( void );
 	int VidInit( void );
 	int Draw( float flTime );
+	void DrawTimerText( const bool bDrawFrame, const float y );
 	int timer;
 	char message[255];
 	int enabled;
