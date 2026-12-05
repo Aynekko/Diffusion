@@ -1241,7 +1241,6 @@ void V_GetChasePos( int target, Vector &cl_angles, Vector &origin, Vector &angle
 void V_GetChaseOrigin( const Vector &angles, const Vector &origin, float distance, Vector &returnvec )
 {
 	Vector vecStart, vecEnd;
-	pmtrace_t *trace;
 	int maxLoops = 8;
 
 	Vector forward, right, up;
@@ -1249,13 +1248,15 @@ void V_GetChaseOrigin( const Vector &angles, const Vector &origin, float distanc
 	// trace back from the target using the player's view angles
 	AngleVectors( angles, forward, right, up );
 	forward = -forward;
-
+	
 	vecStart = origin;
 	vecEnd = vecStart + forward * distance;
 
 	int ignoreent = -1;	// first, ignore no entity
-	cl_entity_t *ent = NULL;
 
+#if 0
+	pmtrace_t *trace;
+	cl_entity_t *ent = NULL;
 	while( maxLoops > 0 )
 	{
 		trace = gEngfuncs.PM_TraceLine( vecStart, vecEnd, PM_TRACELINE_PHYSENTSONLY, 2, ignoreent );
@@ -1286,6 +1287,40 @@ void V_GetChaseOrigin( const Vector &angles, const Vector &origin, float distanc
 
 	//	returnvec = trace->endpos + trace->plane.normal * 8;
 	VectorMA( trace->endpos, 4, trace->plane.normal, returnvec );
+#else
+	pmtrace_t trace;
+	while( maxLoops > 0 )
+	{
+		gEngfuncs.pEventAPI->EV_SetTraceHull( 2 );
+		// diffusion - PM_GLASS_IGNORE and PM_TRACELINE_PHYSENTSONLY take a lot of fps...
+		gEngfuncs.pEventAPI->EV_PlayerTrace( vecStart, vecEnd, PM_TRACELINE_ANYVISIBLE, ignoreent, &trace );
+
+		if( trace.ent > 0 )
+		{
+			cl_entity_t *ent = GET_ENTITY( PM_GetPhysEntInfo( trace.ent ) );
+
+			if( ent != NULL )
+			{
+				if( ent->curstate.rendermode == kRenderNormal )
+					break;
+
+				if( ent->curstate.rendermode == kRenderTransTexture && ent->curstate.renderamt == 0 ) // HACKHACK invisible brush "collision"
+					break;
+
+				if( ent->curstate.rendermode == kRenderTransColor && ent->curstate.renderamt == 255 )
+					break;
+			}
+		}
+		else
+			break;
+
+		ignoreent = trace.ent;	// ignore last hit entity
+		vecStart = trace.endpos;
+		maxLoops--;
+	}
+
+	VectorMA( trace.endpos, 4, trace.plane.normal, returnvec );
+#endif
 }
 
 //==========================
@@ -1937,6 +1972,7 @@ void V_CalcThirdPersonRefdef( struct ref_params_s *pparams )
 		else
 			deathCamOrg += ( pparams->vieworg - deathCamOrg ) * ( 1.0f - exp( -pparams->frametime * cl_deathcam_smooth->value ));
 
+		deathCamOrg.z += 1.0f; // hack: sometimes origin can end up in the floor
 		deathCamTime = pparams->time;
 		pparams->vieworg = deathCamOrg;
 	}
