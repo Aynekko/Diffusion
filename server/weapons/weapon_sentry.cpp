@@ -316,6 +316,17 @@ BOOL CWpnSentry::IsUseable( void )
 	{
 		if( m_hTestModel != NULL )
 			m_hTestModel->pev->rendercolor = Vector( 255, 50, 50 );
+
+		if( m_pPlayer->WeaponLowered )
+		{
+			if( m_hTestModel && !(m_hTestModel->pev->effects & EF_NODRAW) )
+				m_hTestModel->pev->effects |= EF_NODRAW;
+		}
+		else
+		{
+			if( m_hTestModel && (m_hTestModel->pev->effects & EF_NODRAW) )
+				m_hTestModel->pev->effects &= ~EF_NODRAW;
+		}
 	}
 
 	return TRUE;
