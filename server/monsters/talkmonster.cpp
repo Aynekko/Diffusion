@@ -75,7 +75,6 @@ Schedule_t	slIdleResponse[] =
 {
 	{ 
 		tlIdleResponse,
-		SIZEOFARRAY ( tlIdleResponse ), 
 		bits_COND_NEW_ENEMY		|
 		bits_COND_LIGHT_DAMAGE	|
 		bits_COND_HEAVY_DAMAGE,
@@ -99,7 +98,6 @@ Schedule_t	slIdleSpeak[] =
 {
 	{ 
 		tlIdleSpeak,
-		SIZEOFARRAY ( tlIdleSpeak ), 
 		bits_COND_NEW_ENEMY		|
 		bits_COND_CLIENT_PUSH	|
 		bits_COND_LIGHT_DAMAGE	|
@@ -121,7 +119,6 @@ Schedule_t	slIdleSpeakWait[] =
 {
 	{ 
 		tlIdleSpeakWait,
-		SIZEOFARRAY ( tlIdleSpeakWait ), 
 		bits_COND_NEW_ENEMY		|
 		bits_COND_CLIENT_PUSH	|
 		bits_COND_LIGHT_DAMAGE	|
@@ -153,7 +150,6 @@ Schedule_t	slIdleHello[] =
 {
 	{ 
 		tlIdleHello,
-		SIZEOFARRAY ( tlIdleHello ), 
 		bits_COND_NEW_ENEMY		|
 		bits_COND_CLIENT_PUSH	|
 		bits_COND_LIGHT_DAMAGE	|
@@ -176,7 +172,6 @@ Schedule_t	slIdleStopShooting[] =
 {
 	{ 
 		tlIdleStopShooting,
-		SIZEOFARRAY ( tlIdleStopShooting ), 
 		bits_COND_NEW_ENEMY		|
 		bits_COND_LIGHT_DAMAGE	|
 		bits_COND_HEAVY_DAMAGE	|
@@ -200,7 +195,6 @@ Schedule_t	slMoveAway[] =
 {
 	{
 		tlMoveAway,
-		SIZEOFARRAY ( tlMoveAway ),
 		0,
 		0,
 		"MoveAway"
@@ -218,7 +212,6 @@ Schedule_t	slMoveAwayFail[] =
 {
 	{
 		tlMoveAwayFail,
-		SIZEOFARRAY ( tlMoveAwayFail ),
 		0,
 		0,
 		"MoveAwayFail"
@@ -241,7 +234,6 @@ Schedule_t	slMoveAwayFollow[] =
 {
 	{
 		tlMoveAwayFollow,
-		SIZEOFARRAY ( tlMoveAwayFollow ),
 		0,
 		0,
 		"MoveAwayFollow"
@@ -271,7 +263,6 @@ Schedule_t	slTlkIdleWatchClient[] =
 {
 	{ 
 		tlTlkIdleWatchClient,
-		SIZEOFARRAY ( tlTlkIdleWatchClient ), 
 		bits_COND_NEW_ENEMY		|
 		bits_COND_LIGHT_DAMAGE	|
 		bits_COND_HEAVY_DAMAGE	|
@@ -294,7 +285,6 @@ Schedule_t	slTlkIdleWatchClient[] =
 
 	{ 
 		tlTlkIdleWatchClientStare,
-		SIZEOFARRAY ( tlTlkIdleWatchClientStare ), 
 		bits_COND_NEW_ENEMY		|
 		bits_COND_LIGHT_DAMAGE	|
 		bits_COND_HEAVY_DAMAGE	|
@@ -329,7 +319,6 @@ Schedule_t	slTlkIdleEyecontact[] =
 {
 	{ 
 		tlTlkIdleEyecontact,
-		SIZEOFARRAY ( tlTlkIdleEyecontact ), 
 		bits_COND_NEW_ENEMY		|
 		bits_COND_CLIENT_PUSH	|
 		bits_COND_LIGHT_DAMAGE	|

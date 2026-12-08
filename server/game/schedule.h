@@ -211,6 +211,16 @@ struct Task_t
 
 struct Schedule_t
 {
+	// new constructor by FreeSlave
+	template <size_t N>
+	Schedule_t( Task_t( &taskList )[N], int interruptionMask, int soundMask, const char *name ) :
+		pTasklist( taskList ),
+		cTasks( int( N ) ),
+		iInterruptMask( interruptionMask ),
+		iSoundMask( soundMask ),
+		pName( name )
+	{
+	}
 
 	Task_t	*pTasklist;
 	int		cTasks;	 

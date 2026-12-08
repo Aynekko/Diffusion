@@ -175,7 +175,6 @@ Schedule_t	slAssassinFail[] =
 {
 	{
 		tlAssassinFail,
-		SIZEOFARRAY ( tlAssassinFail ),
 		bits_COND_LIGHT_DAMAGE		|
 		bits_COND_HEAVY_DAMAGE		|
 		bits_COND_PROVOKED			|
@@ -209,7 +208,6 @@ Schedule_t slAssassinExposed[] =
 {
 	{
 		tlAssassinExposed,
-		SIZEOFARRAY ( tlAssassinExposed ),
 		bits_COND_CAN_MELEE_ATTACK1 |
 		bits_COND_ENEMY_LOST |
 		bits_COND_ENEMY_OCCLUDED,
@@ -239,7 +237,6 @@ Schedule_t	slAssassinTakeCoverFromEnemy[] =
 {
 	{ 
 		tlAssassinTakeCoverFromEnemy,
-		SIZEOFARRAY ( tlAssassinTakeCoverFromEnemy ), 
 		bits_COND_NEW_ENEMY |
 		bits_COND_CAN_MELEE_ATTACK1		|
 		bits_COND_HEAR_SOUND |
@@ -275,7 +272,6 @@ Schedule_t	slAssassinTakeCoverFromEnemy2[] =
 {
 	{ 
 		tlAssassinTakeCoverFromEnemy2,
-		SIZEOFARRAY ( tlAssassinTakeCoverFromEnemy2 ), 
 		bits_COND_NEW_ENEMY |
 		bits_COND_CAN_MELEE_ATTACK2		|
 		bits_COND_HEAR_SOUND		|
@@ -307,7 +303,6 @@ Schedule_t	slAssassinTakeCoverFromBestSound[] =
 {
 	{ 
 		tlAssassinTakeCoverFromBestSound,
-		SIZEOFARRAY ( tlAssassinTakeCoverFromBestSound ), 
 		bits_COND_NEW_ENEMY | bits_COND_ENEMY_LOST | bits_COND_NO_AMMO_LOADED,
 		0,
 		"AssassinTakeCoverFromBestSound"
@@ -333,7 +328,6 @@ Schedule_t	slAssassinHide[] =
 {
 	{ 
 		tlAssassinHide,
-		SIZEOFARRAY ( tlAssassinHide ), 
 		bits_COND_NEW_ENEMY				|
 		bits_COND_SEE_ENEMY				|
 		bits_COND_SEE_FEAR				|
@@ -367,7 +361,6 @@ Schedule_t slAssassinHunt[] =
 {
 	{ 
 		tlAssassinHunt,
-		SIZEOFARRAY ( tlAssassinHunt ),
 		bits_COND_NEW_ENEMY			|
 		// bits_COND_SEE_ENEMY			|
 		bits_COND_CAN_RANGE_ATTACK1	|
@@ -393,7 +386,6 @@ Schedule_t slAssassinHunt2[] =
 {
 	{
 		tlAssassinHunt2,
-		SIZEOFARRAY( tlAssassinHunt2 ),
 		bits_COND_NEW_ENEMY |
 		// bits_COND_SEE_ENEMY			|
 		bits_COND_CAN_RANGE_ATTACK1 |
@@ -422,7 +414,6 @@ Schedule_t	slAssassinJump[] =
 {
 	{ 
 		tlAssassinJump,
-		SIZEOFARRAY ( tlAssassinJump ), 
 		0, 
 		0, 
 		"AssassinJump"
@@ -445,7 +436,6 @@ Schedule_t	slAssassinJumpAttack[] =
 {
 	{ 
 		tlAssassinJumpAttack,
-		SIZEOFARRAY ( tlAssassinJumpAttack ), 
 		0, 
 		0,
 		"AssassinJumpAttack"
@@ -475,7 +465,6 @@ Schedule_t	slAssassinJumpLand[] =
 {
 	{ 
 		tlAssassinJumpLand,
-		SIZEOFARRAY ( tlAssassinJumpLand ), 
 		0, 
 		0,
 		"AssassinJumpLand"
@@ -499,7 +488,6 @@ Schedule_t slAssassinHideReload[] =
 {
 	{
 		tlAssassinHideReload,
-		SIZEOFARRAY ( tlAssassinHideReload ),
 		bits_COND_HEAVY_DAMAGE	|
 		bits_COND_HEAR_SOUND |
 		bits_COND_ENEMY_LOST |
@@ -522,7 +510,6 @@ Schedule_t slAssassinRangeAttack1[] =
 {
 	{
 		tlAssassinRangeAttack1,
-		SIZEOFARRAY( tlAssassinRangeAttack1 ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST |

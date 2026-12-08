@@ -493,7 +493,6 @@ Schedule_t slControllerChaseEnemy[] =
 {
 	{ 
 		tlControllerChaseEnemy,
-		SIZEOFARRAY ( tlControllerChaseEnemy ),
 		bits_COND_NEW_ENEMY			|
 		bits_COND_TASK_FAILED,
 		0,
@@ -512,7 +511,6 @@ Schedule_t slDroneChaseOwner[] =
 {
 	{ 
 		tlDroneChaseOwner,
-		SIZEOFARRAY ( tlDroneChaseOwner ),
 		bits_COND_NEW_ENEMY,
 		bits_SOUND_DANGER,
 		"DroneChaseOwner"
@@ -533,7 +531,6 @@ Schedule_t	slControllerStrafe[] =
 {
 	{ 
 		tlControllerStrafe,
-		SIZEOFARRAY ( tlControllerStrafe ), 
 		bits_COND_NEW_ENEMY,
 		0,
 		"ControllerStrafe"
@@ -553,7 +550,6 @@ Schedule_t	slControllerTakeCover[] =
 {
 	{ 
 		tlControllerTakeCover,
-		SIZEOFARRAY ( tlControllerTakeCover ), 
 		bits_COND_NEW_ENEMY,
 		0,
 		"ControllerTakeCover"
@@ -574,7 +570,6 @@ Schedule_t	slControllerFail[] =
 {
 	{
 		tlControllerFail,
-		SIZEOFARRAY ( tlControllerFail ),
 		0,
 		0,
 		"ControllerFail"

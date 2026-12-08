@@ -252,7 +252,6 @@ Schedule_t	slGargSwipe[] =
 {
 	{ 
 		tlGargSwipe,
-		SIZEOFARRAY ( tlGargSwipe ), 
 		bits_COND_CAN_MELEE_ATTACK2,
 		0,
 		"GargSwipe"
@@ -273,7 +272,6 @@ Schedule_t slGargSuppressRocket[] =
 {
 	{
 		tlGargSuppressRocket,
-		SIZEOFARRAY( tlGargSuppressRocket ),
 		0,
 		0,
 		"Robo Suppress Rocket",
@@ -299,7 +297,6 @@ Schedule_t slGargSuppressBullets[] =
 {
 	{
 		tlGargSuppressBullets,
-		SIZEOFARRAY( tlGargSuppressBullets ),
 		0,
 		0,
 		"Robo Suppress Bullets",

@@ -153,7 +153,6 @@ Schedule_t	slBaFollow[] =
 {
 	{
 		tlBaFollow,
-		SIZEOFARRAY ( tlBaFollow ),
 		bits_COND_NEW_ENEMY		|
 		bits_COND_LIGHT_DAMAGE	|
 		bits_COND_HEAVY_DAMAGE	|
@@ -179,7 +178,6 @@ Schedule_t slBarneyEnemyDraw[] =
 {
 	{
 		tlBarneyEnemyDraw,
-		SIZEOFARRAY ( tlBarneyEnemyDraw ),
 		0,
 		0,
 		"Barney Enemy Draw"
@@ -198,7 +196,6 @@ Schedule_t	slBaFaceTarget[] =
 {
 	{
 		tlBaFaceTarget,
-		SIZEOFARRAY ( tlBaFaceTarget ),
 		bits_COND_CLIENT_PUSH	|
 		bits_COND_NEW_ENEMY		|
 		bits_COND_LIGHT_DAMAGE	|
@@ -229,7 +226,6 @@ Schedule_t slBarneyHolster[] =
 {
   {
     tlBarneyHolster,
-    SIZEOFARRAY ( tlBarneyHolster ),
     bits_COND_HEAVY_DAMAGE,
  
     0,
@@ -241,7 +237,6 @@ Schedule_t	slIdleBaStand[] =
 {
 	{ 
 		tlIdleBaStand,
-		SIZEOFARRAY ( tlIdleBaStand ), 
 		bits_COND_NEW_ENEMY		|
 		bits_COND_LIGHT_DAMAGE	|
 		bits_COND_HEAVY_DAMAGE	|
@@ -273,7 +268,6 @@ Schedule_t slBaRangeAttack1[] =
 {
 	{
 		tlBaRangeAttack1,
-		SIZEOFARRAY( tlBaRangeAttack1 ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST |
@@ -305,7 +299,6 @@ Schedule_t slBaHideReload[] =
 {
 	{
 		tlBaHideReload,
-		SIZEOFARRAY ( tlBaHideReload ),
 		bits_COND_HEAVY_DAMAGE	|
 		bits_COND_HEAR_SOUND,
 
@@ -326,7 +319,6 @@ Schedule_t	slAliceWaitInCover[] =
 {
 	{ 
 		tlAliceWaitInCover,
-		SIZEOFARRAY ( tlAliceWaitInCover ), 
 		bits_COND_NEW_ENEMY			|
 		bits_COND_HEAR_SOUND		|
 		bits_COND_CAN_RANGE_ATTACK1	|
@@ -350,7 +342,6 @@ Schedule_t	slAliceGetBackToPlayer[] =
 {
 	{
 		tlAliceGetBackToPlayer,
-		SIZEOFARRAY( tlAliceGetBackToPlayer ),
 		0,
 
 		0,
@@ -378,7 +369,6 @@ Schedule_t	slAliceTakeCover[] =
 {
 	{ 
 		tlAliceTakeCover1,
-		SIZEOFARRAY ( tlAliceTakeCover1 ), 
 		0,
 		0,
 		"TakeCover"

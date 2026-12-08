@@ -248,7 +248,6 @@ Schedule_t	slGruntFail[] =
 {
 	{
 		tlGruntFail,
-		SIZEOFARRAY(tlGruntFail),
 		bits_COND_CAN_RANGE_ATTACK1 |
 		bits_COND_CAN_RANGE_ATTACK2 |
 		bits_COND_CAN_MELEE_ATTACK1 |
@@ -276,7 +275,6 @@ Schedule_t	slGruntCombatFail[] =
 {
 	{
 		tlGruntCombatFail,
-		SIZEOFARRAY(tlGruntCombatFail),
 		bits_COND_CAN_RANGE_ATTACK1 |
 		bits_COND_CAN_RANGE_ATTACK2,
 		0,
@@ -303,7 +301,6 @@ Schedule_t	slGruntVictoryDance[] =
 {
 	{
 		tlGruntVictoryDance,
-		SIZEOFARRAY(tlGruntVictoryDance),
 		bits_COND_NEW_ENEMY |
 		bits_COND_LIGHT_DAMAGE |
 		bits_COND_HEAVY_DAMAGE,
@@ -330,7 +327,6 @@ Schedule_t slGruntEstablishLineOfFire[] =
 {
 	{
 		tlGruntEstablishLineOfFire,
-		SIZEOFARRAY(tlGruntEstablishLineOfFire),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST |
@@ -359,7 +355,6 @@ Schedule_t slGruntRunAndFire[] =
 {
 	{
 		tlGruntRunAndFire,
-		SIZEOFARRAY( tlGruntRunAndFire ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST |
@@ -391,7 +386,6 @@ Schedule_t	slGruntFoundEnemy[] =
 {
 	{
 		tlGruntFoundEnemy,
-		SIZEOFARRAY(tlGruntFoundEnemy),
 		bits_COND_HEAR_SOUND,
 
 		bits_SOUND_DANGER,
@@ -415,7 +409,6 @@ Schedule_t	slGruntCombatFace[] =
 {
 	{
 		tlGruntCombatFace1,
-		SIZEOFARRAY(tlGruntCombatFace1),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST |
@@ -456,7 +449,6 @@ Schedule_t	slGruntSignalSuppress[] =
 {
 	{
 		tlGruntSignalSuppress,
-		SIZEOFARRAY(tlGruntSignalSuppress),
 		bits_COND_ENEMY_DEAD |
 		bits_COND_LIGHT_DAMAGE |
 		bits_COND_HEAVY_DAMAGE |
@@ -494,7 +486,6 @@ Schedule_t	slGruntSuppress[] =
 {
 	{
 		tlGruntSuppress,
-		SIZEOFARRAY(tlGruntSuppress),
 		bits_COND_ENEMY_DEAD |
 		bits_COND_LIGHT_DAMAGE |
 		bits_COND_HEAVY_DAMAGE |
@@ -525,7 +516,6 @@ Schedule_t	slGruntWaitInCover[] =
 {
 	{
 		tlGruntWaitInCover,
-		SIZEOFARRAY(tlGruntWaitInCover),
 		bits_COND_NEW_ENEMY |
 		bits_COND_HEAR_SOUND |
 		bits_COND_CAN_RANGE_ATTACK1 |
@@ -559,7 +549,6 @@ Schedule_t	slGruntTakeCover[] =
 {
 	{
 		tlGruntTakeCover1,
-		SIZEOFARRAY(tlGruntTakeCover1),
 		0,
 		0,
 		"TakeCover"
@@ -585,7 +574,6 @@ Schedule_t	slGruntGrenadeCover[] =
 {
 	{
 		tlGruntGrenadeCover1,
-		SIZEOFARRAY(tlGruntGrenadeCover1),
 		0,
 		0,
 		"GrenadeCover"
@@ -607,7 +595,6 @@ Schedule_t	slGruntTossGrenadeCover[] =
 {
 	{
 		tlGruntTossGrenadeCover1,
-		SIZEOFARRAY(tlGruntTossGrenadeCover1),
 		0,
 		0,
 		"TossGrenadeCover"
@@ -632,7 +619,6 @@ Schedule_t	slGruntTakeCoverFromBestSound[] =
 {
 	{
 		tlGruntTakeCoverFromBestSound,
-		SIZEOFARRAY(tlGruntTakeCoverFromBestSound),
 		0,
 		0,
 		"GruntTakeCoverFromBestSound"
@@ -658,7 +644,6 @@ Schedule_t slGruntHideReload[] =
 {
 	{
 		tlGruntHideReload,
-		SIZEOFARRAY(tlGruntHideReload),
 	//	bits_COND_HEAVY_DAMAGE | // diffusion - do not interrupt reload with this.
 		bits_COND_HEAR_SOUND,
 
@@ -682,8 +667,6 @@ Schedule_t	slGruntSweep[] =
 {
 	{
 		tlGruntSweep,
-		SIZEOFARRAY(tlGruntSweep),
-
 		bits_COND_NEW_ENEMY |
 		bits_COND_LIGHT_DAMAGE |
 		bits_COND_HEAVY_DAMAGE |
@@ -724,7 +707,6 @@ Schedule_t	slGruntRangeAttack1A[] =
 {
 	{
 		tlGruntRangeAttack1A,
-		SIZEOFARRAY(tlGruntRangeAttack1A),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_HEAVY_DAMAGE |
@@ -765,7 +747,6 @@ Schedule_t	slGruntRangeAttack1B[] =
 {
 	{
 		tlGruntRangeAttack1B,
-		SIZEOFARRAY(tlGruntRangeAttack1B),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_HEAVY_DAMAGE |
@@ -796,7 +777,6 @@ Schedule_t	slGruntRangeAttack2[] =
 {
 	{
 		tlGruntRangeAttack2,
-		SIZEOFARRAY(tlGruntRangeAttack2),
 		0,
 		0,
 		"RangeAttack2"
@@ -818,7 +798,6 @@ Schedule_t	slGruntRepel[] =
 {
 	{
 		tlGruntRepel,
-		SIZEOFARRAY(tlGruntRepel),
 		bits_COND_SEE_ENEMY |
 		bits_COND_NEW_ENEMY |
 		bits_COND_LIGHT_DAMAGE |
@@ -847,7 +826,6 @@ Schedule_t	slGruntRepelAttack[] =
 {
 	{
 		tlGruntRepelAttack,
-		SIZEOFARRAY(tlGruntRepelAttack),
 		bits_COND_ENEMY_OCCLUDED,
 		0,
 		"Repel Attack"
@@ -871,7 +849,6 @@ Schedule_t	slGruntRepelLand[] =
 {
 	{
 		tlGruntRepelLand,
-		SIZEOFARRAY(tlGruntRepelLand),
 		bits_COND_SEE_ENEMY |
 		bits_COND_NEW_ENEMY |
 		bits_COND_LIGHT_DAMAGE |
@@ -910,7 +887,6 @@ Schedule_t	slGruntSuppressReact[] =
 {
 	{
 		tlGruntSuppressReact,
-		SIZEOFARRAY(tlGruntSuppressReact),
 		bits_COND_ENEMY_DEAD |
 		bits_COND_LIGHT_DAMAGE |
 		bits_COND_HEAVY_DAMAGE |
@@ -937,7 +913,6 @@ Schedule_t	slGruntTurnToEnemy[] =
 {
 	{
 		tlGruntTurnToEnemy,
-		SIZEOFARRAY(tlGruntTurnToEnemy),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST |
@@ -973,7 +948,6 @@ Schedule_t	slGruntFlank[] =
 {
 	{
 		tlGruntFlank,
-		SIZEOFARRAY(tlGruntFlank),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST |
@@ -1008,7 +982,6 @@ Schedule_t	slGruntReposition[] =
 {
 	{
 		tlGruntReposition,
-		SIZEOFARRAY(tlGruntReposition),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST |
