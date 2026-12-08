@@ -216,6 +216,14 @@ const float g_AndrewCombatWaitTime[] =
 	0.1f
 };
 
+const float g_GruntGunSpreadMult[] =
+{
+	0.0f,
+	0.9f,
+	0.6f,
+	0.3f
+};
+
 float GetSkillCvar( char *pName );
 
 extern DLL_GLOBAL int g_iSkillLevel;

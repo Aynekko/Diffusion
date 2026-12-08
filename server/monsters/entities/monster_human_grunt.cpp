@@ -40,6 +40,7 @@
 #include	"effects.h"
 #include	"customentity.h"
 #include	"hgrunt.h"
+#include	"nodes.h"
 
 //=========================================================
 // monster-specific schedule types
@@ -58,6 +59,9 @@ enum
 	SCHED_GRUNT_TAKECOVER_FAILED,// special schedule type that forces analysis of conditions and picks the best possible schedule to recover from this type of failure.
 	SCHED_GRUNT_ELOF_FAIL,
 	SCHED_GRUNT_RUN_AND_FIRE,
+	SCHED_GRUNT_FLANK, // work around the enemy through a position with a clear line of fire
+	SCHED_GRUNT_REPOSITION, // short sidestep to a position with a clear line of fire (friendly in the way?)
+	SCHED_GRUNT_TURN_TO_ENEMY, // the enemy is in view but outside of the firing cone - turn, and don't run at him
 };
 
 //=========================================================
@@ -68,10 +72,13 @@ enum
 	TASK_GRUNT_FACE_TOSS_DIR = LAST_COMMON_TASK + 1,
 	TASK_GRUNT_SPEAK_SENTENCE,
 	TASK_GRUNT_CHECK_FIRE,
+	TASK_GRUNT_FIND_FLANK_POS,
+	TASK_GRUNT_FIND_SIDESTEP_POS,
 };
 
 int g_fGruntQuestion;				// true if an idle grunt asked a question. Cleared when someone answers.
 bool g_bGruntAlert;
+float g_flGruntAlertTime = 0; // when the last "alert" callout happened
 int g_iGruntEquipRandom = 0;
 
 extern DLL_GLOBAL int		g_iSkillLevel;
@@ -87,6 +94,16 @@ extern DLL_GLOBAL int		g_iSkillLevel;
 #define HGRUNT_NUM_HEADS				2 // how many grunt heads are there? 
 #define HGRUNT_MINIMUM_HEADSHOT_DAMAGE	15 // must do at least this much damage in one shot to head to score a headshot kill  //not used?
 #define HGRUNT_SENTENCE_VOLUME			(float)0.35 // volume of grunt sentences
+
+#define GRUNT_REACT_FRESH_TIME		3.0f	// no enemy in sight for this long means a new engagement (opening-burst accuracy ramp restarts)
+#define GRUNT_SIGHT_LOST_TIME		0.5f	// no clear shot for this long means sight was lost, the reaction delay (CombatWaitTime) applies again
+#define GRUNT_HURT_FRACTION			0.35f	// below this fraction of max health a grunt plays it safe
+#define GRUNT_FLINCH_COOLDOWN_MIN	2.5f	// min/max time between two flinches, so rapid fire can't stun-lock the guy
+#define GRUNT_FLINCH_COOLDOWN_MAX	4.0f
+#define GRUNT_RUNFIRE_MAX_TIME		3.0f	// a bounding advance (run-and-fire) is cut short after this many seconds...
+#define GRUNT_RUNFIRE_STOP_DIST		450.0f	// ...or as soon as the grunt is this close to an enemy he can see
+#define GRUNT_FLANK_MIN_DIST		350.0f	// flanking is only worth it within this range
+#define GRUNT_FLANK_MAX_DIST		1600.0f
 
 #define HGRUNT_9MMAR				BIT(0)
 #define HGRUNT_HANDGRENADE			BIT(1)
@@ -177,6 +194,15 @@ BEGIN_DATADESC(CHGrunt)
 	DEFINE_FIELD(bCanInvestigate, FIELD_BOOLEAN ),
 	DEFINE_FIELD(AttackStartTime, FIELD_TIME),
 	DEFINE_FIELD(CombatWaitTime, FIELD_TIME),
+	DEFINE_FIELD(m_flEnemySeenTime, FIELD_TIME),
+	DEFINE_FIELD(m_flEngageStartTime, FIELD_TIME),
+	DEFINE_FIELD(m_flLastCanShootTime, FIELD_TIME),
+	DEFINE_FIELD(m_flShotSightStart, FIELD_TIME),
+	DEFINE_FIELD(m_flNextFlinchTime, FIELD_TIME),
+	DEFINE_FIELD(m_flNextCoverTime, FIELD_TIME),
+	DEFINE_FIELD(m_flNextFlankTime, FIELD_TIME),
+	DEFINE_FIELD(m_flNextRepositionTime, FIELD_TIME),
+	DEFINE_FIELD(m_flHoldCoverUntil, FIELD_TIME),
 	DEFINE_FIELD(FlashlightSpr, FIELD_EHANDLE),
 	DEFINE_KEYFIELD( ForceEMPGrenade, FIELD_BOOLEAN, "forceemp"),
 
@@ -859,6 +885,143 @@ Schedule_t	slGruntRepelLand[] =
 	},
 };
 
+Task_t	tlGruntSuppressReact[] =
+{
+	{ TASK_STOP_MOVING,			0							},
+	{ TASK_FACE_ENEMY,			(float)0					},
+	{ TASK_WAIT_FACE_ENEMY,		(float)0					},// waits until AttackStartTime
+	{ TASK_GRUNT_CHECK_FIRE,	(float)0					},
+	{ TASK_RANGE_ATTACK1,		(float)0					},
+	{ TASK_FACE_ENEMY,			(float)0					},
+	{ TASK_GRUNT_CHECK_FIRE,	(float)0					},
+	{ TASK_RANGE_ATTACK1,		(float)0					},
+	{ TASK_FACE_ENEMY,			(float)0					},
+	{ TASK_GRUNT_CHECK_FIRE,	(float)0					},
+	{ TASK_RANGE_ATTACK1,		(float)0					},
+	{ TASK_FACE_ENEMY,			(float)0					},
+	{ TASK_GRUNT_CHECK_FIRE,	(float)0					},
+	{ TASK_RANGE_ATTACK1,		(float)0					},
+	{ TASK_FACE_ENEMY,			(float)0					},
+	{ TASK_GRUNT_CHECK_FIRE,	(float)0					},
+	{ TASK_RANGE_ATTACK1,		(float)0					},
+};
+
+Schedule_t	slGruntSuppressReact[] =
+{
+	{
+		tlGruntSuppressReact,
+		SIZEOFARRAY(tlGruntSuppressReact),
+		bits_COND_ENEMY_DEAD |
+		bits_COND_LIGHT_DAMAGE |
+		bits_COND_HEAVY_DAMAGE |
+		bits_COND_ENEMY_LOST |
+		bits_COND_HEAR_SOUND |
+		bits_COND_GRUNT_NOFIRE |
+		bits_COND_NO_AMMO_LOADED,
+
+		bits_SOUND_DANGER,
+		"SuppressReact"
+	},
+};
+
+//=========================================================================
+// Turn to the enemy. The enemy is in view, but outside of the firing cone
+//=========================================================================
+Task_t	tlGruntTurnToEnemy[] =
+{
+	{ TASK_STOP_MOVING,			0				},
+	{ TASK_FACE_ENEMY,			(float)0		},
+};
+
+Schedule_t	slGruntTurnToEnemy[] =
+{
+	{
+		tlGruntTurnToEnemy,
+		SIZEOFARRAY(tlGruntTurnToEnemy),
+		bits_COND_NEW_ENEMY |
+		bits_COND_ENEMY_DEAD |
+		bits_COND_ENEMY_LOST |
+		bits_COND_ENEMY_OCCLUDED |
+		bits_COND_CAN_RANGE_ATTACK1 |
+		bits_COND_CAN_RANGE_ATTACK2 |
+		bits_COND_CAN_MELEE_ATTACK1 |
+		bits_COND_HEAVY_DAMAGE |
+		bits_COND_HEAR_SOUND,
+
+		bits_SOUND_DANGER,
+		"GruntTurnToEnemy"
+	},
+};
+
+//=========================================================
+// Flank - grunt runs to position that has clear line on the enemy,
+// but differs from the firing line of the rest of the squad
+// The grunt shoots on the move (see ShouldRunShoot) if the enemy is in sight.
+//=========================================================
+Task_t	tlGruntFlank[] =
+{
+	{ TASK_SET_FAIL_SCHEDULE,	(float)SCHED_GRUNT_TAKECOVER_FAILED	},
+	{ TASK_STOP_MOVING,			0									},
+	{ TASK_GRUNT_FIND_FLANK_POS,(float)0							},
+	{ TASK_GRUNT_SPEAK_SENTENCE,(float)0							},
+	{ TASK_RUN_PATH,			(float)0							},
+	{ TASK_WAIT_FOR_MOVEMENT,	(float)0							},
+	{ TASK_FACE_ENEMY,			(float)0							},
+};
+
+Schedule_t	slGruntFlank[] =
+{
+	{
+		tlGruntFlank,
+		SIZEOFARRAY(tlGruntFlank),
+		bits_COND_NEW_ENEMY |
+		bits_COND_ENEMY_DEAD |
+		bits_COND_ENEMY_LOST |
+		bits_COND_CAN_MELEE_ATTACK1 |
+		bits_COND_CAN_MELEE_ATTACK2 |
+		bits_COND_NO_AMMO_LOADED |
+		bits_COND_HEAVY_DAMAGE |
+		bits_COND_LOW_HEALTH |
+		bits_COND_ENEMY_TOOCLOSE |
+		bits_COND_HEAR_SOUND,
+
+		bits_SOUND_DANGER,
+		"GruntFlank"
+	},
+};
+
+//===========================================================================
+// Reposition - a short sidestep to a spot that still has a clear line of fire.
+// Used when a friendly is in the way, and sometimes in between regular shots
+//===========================================================================
+Task_t	tlGruntReposition[] =
+{
+	{ TASK_SET_FAIL_SCHEDULE,	(float)SCHED_GRUNT_ELOF_FAIL	},
+	{ TASK_STOP_MOVING,			0								},
+	{ TASK_GRUNT_FIND_SIDESTEP_POS,(float)0						},
+	{ TASK_RUN_PATH,			(float)0						},
+	{ TASK_WAIT_FOR_MOVEMENT,	(float)0						},
+	{ TASK_FACE_ENEMY,			(float)0						},
+};
+
+Schedule_t	slGruntReposition[] =
+{
+	{
+		tlGruntReposition,
+		SIZEOFARRAY(tlGruntReposition),
+		bits_COND_NEW_ENEMY |
+		bits_COND_ENEMY_DEAD |
+		bits_COND_ENEMY_LOST |
+		bits_COND_CAN_MELEE_ATTACK1 |
+		bits_COND_NO_AMMO_LOADED |
+		bits_COND_HEAVY_DAMAGE |
+		bits_COND_HEAR_SOUND,
+
+		bits_SOUND_DANGER,
+		"GruntReposition"
+	},
+};
+
 
 DEFINE_CUSTOM_SCHEDULES(CHGrunt)
 {
@@ -884,6 +1047,10 @@ DEFINE_CUSTOM_SCHEDULES(CHGrunt)
 	slGruntRepelAttack,
 	slGruntRepelLand,
 	slGruntRunAndFire,
+	slGruntSuppressReact,
+	slGruntTurnToEnemy,
+	slGruntFlank,
+	slGruntReposition,
 };
 
 IMPLEMENT_CUSTOM_SCHEDULES(CHGrunt, CSquadMonster);
@@ -914,6 +1081,291 @@ void CHGrunt::KeyValue( KeyValueData *pkvd )
 		CBaseMonster::KeyValue(pkvd);
 }
 
+void CHGrunt::CacheRunShootSequences( void )
+{
+	m_iRunShootSeq = LookupSequence( "runshootmp5" );
+	m_iRunShootSeqSG = LookupSequence( "runshootshotgun" );
+	m_bRunShootCached = true;
+}
+
+bool CHGrunt::IsRunShootSequence( int iSequence )
+{
+	if( !m_bRunShootCached )
+		CacheRunShootSequences();
+
+	return iSequence >= 0 && ( iSequence == m_iRunShootSeq || iSequence == m_iRunShootSeqSG );
+}
+
+// the run-and-fire sequence for the weapon in hand, or -1 if the model doesn't have one
+int CHGrunt::WantedRunShootSequence( void )
+{
+	if( !m_bRunShootCached )
+		CacheRunShootSequences();
+
+	return HasWeapon( HGRUNT_9MMAR ) ? m_iRunShootSeq : m_iRunShootSeqSG;
+}
+
+// schedules during which the grunt shoots on the move
+bool CHGrunt::ShouldRunShoot( void )
+{
+	return m_pSchedule && ( FStrEq( m_pSchedule->pName, "GruntRunAndFire" ) || FStrEq( m_pSchedule->pName, "GruntFlank" ) );
+}
+
+// TRUE if another squad member holds an engage slot, i.e. somebody else is keeping the enemy busy
+bool CHGrunt::SquadMemberEngaging( void )
+{
+	if( !InSquad() )
+		return false;
+
+	return ( MySquadLeader()->m_afSquadSlots & bits_SLOTS_HGRUNT_ENGAGE & ~m_iMySlot ) != 0;
+}
+
+bool CHGrunt::CanFlankEnemy( void )
+{
+	if( !InSquad() || SquadCount() < 2 )
+		return false;
+
+	if( gpGlobals->time < m_flNextFlankTime )
+		return false;
+
+	if( m_hEnemy == NULL || m_hEnemy->pev->movetype == MOVETYPE_FLY )
+		return false;
+
+	if( !( m_hEnemy->IsPlayer() || ( m_hEnemy->IsMonster() && !FClassnameIs( m_hEnemy, "monster_target" ) ) ) )
+		return false;
+
+	if( pev->health <= HGRUNT_LIMP_HEALTH || pev->health < pev->max_health * GRUNT_HURT_FRACTION )
+		return false;
+
+	const float flDist = ( m_hEnemy->GetAbsOrigin() - GetAbsOrigin() ).Length();
+	return flDist >= GRUNT_FLANK_MIN_DIST && flDist <= GRUNT_FLANK_MAX_DIST;
+}
+
+//=========================================================
+// FindFlankPosition - pick a node that:
+//  - has a clear line of sight to the enemy
+//  - is well off (>40 degrees) the line between the enemy and where I stand now
+//  - is not on top of a squadmate and can be reached without a huge detour
+// Scans a rotating window of the node graph and does only a few expensive checks per call.
+//=========================================================
+bool CHGrunt::FindFlankPosition( Vector &vecOut )
+{
+	if( m_hEnemy == NULL )
+		return false;
+
+	if( !WorldGraph.m_fGraphPresent || !WorldGraph.m_fGraphPointersSet || WorldGraph.m_cNodes <= 0 )
+		return false;
+
+	const int iMyNode = WorldGraph.FindNearestNode( GetAbsOrigin(), this );
+	if( iMyNode == NO_NODE )
+		return false;
+
+	const int iHull = WorldGraph.HullIndex( this );
+	const int iNodeType = WorldGraph.NodeType( this );
+
+	const Vector vecMyPos = GetAbsOrigin();
+	const Vector vecEnemyPos = HasConditions( bits_COND_SEE_ENEMY ) ? m_hEnemy->GetAbsOrigin() : m_vecEnemyLKP;
+	const Vector vecEnemyEye = vecEnemyPos + m_hEnemy->pev->view_ofs;
+
+	Vector2D vecMyLane = ( vecMyPos - vecEnemyPos ).Make2D();
+	const float flMyDist = vecMyLane.Length();
+	if( flMyDist < 1.0f )
+		return false;
+	vecMyLane = vecMyLane.Normalize();
+
+	const float flMaxEnemyDist = ( flMyDist * 1.1f > 700.0f ) ? flMyDist * 1.1f : 700.0f;
+
+	static int s_iFlankSearch = 0; // the search window rotates, so repeated calls look at different nodes
+
+	int iBestNode = NO_NODE;
+	float flBestScore = -1000000.0f;
+	int cLOSChecks = 0;
+	int cPathChecks = 0;
+
+	const int cNodes = WorldGraph.m_cNodes;
+	for( int i = 0; i < cNodes && cLOSChecks < 24 && cPathChecks < 8; i++ )
+	{
+		const int iNode = ( i + s_iFlankSearch ) % cNodes;
+		s_iFlankSearch = iNode + 1;
+
+		if( iNode == iMyNode )
+			continue;
+
+		CNode &node = WorldGraph.Node( iNode );
+
+		if( !( node.m_afNodeInfo & iNodeType ) )
+			continue;
+
+		const float flNodeEnemyDist = ( node.m_vecOrigin - vecEnemyPos ).Length2D();
+		if( flNodeEnemyDist < GRUNT_FLANK_MIN_DIST || flNodeEnemyDist > flMaxEnemyDist )
+			continue;
+
+		const float flNodeMyDist = ( node.m_vecOrigin - vecMyPos ).Length2D();
+		if( flNodeMyDist < 150.0f || flNodeMyDist > 900.0f )
+			continue;
+
+		// well off my own line of fire?
+		Vector2D vecNodeLane = ( node.m_vecOrigin - vecEnemyPos ).Make2D();
+		if( vecNodeLane.Length() < 1.0f )
+			continue;
+		vecNodeLane = vecNodeLane.Normalize();
+
+		const float flDot = vecNodeLane.x * vecMyLane.x + vecNodeLane.y * vecMyLane.y;
+		if( flDot > 0.77f ) // cos( 40 degrees )
+			continue;
+
+		// don't stack up on squadmates
+		if( SquadMemberInRange( node.m_vecOrigin, 192 ) )
+			continue;
+
+		// clear line of sight from there?
+		cLOSChecks++;
+		TraceResult tr;
+		UTIL_TraceLine( vecEnemyEye, node.m_vecOrigin + pev->view_ofs, ignore_monsters, ENT( pev ), &tr );
+		if( tr.flFraction < 1.0f )
+			continue;
+
+		// reachable, and not through half of the map?
+		cPathChecks++;
+		const float flPath = WorldGraph.PathLength( iMyNode, iNode, iHull, m_afCapability );
+		if( flPath <= 0.0f || flPath > 1300.0f || flPath > flNodeMyDist * 2.2f + 200.0f )
+			continue;
+
+		// wider angle is better, shorter path is better, a little noise so squadmates don't all pick the same node
+		const float flScore = ( 0.77f - flDot ) * 400.0f - flPath * 0.25f + RANDOM_FLOAT( 0.0f, 40.0f );
+		if( flScore > flBestScore )
+		{
+			flBestScore = flScore;
+			iBestNode = iNode;
+		}
+	}
+
+	if( iBestNode == NO_NODE )
+		return false;
+
+	vecOut = WorldGraph.Node( iBestNode ).m_vecOrigin;
+	return true;
+}
+
+//==============================================================================
+// FindSidestepPosition: a spot to the left or right (relative to the enemy) that is
+// free to walk to, has floor under it, and (optionally) a clear line of sight to the enemy.
+//==============================================================================
+bool CHGrunt::FindSidestepPosition( Vector &vecOut, bool bRequireLOS )
+{
+	if( m_hEnemy == NULL )
+		return false;
+
+	Vector vecToEnemy = m_hEnemy->GetAbsOrigin() - GetAbsOrigin();
+	vecToEnemy.z = 0;
+	if( vecToEnemy.Length() < 1.0f )
+		return false;
+
+	UTIL_MakeVectors( UTIL_VecToAngles( vecToEnemy ) );
+	const Vector vecRight = gpGlobals->v_right;
+
+	const float flFirstSide = RANDOM_LONG( 0, 1 ) ? 1.0f : -1.0f;
+	const Vector vecEnemyEye = m_hEnemy->GetAbsOrigin() + m_hEnemy->pev->view_ofs;
+
+	for( int iSide = 0; iSide < 2; iSide++ )
+	{
+		const float flSide = ( iSide == 0 ) ? flFirstSide : -flFirstSide;
+
+		for( int iTry = 0; iTry < 2; iTry++ ) // a long hop first, then a short one
+		{
+			const float flDist = ( iTry == 0 ) ? RANDOM_FLOAT( 110.0f, 170.0f ) : RANDOM_FLOAT( 64.0f, 96.0f );
+			const Vector vecGoal = GetAbsOrigin() + vecRight * ( flSide * flDist );
+
+			TraceResult tr;
+
+			// room to get there?
+			UTIL_TraceHull( GetAbsOrigin(), vecGoal, dont_ignore_monsters, human_hull, ENT( pev ), &tr );
+			if( tr.fAllSolid || tr.fStartSolid || tr.flFraction < 1.0f )
+				continue;
+
+			// no ledges
+			UTIL_TraceLine( vecGoal, vecGoal - Vector( 0, 0, 48 ), ignore_monsters, ENT( pev ), &tr );
+			if( tr.flFraction == 1.0f )
+				continue;
+
+			if( SquadMemberInRange( vecGoal, 72 ) )
+				continue;
+
+			if( bRequireLOS )
+			{
+				UTIL_TraceLine( vecEnemyEye, vecGoal + pev->view_ofs, ignore_monsters, ENT( pev ), &tr );
+				if( tr.flFraction < 1.0f && tr.pHit != m_hEnemy->edict() )
+					continue;
+			}
+
+			vecOut = vecGoal;
+			return true;
+		}
+	}
+
+	return false;
+}
+
+//==============================================================================================
+// AttackDelay: basically reaction time
+//==============================================================================================
+float CHGrunt::AttackDelay( void )
+{
+	const float flWait = ( m_flShotSightStart + CombatWaitTime ) - gpGlobals->time;
+	return flWait > 0.0f ? flWait : 0.0f;
+}
+
+//=========================================================
+// GetSpreadScale - the opening burst of an engagement is sloppier, tightening up over 1.5 seconds.
+//=========================================================
+float CHGrunt::GetSpreadScale( void )
+{
+	const float flSince = gpGlobals->time - m_flEngageStartTime;
+	if( flSince < 0.0f || flSince >= 1.5f )
+		return 1.0f;
+
+	return 1.0f + g_GruntGunSpreadMult[g_iSkillLevel] * ( 1.0f - flSince / 1.5f );
+}
+
+Schedule_t *CHGrunt::FlinchSchedule( void )
+{
+	m_flNextFlinchTime = gpGlobals->time + RANDOM_FLOAT( GRUNT_FLINCH_COOLDOWN_MIN, GRUNT_FLINCH_COOLDOWN_MAX );
+	return GetScheduleOfType( SCHED_SMALL_FLINCH );
+}
+
+//=========================================================
+// GetNoShotSchedule - the grunt wants to fight but can't shoot right now.
+// Work out why instead of blindly running at the enemy.
+//=========================================================
+Schedule_t *CHGrunt::GetNoShotSchedule( void )
+{
+	if( m_hEnemy != NULL && HasConditions( bits_COND_SEE_ENEMY ) && !HasConditions( bits_COND_ENEMY_OCCLUDED ) )
+	{
+		// a friendly is in the way - step aside to a spot with a clear line, or wait for him to move
+		if( !NoFriendlyFire() )
+		{
+			if( gpGlobals->time >= m_flNextRepositionTime )
+			{
+				m_flNextRepositionTime = gpGlobals->time + RANDOM_FLOAT( 1.5f, 3.0f );
+				return GetScheduleOfType( SCHED_GRUNT_REPOSITION );
+			}
+
+			return GetScheduleOfType( SCHED_FAIL );
+		}
+
+		// the enemy is in view but outside of the firing cone - turn to him
+		UTIL_MakeVectors( GetAbsAngles() );
+		Vector2D vec2LOS = ( m_vecEnemyLKP - GetAbsOrigin() ).Make2D();
+		vec2LOS = vec2LOS.Normalize();
+		const float flDot = vec2LOS.x * gpGlobals->v_forward.x + vec2LOS.y * gpGlobals->v_forward.y;
+		if( flDot < 0.5f )
+			return GetScheduleOfType( SCHED_GRUNT_TURN_TO_ENEMY );
+	}
+
+	// otherwise get closer
+	return GetScheduleOfType( SCHED_GRUNT_ESTABLISH_LINE_OF_FIRE );
+}
+
 int CHGrunt::Restore( CRestore &restore )
 {
 	int status = CSquadMonster::Restore( restore );
@@ -921,8 +1373,7 @@ int CHGrunt::Restore( CRestore &restore )
 		return 0;
 
 	// disable running-shooting
-	const int seq = pev->sequence;
-	if( seq == LookupSequence( "runshootmp5" ) || seq == LookupSequence( "runshootshotgun" ) )
+	if( IsRunShootSequence( pev->sequence ) )
 	{
 		m_IdealActivity = ACT_IDLE;
 		SetActivity( ACT_IDLE );
@@ -1093,6 +1544,29 @@ void CHGrunt :: JustSpoke( void )
 //=========================================================
 void CHGrunt :: PrescheduleThink ( void )
 {
+	// remember when this grunt last had a clear view of his enemy, and when the current engagement started
+	if( m_hEnemy != NULL && HasConditions( bits_COND_SEE_ENEMY ) )
+	{
+		if( gpGlobals->time - m_flEnemySeenTime > GRUNT_REACT_FRESH_TIME )
+			m_flEngageStartTime = gpGlobals->time;
+
+		m_flEnemySeenTime = gpGlobals->time;
+	}
+
+	if( HasConditions( bits_COND_NEW_ENEMY ) )
+	{
+		m_flEngageStartTime = gpGlobals->time;
+		m_flShotSightStart = gpGlobals->time; // a new target gets the reaction delay too
+	}
+
+	if( HasConditions( bits_COND_CAN_RANGE_ATTACK1 ) )
+	{
+		if( gpGlobals->time - m_flLastCanShootTime > GRUNT_SIGHT_LOST_TIME )
+			m_flShotSightStart = gpGlobals->time;
+
+		m_flLastCanShootTime = gpGlobals->time;
+	}
+
 	if ( InSquad() && m_hEnemy != NULL )
 	{
 		if ( HasConditions ( bits_COND_SEE_ENEMY ) )
@@ -1171,10 +1645,17 @@ BOOL CHGrunt :: CheckRangeAttack1 ( float flDot, float flDist )
 			return FALSE;
 
 		// diffusion - some changes on crouching/standing behaviour
-		if (flDist <= 800)
-			m_fStanding = 1;
+		// different values to avoid sitting/standing spam
+		if( m_fStanding )
+		{
+			if( flDist > 900 )
+				m_fStanding = 0;
+		}
 		else
-			m_fStanding = 0;
+		{
+			if( flDist <= 760 )
+				m_fStanding = 1;
+		}
 
 		if( FClassnameIs( this, "monster_andrew_grunt" ) )
 			m_fStanding = 1; // Andrew never crouches
@@ -1396,12 +1877,19 @@ void CHGrunt :: RunAI( void )
 			FlashlightSpr->pev->renderamt = 0;
 	}
 
-	if( m_hEnemy && ( pev->sequence == LookupSequence( "runshootmp5" ) || pev->sequence == LookupSequence( "runshootshotgun" ) ) && BodyTurn( m_hEnemy->GetAbsOrigin() ) )
+	if( m_hEnemy && ShouldRunShoot() && IsRunShootSequence( pev->sequence ) && BodyTurn( m_hEnemy->GetAbsOrigin() ) )
 		RunningShooting = true;
 	else
 	{
 		RunningShooting = false;
 		SetBoneController( 2, 0 );
+	}
+
+	if( m_Activity == ACT_RUN && m_IdealActivity == ACT_RUN && pev->health > HGRUNT_LIMP_HEALTH )
+	{
+		const bool bWantShoot = ShouldRunShoot() && WantedRunShootSequence() >= 0;
+		if( bWantShoot != IsRunShootSequence( pev->sequence ) )
+			m_Activity = ACT_RESET;
 	}
 }
 
@@ -1493,6 +1981,9 @@ void CHGrunt :: SetYawSpeed ( void )
 	case ACT_GLIDE:
 	case ACT_FLY:
 		ys = 30;
+		break;
+	case ACT_IDLE_ANGRY:
+		ys = 160;
 		break;
 	default:
 		ys = 90;
@@ -1632,11 +2123,11 @@ void CHGrunt :: Shoot ( void )
 	EjectBrass ( vecShootOrigin - vecShootDir * 10, vecShellVelocity, GetAbsAngles().y, SHELL_556, TE_BOUNCE_SHELL);
 
 	if( !m_fStanding )
-		FireBullets(1, vecShootOrigin, vecShootDir, VECTOR_CONE_4DEGREES, 4096, BULLET_MONSTER_MP5 );
+		FireBullets(1, vecShootOrigin, vecShootDir, VECTOR_CONE_4DEGREES * GetSpreadScale(), 4096, BULLET_MONSTER_MP5 );
 	else if( RunningShooting )
 		FireBullets( 1, vecShootOrigin, vecShootDir, VECTOR_CONE_20DEGREES, 4096, BULLET_MONSTER_MP5 );
 	else
-		FireBullets(1, vecShootOrigin, vecShootDir, VECTOR_CONE_6DEGREES, 4096, BULLET_MONSTER_MP5 );
+		FireBullets(1, vecShootOrigin, vecShootDir, VECTOR_CONE_6DEGREES * GetSpreadScale(), 4096, BULLET_MONSTER_MP5 );
 
 	pev->effects |= EF_MUZZLEFLASH;
 	
@@ -1661,7 +2152,7 @@ void CHGrunt :: Shotgun ( void )
 
 	Vector	vecShellVelocity = gpGlobals->v_right * RANDOM_FLOAT(40,90) + gpGlobals->v_up * RANDOM_FLOAT(75,200) + gpGlobals->v_forward * RANDOM_FLOAT(-40, 40);
 	EjectBrass ( vecShootOrigin - vecShootDir * 10, vecShellVelocity, GetAbsAngles().y, SHELL_12GAUGE, TE_BOUNCE_SHOTSHELL); 
-	FireBullets( 4, vecShootOrigin, vecShootDir, RunningShooting ? VECTOR_CONE_20DEGREES : VECTOR_CONE_15DEGREES, 4096, BULLET_PLAYER_BUCKSHOT, 0, g_GruntShotgunDamage[g_iSkillLevel] ); // shoot +-7.5 degrees // diffusion 4096, was 2048
+	FireBullets( 4, vecShootOrigin, vecShootDir, ( RunningShooting ? VECTOR_CONE_20DEGREES : VECTOR_CONE_15DEGREES ) * GetSpreadScale(), 4096, BULLET_PLAYER_BUCKSHOT, 0, g_GruntShotgunDamage[g_iSkillLevel] ); // shoot +-7.5 degrees // diffusion 4096, was 2048
 
 	pev->effects |= EF_MUZZLEFLASH;
 	
@@ -1877,7 +2368,12 @@ void CHGrunt :: HandleAnimEvent( MonsterEvent_t *pEvent )
 		case HGRUNT_AE_BURST1:
 		{
 			bBurstSoundPlayed = false;
-			if( pev->sequence == LookupSequence( "runshootmp5" ) || pev->sequence == LookupSequence( "runshootshotgun" ) )
+
+			// a squadmate may have stepped into the line of fire after the burst began - hold fire for this round
+			if( !NoFriendlyFire() )
+				break;
+
+			if( IsRunShootSequence( pev->sequence ) )
 			{
 				if( !RunningShooting )
 					break;
@@ -1915,7 +2411,10 @@ void CHGrunt :: HandleAnimEvent( MonsterEvent_t *pEvent )
 		case HGRUNT_AE_BURST2:
 		case HGRUNT_AE_BURST3:
 		{
-			if( pev->sequence == LookupSequence( "runshootmp5" ) || pev->sequence == LookupSequence( "runshootshotgun" ) )
+			if( !NoFriendlyFire() )
+				break;
+
+			if( IsRunShootSequence( pev->sequence ) )
 			{
 				if( !RunningShooting )
 					break;
@@ -2227,10 +2726,53 @@ void CHGrunt :: StartTask ( Task_t *pTask )
 		TaskComplete();
 		break;
 	
+	case TASK_GRUNT_FIND_FLANK_POS:
+	{
+		Vector vecFlank;
+		if( m_hEnemy != NULL && FindFlankPosition( vecFlank ) && MoveToLocation( ACT_RUN, 0, vecFlank ) )
+		{
+			m_flNextFlankTime = gpGlobals->time + RANDOM_FLOAT( 10.0f, 16.0f );
+			TaskComplete();
+		}
+		else
+		{
+			m_flNextFlankTime = gpGlobals->time + RANDOM_FLOAT( 3.0f, 5.0f );
+			TaskFail();
+		}
+		break;
+	}
+
+	case TASK_GRUNT_FIND_SIDESTEP_POS:
+	{
+		Vector vecSidestep;
+		if( FindSidestepPosition( vecSidestep, true ) && MoveToLocation( ACT_RUN, 0, vecSidestep ) )
+		{
+			TaskComplete();
+		}
+		else
+		{
+			m_flNextRepositionTime = gpGlobals->time + 2.0f;
+			TaskFail();
+		}
+		break;
+	}
+
+	case TASK_REMEMBER:
+		// arriving in cover: stay there a while (ambush) before leaving to hunt the enemy again
+		if( ( (int)pTask->flData & bits_MEMORY_INCOVER ) != 0 )
+		{
+			const float flHurtScale = ( pev->health < pev->max_health * GRUNT_HURT_FRACTION ) ? 1.5f : 1.0f;
+			m_flHoldCoverUntil = gpGlobals->time + RANDOM_FLOAT( 2.0f, 4.0f ) * flHurtScale;
+		}
+		CSquadMonster::StartTask( pTask );
+		break;
+
 	case TASK_WALK_PATH:
 	case TASK_RUN_PATH:
 		// grunt no longer assumes he is covered if he moves
 		Forget( bits_MEMORY_INCOVER );
+		if( ShouldRunShoot() )
+			m_flRunFireStart = gpGlobals->time;
 		CSquadMonster ::StartTask( pTask );
 		break;
 
@@ -2298,6 +2840,32 @@ void CHGrunt :: RunTask ( Task_t *pTask )
 		if( gpGlobals->time >= flEnd )
 			TaskComplete();
 
+		break;
+	}
+	case TASK_WAIT_FOR_MOVEMENT:
+	{
+		// stop after a few seconds, or when close enough to an enemy in plain view
+		if( ShouldRunShoot() && m_hEnemy != NULL )
+		{
+			const float flElapsed = gpGlobals->time - m_flRunFireStart;
+			bool bStop = false;
+
+			if( FStrEq( m_pSchedule->pName, "GruntRunAndFire" ) )
+			{
+				const float flDist = ( m_hEnemy->GetAbsOrigin() - GetAbsOrigin() ).Length();
+				bStop = flElapsed > GRUNT_RUNFIRE_MAX_TIME || ( flDist < GRUNT_RUNFIRE_STOP_DIST && HasConditions( bits_COND_SEE_ENEMY ) );
+			}
+			else
+				bStop = flElapsed > 10.0f; // flank
+
+			if( bStop )
+			{
+				TaskComplete();
+				RouteClear(); // stop moving
+				break;
+			}
+		}
+		CSquadMonster :: RunTask( pTask );
 		break;
 	}
 	default:
@@ -2413,14 +2981,11 @@ void CHGrunt :: SetActivity ( Activity NewActivity )
 		if ( pev->health <= HGRUNT_LIMP_HEALTH )
 			// limp!
 			iSequence = LookupActivity ( ACT_RUN_HURT );
-		else if( m_pSchedule && FStrEq( m_pSchedule->pName, "GruntRunAndFire" ) )
+		else if( ShouldRunShoot() && WantedRunShootSequence() >= 0 )
 		{
-			if( HasWeapon(HGRUNT_9MMAR) )
-				iSequence = LookupSequence( "runshootmp5" );
-			else
-				iSequence = LookupSequence( "runshootshotgun" );
+			iSequence = WantedRunShootSequence();
 
-			if( iSequence > ACTIVITY_NOT_AVAILABLE && pev->sequence != iSequence )
+			if( pev->sequence != iSequence )
 				pev->frame = 0;
 		}
 		else
@@ -2522,7 +3087,7 @@ Schedule_t *CHGrunt::GetSchedule( void )
 			if( !HasConditions( bits_COND_SEE_ENEMY ) && (pSound->m_iType & (bits_SOUND_PLAYER | bits_SOUND_COMBAT)) )
 				MakeIdealYaw( pSound->m_vecOrigin );
 
-			if( bCanInvestigate && !HasConditions( bits_COND_SEE_ENEMY ) && pSound && (pSound->m_iType & bits_SOUND_COMBAT) && (pSound->m_entindex != ENTINDEX( edict() )) && (pev->health > HGRUNT_LIMP_HEALTH) )
+			if( bCanInvestigate && m_MonsterState != MONSTERSTATE_COMBAT && !HasConditions( bits_COND_SEE_ENEMY ) && pSound && (pSound->m_iType & bits_SOUND_COMBAT) && (pSound->m_entindex != ENTINDEX( edict() )) && (pev->health > HGRUNT_LIMP_HEALTH) )
 			{
 				// diffusion - grunts now can investigate sounds (taken from hassassin)
 				if( FOkToSpeak() )
@@ -2567,6 +3132,9 @@ Schedule_t *CHGrunt::GetSchedule( void )
 			{
 				MySquadLeader()->m_fEnemyEluded = FALSE;
 
+				if( g_bGruntAlert && ( gpGlobals->time > g_flGruntAlertTime + 10.0f || gpGlobals->time < g_flGruntAlertTime ) )
+					g_bGruntAlert = false;
+
 				if( !g_bGruntAlert && (m_hEnemy != NULL) )
 				{
 					if( m_hEnemy->IsPlayer() ) // player
@@ -2586,17 +3154,16 @@ Schedule_t *CHGrunt::GetSchedule( void )
 
 					JustSpoke();
 					g_bGruntAlert = true;
+					g_flGruntAlertTime = gpGlobals->time;
 				}
 			}
 
 			if( HasConditions( bits_COND_CAN_RANGE_ATTACK1 ) )
 			{
-				if( HasWeapon( HGRUNT_GRENADELAUNCHER ) && HasConditions( bits_COND_CAN_RANGE_ATTACK2 ) && OccupySlot( bits_SLOTS_HGRUNT_GRENADE ) )
-				{
-					// shoot a grenade if you can
-					if( RANDOM_LONG( 0, 100 ) > 60 )
-						return GetScheduleOfType( SCHED_RANGE_ATTACK2 );
-				}
+				// shoot a grenade if you can.
+				// NOTE: random_long goes before OccupySlot so it own't be occupied for nothing
+				if( HasWeapon( HGRUNT_GRENADELAUNCHER ) && HasConditions( bits_COND_CAN_RANGE_ATTACK2 ) && RANDOM_LONG( 0, 100 ) > 60 && OccupySlot( bits_SLOTS_HGRUNT_GRENADE ) )
+					return GetScheduleOfType( SCHED_RANGE_ATTACK2 );
 
 				bool ChooseRun = (RANDOM_LONG( 0, 100 ) > 65);
 				if( m_hEnemy
@@ -2616,7 +3183,7 @@ Schedule_t *CHGrunt::GetSchedule( void )
 				return GetScheduleOfType( SCHED_GRUNT_SUPPRESS );
 			}
 			else
-				return GetScheduleOfType( SCHED_GRUNT_ESTABLISH_LINE_OF_FIRE );
+				return GetNoShotSchedule();
 		}
 		// no ammo
 		else if( HasConditions( bits_COND_NO_AMMO_LOADED ) )
@@ -2624,17 +3191,21 @@ Schedule_t *CHGrunt::GetSchedule( void )
 			//!!!KELLY - this individual just realized he's out of bullet ammo. 
 			// He's going to try to find cover to run to and reload, but rarely, if 
 			// none is available, he'll drop and reload in the open here. 
+
+			// kick him instead of turning your back to run for cover
+			if( HasConditions( bits_COND_CAN_MELEE_ATTACK1 ) )
+				return GetScheduleOfType( SCHED_MELEE_ATTACK1 );
+
 			return GetScheduleOfType( SCHED_GRUNT_COVER_AND_RELOAD );
 		}
 
-		// damaged just a little
-		else if( HasConditions( bits_COND_LIGHT_DAMAGE ) )
+		// damaged just a little. Flinching has a cooldown, otherwise rapid fire stun-locks the grunt.
+		else if( HasConditions( bits_COND_LIGHT_DAMAGE ) && gpGlobals->time >= m_flNextFlinchTime )
 		{
 			switch( RANDOM_LONG( 0, 3 ) )
 			{
 			case 0:
-				return GetScheduleOfType( SCHED_SMALL_FLINCH );
-				break;
+				return FlinchSchedule();
 			case 3:
 				{
 					if( pev->health < pev->max_health * 0.2f )
@@ -2651,17 +3222,15 @@ Schedule_t *CHGrunt::GetSchedule( void )
 					{
 						if( HasConditions( bits_COND_CAN_RANGE_ATTACK1 ) )
 							return GetScheduleOfType( SCHED_RANGE_ATTACK1 );
-						return GetScheduleOfType( SCHED_SMALL_FLINCH );
+						return FlinchSchedule();
 					}
 				}
-				break;
 			default:
 				{
 					if( HasConditions( bits_COND_CAN_RANGE_ATTACK1 ) )
 						return GetScheduleOfType( SCHED_RANGE_ATTACK1 );
-					return GetScheduleOfType( SCHED_SMALL_FLINCH );
+					return FlinchSchedule();
 				}
-				break;
 			}
 		}
 		// can kick
@@ -2690,9 +3259,44 @@ Schedule_t *CHGrunt::GetSchedule( void )
 				}
 			}
 
+			const bool bHurt = ( pev->health < pev->max_health * GRUNT_HURT_FRACTION );
+
+			// a badly hurt grunt often breaks contact instead of trading shots
+			if( bHurt && gpGlobals->time >= m_flNextCoverTime && RANDOM_LONG( 0, 3 ) == 0 )
+			{
+				if( FOkToSpeak() )
+					m_iSentence = HGRUNT_SENT_COVER;
+				return GetScheduleOfType( SCHED_TAKE_COVER_FROM_ENEMY );
+			}
+
 			if( OccupySlot( bits_SLOTS_HGRUNT_ENGAGE ) )
 			{
 				// try to take an available ENGAGE slot
+				if( m_hEnemy != NULL )
+				{
+					const float flEnemyDist = ( m_hEnemy->GetAbsOrigin() - GetAbsOrigin() ).Length();
+					const bool bTargetOK = ( m_hEnemy->pev->movetype != MOVETYPE_FLY )
+						&& ( m_hEnemy->IsPlayer() || ( m_hEnemy->IsMonster() && !FClassnameIs( m_hEnemy, "monster_target" ) ) );
+
+					// the enemy is far and somebody else is keeping him busy (or I am alone) - move up while shooting
+					if( bTargetOK && !bHurt && pev->health > HGRUNT_LIMP_HEALTH
+						&& !HasConditions( bits_COND_ENEMY_TOOCLOSE )
+						&& flEnemyDist > 650.0f
+						&& ( !InSquad() || SquadMemberEngaging() )
+						&& RANDOM_LONG( 0, 99 ) < 30 )
+						return GetScheduleOfType( SCHED_GRUNT_RUN_AND_FIRE );
+
+					if( m_fStanding && !bHurt
+						&& gpGlobals->time >= m_flNextRepositionTime
+						&& flEnemyDist > 350.0f
+						&& gpGlobals->time - m_flEngageStartTime > 2.0f // not during the opening shot
+						&& RANDOM_LONG( 0, 99 ) < 25 )
+					{
+						m_flNextRepositionTime = gpGlobals->time + RANDOM_FLOAT( 4.0f, 8.0f );
+						return GetScheduleOfType( SCHED_GRUNT_REPOSITION );
+					}
+				}
+
 				return GetScheduleOfType( SCHED_RANGE_ATTACK1 );
 			}
 			else if( HasConditions( bits_COND_CAN_RANGE_ATTACK2 ) && OccupySlot( bits_SLOTS_HGRUNT_GRENADE ) )
@@ -2702,13 +3306,28 @@ Schedule_t *CHGrunt::GetSchedule( void )
 			}
 			else
 			{
-				// hide!
-				return GetScheduleOfType( SCHED_TAKE_COVER_FROM_ENEMY );
+				// no engage slot. Work around the enemy if possible...
+				if( CanFlankEnemy() && RANDOM_LONG( 0, 99 ) < 50 )
+				{
+					if( FOkToSpeak() )
+						m_iSentence = HGRUNT_SENT_CHARGE;
+					return GetScheduleOfType( SCHED_GRUNT_FLANK );
+				}
+
+				// ...or hide!
+				if( gpGlobals->time >= m_flNextCoverTime )
+					return GetScheduleOfType( SCHED_TAKE_COVER_FROM_ENEMY );
+
+				// there was nowhere to hide a moment ago. A grunt standing in the open with a clear shot
+				// used to just stand there (cover search failed, no slot, idle, repeat), now he fights.
+				return GetScheduleOfType( SCHED_RANGE_ATTACK1 );
 			}
 		}
 		// can't see enemy
 		else if( HasConditions( bits_COND_ENEMY_OCCLUDED ) )
 		{
+			const bool bHurt = ( pev->health < pev->max_health * GRUNT_HURT_FRACTION );
+
 			if( HasConditions( bits_COND_CAN_RANGE_ATTACK2 ) && OccupySlot( bits_SLOTS_HGRUNT_GRENADE ) )
 			{
 				//!!!KELLY - this grunt is about to throw or fire a grenade at the player. Great place for "fire in the hole"  "frag out" etc
@@ -2722,7 +3341,22 @@ Schedule_t *CHGrunt::GetSchedule( void )
 				}
 				return GetScheduleOfType( SCHED_RANGE_ATTACK2 );
 			}
-			else if( OccupySlot( bits_SLOTS_HGRUNT_ENGAGE ) )
+			else if( m_cClipSize > 0 && m_cAmmoLoaded <= m_cClipSize / 2 && gpGlobals->time - m_flEnemySeenTime > 1.0f )
+			{
+				// tactical reload: the enemy is out of sight, top up the magazine before he shows up again
+				return GetScheduleOfType( SCHED_RELOAD );
+			}
+			else if( HasMemory( bits_MEMORY_INCOVER ) && gpGlobals->time < m_flHoldCoverUntil )
+			{
+				// just got into cover - stay put for a moment instead of charging out right away
+				if( FOkToSpeak() && RANDOM_LONG( 0, 1 ) )
+				{
+					SENTENCEG_PlayRndSz( ENT( pev ), bCTGrunt ? "CTG_TAUNT" : "HG_TAUNT", HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch );
+					JustSpoke();
+				}
+				return GetScheduleOfType( SCHED_STANDOFF );
+			}
+			else if( !( bHurt && InSquad() && RANDOM_LONG( 0, 2 ) ) && OccupySlot( bits_SLOTS_HGRUNT_ENGAGE ) )
 			{
 				//!!!KELLY - grunt cannot see the enemy and has just decided to 
 				// charge the enemy's position. 
@@ -2732,6 +3366,10 @@ Schedule_t *CHGrunt::GetSchedule( void )
 					m_iSentence = HGRUNT_SENT_CHARGE;
 					//JustSpoke();
 				}
+
+				// somebody else is pinning the enemy down - go around
+				if( CanFlankEnemy() && SquadMemberEngaging() && RANDOM_LONG( 0, 99 ) < 45 )
+					return GetScheduleOfType( SCHED_GRUNT_FLANK );
 
 				bool ChooseRun = (RANDOM_LONG( 0, 100 ) > 60);
 				if( m_hEnemy
@@ -2764,7 +3402,7 @@ Schedule_t *CHGrunt::GetSchedule( void )
 		}
 
 		if( HasConditions( bits_COND_SEE_ENEMY ) && !HasConditions( bits_COND_CAN_RANGE_ATTACK1 ) )
-			return GetScheduleOfType( SCHED_GRUNT_ESTABLISH_LINE_OF_FIRE );
+			return GetNoShotSchedule();
 	} break;
 	}
 
@@ -2816,10 +3454,15 @@ Schedule_t *CHGrunt::GetScheduleOfType( int Type )
 	}
 	case SCHED_GRUNT_TAKECOVER_FAILED:
 	{
-		if( HasConditions( bits_COND_CAN_RANGE_ATTACK1 ) && OccupySlot( bits_SLOTS_HGRUNT_ENGAGE ) )
-		{
+		// no cover to be found (or no way to flank): don't search again for a moment
+		m_flNextCoverTime = gpGlobals->time + RANDOM_FLOAT( 1.5f, 2.5f );
+
+		// Nowhere to hide, so fight from here, engage slot or not
+		if( HasConditions( bits_COND_CAN_RANGE_ATTACK1 ) )
 			return GetScheduleOfType( SCHED_RANGE_ATTACK1 );
-		}
+
+		if( HasConditions( bits_COND_SEE_ENEMY ) )
+			return GetNoShotSchedule();
 
 		return GetScheduleOfType( SCHED_FAIL );
 	}
@@ -2837,7 +3480,11 @@ Schedule_t *CHGrunt::GetScheduleOfType( int Type )
 		//	else
 		if( HasConditions( bits_COND_CAN_RANGE_ATTACK1 ) )
 			return GetScheduleOfType( SCHED_RANGE_ATTACK1 );
-	//	return GetScheduleOfType( SCHED_TAKE_COVER_FROM_ENEMY ); // can't see enemy. try to reposition
+
+		// Can't get to a position that allows an attack and can't attack from here. Hold position for a moment
+		if( m_hEnemy != NULL )
+			return GetScheduleOfType( SCHED_STANDOFF );
+
 		return GetScheduleOfType( SCHED_FAIL );
 	}
 	break;
@@ -2851,9 +3498,24 @@ Schedule_t *CHGrunt::GetScheduleOfType( int Type )
 		return &slGruntRunAndFire[0];
 	}
 	break;
+	case SCHED_GRUNT_FLANK:
+	{
+		return &slGruntFlank[0];
+	}
+	break;
+	case SCHED_GRUNT_REPOSITION:
+	{
+		return &slGruntReposition[0];
+	}
+	break;
+	case SCHED_GRUNT_TURN_TO_ENEMY:
+	{
+		return &slGruntTurnToEnemy[0];
+	}
+	break;
 	case SCHED_RANGE_ATTACK1:
 	{
-		AttackStartTime = gpGlobals->time + CombatWaitTime;
+		AttackStartTime = gpGlobals->time + AttackDelay();
 
 		if( m_fStanding )
 			return &slGruntRangeAttack1B[0];
@@ -2912,7 +3574,9 @@ Schedule_t *CHGrunt::GetScheduleOfType( int Type )
 		}
 		else
 		{
-			return &slGruntSuppress[0];
+			// reaction delay on first contact
+			AttackStartTime = gpGlobals->time + AttackDelay();
+			return &slGruntSuppressReact[0];
 		}
 	}
 	case SCHED_FAIL:
@@ -3760,7 +4424,7 @@ Schedule_t *CHGruntAlien :: GetSchedule( void )
 			if (!HasConditions( bits_COND_SEE_ENEMY ) && ( pSound->m_iType & (bits_SOUND_PLAYER | bits_SOUND_COMBAT) ))
 				MakeIdealYaw( pSound->m_vecOrigin );
 			
-			if( bCanInvestigate && !HasConditions( bits_COND_SEE_ENEMY ) && (pSound->m_iType & bits_SOUND_COMBAT) && (pev->health > HGRUNT_LIMP_HEALTH) )
+			if( bCanInvestigate && m_MonsterState != MONSTERSTATE_COMBAT && !HasConditions( bits_COND_SEE_ENEMY ) && (pSound->m_iType & bits_SOUND_COMBAT) && (pev->health > HGRUNT_LIMP_HEALTH) )
 				// diffusion - grunts now can investigate sounds (taken from hassassin)
 				return GetScheduleOfType( SCHED_INVESTIGATE_SOUND );
 		}
@@ -3798,12 +4462,10 @@ Schedule_t *CHGruntAlien :: GetSchedule( void )
 
 				if( HasConditions( bits_COND_CAN_RANGE_ATTACK1 ) )
 				{
-					if( HasWeapon( HGRUNT_GRENADELAUNCHER ) && HasConditions( bits_COND_CAN_RANGE_ATTACK2 ) && OccupySlot( bits_SLOTS_HGRUNT_GRENADE ) )
-					{
-						// shoot a grenade if you can
-						if( RANDOM_LONG( 0, 100 ) > 60 )
-							return GetScheduleOfType( SCHED_RANGE_ATTACK2 );
-					}
+					// shoot a grenade if you can.
+					// NOTE: random_long goes before OccupySlot so it own't be occupied for nothing
+					if( HasWeapon( HGRUNT_GRENADELAUNCHER ) && HasConditions( bits_COND_CAN_RANGE_ATTACK2 ) && RANDOM_LONG( 0, 100 ) > 60 && OccupySlot( bits_SLOTS_HGRUNT_GRENADE ) )
+						return GetScheduleOfType( SCHED_RANGE_ATTACK2 );
 
 					bool ChooseRun = (RANDOM_LONG( 0, 100 ) > 65);
 					if( m_hEnemy
@@ -3823,7 +4485,7 @@ Schedule_t *CHGruntAlien :: GetSchedule( void )
 					return GetScheduleOfType( SCHED_GRUNT_SUPPRESS );
 				}
 				else
-					return GetScheduleOfType( SCHED_GRUNT_ESTABLISH_LINE_OF_FIRE );
+					return GetNoShotSchedule();
 			}
 // no ammo
 			else if ( HasConditions ( bits_COND_NO_AMMO_LOADED ) )
@@ -3831,109 +4493,178 @@ Schedule_t *CHGruntAlien :: GetSchedule( void )
 				//!!!KELLY - this individual just realized he's out of bullet ammo. 
 				// He's going to try to find cover to run to and reload, but rarely, if 
 				// none is available, he'll drop and reload in the open here. 
+
+				// an enemy within kicking range: kick him instead of turning your back to run for cover
+				if( HasConditions( bits_COND_CAN_MELEE_ATTACK1 ) )
+					return GetScheduleOfType( SCHED_MELEE_ATTACK1 );
+
 				return GetScheduleOfType ( SCHED_GRUNT_COVER_AND_RELOAD );
 			}
 			
-// damaged just a little
-			else if( HasConditions( bits_COND_LIGHT_DAMAGE ) )
+			// damaged just a little
+			else if( HasConditions( bits_COND_LIGHT_DAMAGE ) && gpGlobals->time >= m_flNextFlinchTime )
 			{
 				switch( RANDOM_LONG( 0, 3 ) )
 				{
-				case 0: return GetScheduleOfType( SCHED_SMALL_FLINCH ); break;
+				case 0:
+					return FlinchSchedule();
 				case 3:
-				{
-					if( pev->health < pev->max_health * 0.2f )
 					{
-						if( FOkToSpeak() ) // && RANDOM_LONG(0,1))
+						if( pev->health < pev->max_health * 0.2f )
 						{
-							//SENTENCEG_PlayRndSz( ENT(pev), "HG_COVER", HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
-							m_iSentence = HGRUNT_SENT_COVER;
-							//JustSpoke();
+							if( FOkToSpeak() ) // && RANDOM_LONG(0,1))
+							{
+								//SENTENCEG_PlayRndSz( ENT(pev), "HG_COVER", HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
+								m_iSentence = HGRUNT_SENT_COVER;
+								//JustSpoke();
+							}
+							return GetScheduleOfType( SCHED_TAKE_COVER_FROM_ENEMY );
 						}
-						return GetScheduleOfType( SCHED_TAKE_COVER_FROM_ENEMY );
+						else
+						{
+							if( HasConditions( bits_COND_CAN_RANGE_ATTACK1 ) )
+								return GetScheduleOfType( SCHED_RANGE_ATTACK1 );
+							return FlinchSchedule();
+						}
 					}
-					else
-					{
-						if( HasConditions( bits_COND_CAN_RANGE_ATTACK1 ) )
-							return GetScheduleOfType( SCHED_RANGE_ATTACK1 );
-						return GetScheduleOfType( SCHED_SMALL_FLINCH );
-					}
-				}
-				break;
 				default:
 					{
 						if( HasConditions( bits_COND_CAN_RANGE_ATTACK1 ) )
 							return GetScheduleOfType( SCHED_RANGE_ATTACK1 );
-						return GetScheduleOfType( SCHED_SMALL_FLINCH );
+						return FlinchSchedule();
 					}
-					break;
 				}
 			}
-// can kick
-			else if ( HasConditions ( bits_COND_CAN_MELEE_ATTACK1 ) )
-				return GetScheduleOfType ( SCHED_MELEE_ATTACK1 );
-// can grenade launch
+			// can kick
+			else if( HasConditions( bits_COND_CAN_MELEE_ATTACK1 ) )
+				return GetScheduleOfType( SCHED_MELEE_ATTACK1 );
 
-			else if ( HasWeapon( HGRUNT_GRENADELAUNCHER ) && HasConditions ( bits_COND_CAN_RANGE_ATTACK2 ) && OccupySlot( bits_SLOTS_HGRUNT_GRENADE ) )
+			// can grenade launch
+
+			else if( HasWeapon( HGRUNT_GRENADELAUNCHER ) && HasConditions( bits_COND_CAN_RANGE_ATTACK2 ) && OccupySlot( bits_SLOTS_HGRUNT_GRENADE ) )
 			{
 				// shoot a grenade if you can
 				return GetScheduleOfType( SCHED_RANGE_ATTACK2 );
 			}
-// can shoot
-			else if ( HasConditions ( bits_COND_CAN_RANGE_ATTACK1 ) )
+			// can shoot
+			else if( HasConditions( bits_COND_CAN_RANGE_ATTACK1 ) )
 			{
-				if ( InSquad() )
+				if( InSquad() )
 				{
 					// if the enemy has eluded the squad and a squad member has just located the enemy
 					// and the enemy does not see the squad member, issue a call to the squad to waste a 
 					// little time and give the player a chance to turn.
-					if ( MySquadLeader()->m_fEnemyEluded && !HasConditions ( bits_COND_ENEMY_FACING_ME ) )
+					if( MySquadLeader()->m_fEnemyEluded && !HasConditions( bits_COND_ENEMY_FACING_ME ) )
 					{
 						MySquadLeader()->m_fEnemyEluded = FALSE;
-						return GetScheduleOfType ( SCHED_GRUNT_FOUND_ENEMY );
+						return GetScheduleOfType( SCHED_GRUNT_FOUND_ENEMY );
 					}
 				}
 
-				if ( OccupySlot ( bits_SLOTS_HGRUNT_ENGAGE ) )
+				const bool bHurt = ( pev->health < pev->max_health * GRUNT_HURT_FRACTION );
+
+				// a badly hurt grunt often breaks contact instead of trading shots
+				if( bHurt && gpGlobals->time >= m_flNextCoverTime && RANDOM_LONG( 0, 3 ) == 0 )
+				{
+					if( FOkToSpeak() )
+						m_iSentence = HGRUNT_SENT_COVER;
+					return GetScheduleOfType( SCHED_TAKE_COVER_FROM_ENEMY );
+				}
+
+				if( OccupySlot( bits_SLOTS_HGRUNT_ENGAGE ) )
 				{
 					// try to take an available ENGAGE slot
+					if( m_hEnemy != NULL )
+					{
+						const float flEnemyDist = ( m_hEnemy->GetAbsOrigin() - GetAbsOrigin() ).Length();
+						const bool bTargetOK = ( m_hEnemy->pev->movetype != MOVETYPE_FLY )
+							&& ( m_hEnemy->IsPlayer() || ( m_hEnemy->IsMonster() && !FClassnameIs( m_hEnemy, "monster_target" ) ) );
+
+						// the enemy is far and somebody else is keeping him busy (or I am alone) - move up while shooting
+						if( bTargetOK && !bHurt && pev->health > HGRUNT_LIMP_HEALTH
+							&& !HasConditions( bits_COND_ENEMY_TOOCLOSE )
+							&& flEnemyDist > 650.0f
+							&& ( !InSquad() || SquadMemberEngaging() )
+							&& RANDOM_LONG( 0, 99 ) < 30 )
+							return GetScheduleOfType( SCHED_GRUNT_RUN_AND_FIRE );
+
+						// now and then sidestep between volleys, so standing in one place isn't the best strategy against him
+						if( m_fStanding && !bHurt
+							&& gpGlobals->time >= m_flNextRepositionTime
+							&& flEnemyDist > 350.0f
+							&& gpGlobals->time - m_flEngageStartTime > 2.0f // not during the opening shot
+							&& RANDOM_LONG( 0, 99 ) < 25 )
+						{
+							m_flNextRepositionTime = gpGlobals->time + RANDOM_FLOAT( 4.0f, 8.0f );
+							return GetScheduleOfType( SCHED_GRUNT_REPOSITION );
+						}
+					}
+
 					return GetScheduleOfType( SCHED_RANGE_ATTACK1 );
 				}
-				else if ( HasConditions ( bits_COND_CAN_RANGE_ATTACK2 ) && OccupySlot( bits_SLOTS_HGRUNT_GRENADE ) )
+				else if( HasConditions( bits_COND_CAN_RANGE_ATTACK2 ) && OccupySlot( bits_SLOTS_HGRUNT_GRENADE ) )
 				{
 					// throw a grenade if can and no engage slots are available
 					return GetScheduleOfType( SCHED_RANGE_ATTACK2 );
 				}
 				else
 				{
-					// hide!
-					return GetScheduleOfType( SCHED_TAKE_COVER_FROM_ENEMY );
+					// no engage slot. Work around the enemy if possible...
+					if( CanFlankEnemy() && RANDOM_LONG( 0, 99 ) < 50 )
+					{
+						if( FOkToSpeak() )
+							m_iSentence = HGRUNT_SENT_CHARGE;
+						return GetScheduleOfType( SCHED_GRUNT_FLANK );
+					}
+
+					// ...or hide!
+					if( gpGlobals->time >= m_flNextCoverTime )
+						return GetScheduleOfType( SCHED_TAKE_COVER_FROM_ENEMY );
+
+					// there was nowhere to hide a moment ago
+					return GetScheduleOfType( SCHED_RANGE_ATTACK1 );
 				}
 			}
-// can't see enemy
-			else if ( HasConditions( bits_COND_ENEMY_OCCLUDED ) )
+			// can't see enemy
+			else if( HasConditions( bits_COND_ENEMY_OCCLUDED ) )
 			{
-				if ( HasConditions( bits_COND_CAN_RANGE_ATTACK2 ) && OccupySlot( bits_SLOTS_HGRUNT_GRENADE ) )
+				const bool bHurt = ( pev->health < pev->max_health * GRUNT_HURT_FRACTION );
+
+				if( HasConditions( bits_COND_CAN_RANGE_ATTACK2 ) && OccupySlot( bits_SLOTS_HGRUNT_GRENADE ) )
 				{
 					//!!!KELLY - this grunt is about to throw or fire a grenade at the player. Great place for "fire in the hole"  "frag out" etc
-					if (FOkToSpeak())
+					if( FOkToSpeak() )
 					{
-						SENTENCEG_PlayRndSz( ENT(pev), "AG_THROW", HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
+						SENTENCEG_PlayRndSz( ENT( pev ), "AG_THROW", HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch );
 						JustSpoke();
 					}
 					return GetScheduleOfType( SCHED_RANGE_ATTACK2 );
 				}
-				else if ( OccupySlot( bits_SLOTS_HGRUNT_ENGAGE ) )
+				else if( m_cClipSize > 0 && m_cAmmoLoaded <= m_cClipSize / 2 && gpGlobals->time - m_flEnemySeenTime > 1.0f )
+				{
+					// tactical reload: the enemy is out of sight, top up the magazine before he shows up again
+					return GetScheduleOfType( SCHED_RELOAD );
+				}
+				else if( HasMemory( bits_MEMORY_INCOVER ) && gpGlobals->time < m_flHoldCoverUntil )
+				{
+					// just got into cover - stay put for a moment (ambush) instead of charging out right away
+					return GetScheduleOfType( SCHED_STANDOFF );
+				}
+				else if( !( bHurt && InSquad() && RANDOM_LONG( 0, 2 ) ) && OccupySlot( bits_SLOTS_HGRUNT_ENGAGE ) )
 				{
 					//!!!KELLY - grunt cannot see the enemy and has just decided to 
 					// charge the enemy's position. 
-					if (FOkToSpeak())// && RANDOM_LONG(0,1))
+					if( FOkToSpeak() )
 					{
 						//SENTENCEG_PlayRndSz( ENT(pev), "HG_CHARGE", HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
 						m_iSentence = HGRUNT_SENT_CHARGE;
 						//JustSpoke();
 					}
-					
+
+					// somebody else is pinning the enemy down - go around
+					if( CanFlankEnemy() && SquadMemberEngaging() && RANDOM_LONG( 0, 99 ) < 45 )
+						return GetScheduleOfType( SCHED_GRUNT_FLANK );
+
 					bool ChooseRun = (RANDOM_LONG( 0, 100 ) > 60);
 					if( m_hEnemy
 						&& ChooseRun
@@ -3955,11 +4686,9 @@ Schedule_t *CHGruntAlien :: GetSchedule( void )
 					return GetScheduleOfType( SCHED_STANDOFF );
 				}
 			}
-			
-			if ( HasConditions( bits_COND_SEE_ENEMY ) && !HasConditions ( bits_COND_CAN_RANGE_ATTACK1 ) )
-			{
-				return GetScheduleOfType ( SCHED_GRUNT_ESTABLISH_LINE_OF_FIRE );
-			}
+
+			if( HasConditions( bits_COND_SEE_ENEMY ) && !HasConditions( bits_COND_CAN_RANGE_ATTACK1 ) )
+				return GetNoShotSchedule();
 		} break;
 	}
 	
@@ -4011,10 +4740,15 @@ Schedule_t* CHGruntAlien :: GetScheduleOfType ( int Type )
 		}
 	case SCHED_GRUNT_TAKECOVER_FAILED:
 		{
-			if ( HasConditions( bits_COND_CAN_RANGE_ATTACK1 ) && OccupySlot( bits_SLOTS_HGRUNT_ENGAGE ) )
-			{
+			// no cover to be found (or no way to flank): don't search again for a moment
+			m_flNextCoverTime = gpGlobals->time + RANDOM_FLOAT( 1.5f, 2.5f );
+
+			// Nowhere to hide, so fight from here, engage slot or not
+			if ( HasConditions( bits_COND_CAN_RANGE_ATTACK1 ) )
 				return GetScheduleOfType( SCHED_RANGE_ATTACK1 );
-			}
+
+			if ( HasConditions( bits_COND_SEE_ENEMY ) )
+				return GetNoShotSchedule();
 
 			return GetScheduleOfType ( SCHED_FAIL );
 		}
@@ -4032,6 +4766,12 @@ Schedule_t* CHGruntAlien :: GetScheduleOfType ( int Type )
 	//		else
 		if( HasConditions( bits_COND_CAN_RANGE_ATTACK1 ) )
 			return GetScheduleOfType( SCHED_RANGE_ATTACK1 );
+
+		// enemy in view, but no shot and no better position (a friendly in the way and the sidestep failed, for instance):
+		// hold position for a moment. Standoff is interrupted as soon as an attack becomes possible.
+		if( m_hEnemy != NULL && HasConditions( bits_COND_SEE_ENEMY ) && !HasConditions( bits_COND_ENEMY_OCCLUDED ) )
+			return GetScheduleOfType( SCHED_STANDOFF );
+
 		return GetScheduleOfType( SCHED_MOVE_TO_ENEMY_LKPRUN ); // can't see enemy. try to reposition
 		}
 		break;
@@ -4045,9 +4785,24 @@ Schedule_t* CHGruntAlien :: GetScheduleOfType ( int Type )
 			return &slGruntRunAndFire[0];
 		}
 		break;
+	case SCHED_GRUNT_FLANK:
+		{
+			return &slGruntFlank[0];
+		}
+		break;
+	case SCHED_GRUNT_REPOSITION:
+		{
+			return &slGruntReposition[0];
+		}
+		break;
+	case SCHED_GRUNT_TURN_TO_ENEMY:
+		{
+			return &slGruntTurnToEnemy[0];
+		}
+		break;
 	case SCHED_RANGE_ATTACK1:
 		{
-			AttackStartTime = gpGlobals->time + CombatWaitTime;
+			AttackStartTime = gpGlobals->time + AttackDelay();
 			if (m_fStanding)
 				return &slGruntRangeAttack1B[ 0 ];
 			else
@@ -4105,7 +4860,9 @@ Schedule_t* CHGruntAlien :: GetScheduleOfType ( int Type )
 			}
 			else
 			{
-				return &slGruntSuppress[ 0 ];
+				// reaction delay on first contact
+				AttackStartTime = gpGlobals->time + AttackDelay();
+				return &slGruntSuppressReact[ 0 ];
 			}
 		}
 	case SCHED_FAIL:
@@ -4272,7 +5029,11 @@ void CHGruntAlien :: HandleAnimEvent( MonsterEvent_t *pEvent )
 
 		case HGRUNT_AE_BURST1:
 		{
-			if( pev->sequence == LookupSequence( "runshootmp5" ) || pev->sequence == LookupSequence( "runshootshotgun" ) )
+			// a squadmate may have stepped into the line of fire after the burst began - hold fire for this round
+			if( !NoFriendlyFire() )
+				break;
+
+			if( IsRunShootSequence( pev->sequence ) )
 			{
 				if( !RunningShooting )
 					break;
@@ -4299,7 +5060,10 @@ void CHGruntAlien :: HandleAnimEvent( MonsterEvent_t *pEvent )
 
 		case HGRUNT_AE_BURST2:
 		case HGRUNT_AE_BURST3:
-			if( pev->sequence == LookupSequence( "runshootmp5" ) || pev->sequence == LookupSequence( "runshootshotgun" ) )
+			if( !NoFriendlyFire() )
+				break;
+
+			if( IsRunShootSequence( pev->sequence ) )
 			{
 				if( !RunningShooting )
 					break;

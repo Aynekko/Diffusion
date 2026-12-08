@@ -70,6 +70,32 @@ public:
 
 	float AttackStartTime; // once the enemy is in sight, grunt began range attack, but he needs to wait, so...
 	float CombatWaitTime; // ...grunt waits for # seconds before shooting.
+	float m_flEnemySeenTime; // last time this grunt had a CLEAR view of his enemy
+	float m_flEngageStartTime; // start of the current engagement (first sight after a few seconds without one)
+	float m_flLastCanShootTime; // last frame this grunt had a clear shot (CAN_RANGE_ATTACK1)
+	float m_flShotSightStart; // when the current clear-shot window began, the reaction delay counts from here
+	float m_flNextFlinchTime;
+	float m_flNextCoverTime; // don't repeat a cover search that has just failed
+	float m_flNextFlankTime; // flank cooldown
+	float m_flNextRepositionTime; // reposition cooldown
+	float m_flHoldCoverUntil; // stay in cover (ambush) until this time
+	float m_flRunFireStart; // don't save - when the current runandfire/flank began
+	bool m_bRunShootCached; // don't save
+	int m_iRunShootSeq; // don't save (cache sequence to avoid pulling string values every frame)
+	int m_iRunShootSeqSG; // don't save
+
+	void CacheRunShootSequences( void );
+	bool IsRunShootSequence( int iSequence );
+	int WantedRunShootSequence( void );
+	bool ShouldRunShoot( void );
+	bool SquadMemberEngaging( void );
+	bool CanFlankEnemy( void );
+	bool FindFlankPosition( Vector &vecOut );
+	bool FindSidestepPosition( Vector &vecOut, bool bRequireLOS );
+	float AttackDelay( void );
+	float GetSpreadScale( void );
+	Schedule_t *FlinchSchedule( void );
+	Schedule_t *GetNoShotSchedule( void );
 
 	string_t	wpns;
 	bool CanSpawnDrone;
