@@ -1477,29 +1477,40 @@ static void Mod_MappingLandscapes( msurface_t *surf, mextrasurf_t *esrf )
 Mod_SubdividePolygon
 =================
 */
-static void Mod_SubdividePolygon_r( msurface_t *warpface, int numverts, Vector verts[], bool firstpass, int SubdivideSize )
+#define SUBDIVIDE_MAX_POLY 64 // max verts of one polygon (input and every clipped piece)
+#define SUBDIVIDE_MAX_VERTS	4096 // per-surface budget (must stay below 65536, unsigned short limit)
+
+static void Mod_SubdividePolygon_r( msurface_t *warpface, int numverts, Vector verts[], bool firstpass, int gridSize )
 {
+	Vector front[SUBDIVIDE_MAX_POLY];
+	Vector back[SUBDIVIDE_MAX_POLY];
+	float dist[SUBDIVIDE_MAX_POLY];
 	mextrasurf_t *es = warpface->info;
 	int i, j, k, f, b;
 	Vector mins, maxs;
 	float m, frac;
 	bvert_t *mv;
 
-	if( numverts > (SubdivideSize - 4) )
+	// counting pass is already over budget, the caller will retry with a coarser grid
+	if( firstpass && es->numverts > SUBDIVIDE_MAX_VERTS )
+		return;
+
+	// degenerate piece produced by clipping
+	if( numverts < 3 )
+		return;
+
+	// verts[] and dist[] need one extra slot for the wrap element
+	if( numverts > (SUBDIVIDE_MAX_POLY - 4) )
 		HOST_ERROR( "Mod_SubdividePolygon: too many vertexes on face ( %i )\n", numverts );
 
 	ClearBounds( mins, maxs );
 	for( i = 0; i < numverts; i++ )
 		AddPointToBounds( verts[i], mins, maxs );
 
-	Vector *front = new Vector[SubdivideSize];
-	Vector *back = new Vector[SubdivideSize];
-	float *dist = new float[SubdivideSize];
-
 	for( i = 0; i < 3; i++ )
 	{
 		m = (mins[i] + maxs[i]) * 0.5f;
-		m = SubdivideSize * floor( m / SubdivideSize + 0.5f );
+		m = gridSize * floor( m / gridSize + 0.5f );
 		if( maxs[i] - m < 8.0f ) continue;
 		if( m - mins[i] < 8.0f ) continue;
 
@@ -1514,17 +1525,14 @@ static void Mod_SubdividePolygon_r( msurface_t *warpface, int numverts, Vector v
 
 		for( j = 0; j < numverts; j++ )
 		{
+			if( f + 2 > SUBDIVIDE_MAX_POLY || b + 2 > SUBDIVIDE_MAX_POLY )
+				HOST_ERROR( "Mod_SubdividePolygon: clipped polygon overflow ( %i verts )\n", numverts );
+
 			if( dist[j] >= 0 )
-			{
-				front[f] = verts[j];
-				f++;
-			}
+				front[f++] = verts[j];
 
 			if( dist[j] <= 0 )
-			{
-				back[b] = verts[j];
-				b++;
-			}
+				back[b++] = verts[j];
 
 			if( dist[j] == 0 || dist[j + 1] == 0 )
 				continue;
@@ -1540,11 +1548,8 @@ static void Mod_SubdividePolygon_r( msurface_t *warpface, int numverts, Vector v
 			}
 		}
 
-		Mod_SubdividePolygon_r( warpface, f, front, firstpass, SubdivideSize );
-		Mod_SubdividePolygon_r( warpface, b, back, firstpass, SubdivideSize );
-		delete[] front;
-		delete[] back;
-		delete[] dist;
+		Mod_SubdividePolygon_r( warpface, f, front, firstpass, gridSize );
+		Mod_SubdividePolygon_r( warpface, b, back, firstpass, gridSize );
 		return;
 	}
 
@@ -1552,9 +1557,6 @@ static void Mod_SubdividePolygon_r( msurface_t *warpface, int numverts, Vector v
 	{
 		es->numindexes += (numverts - 2) * 3;
 		es->numverts += numverts;
-		delete[] front;
-		delete[] back;
-		delete[] dist;
 		return;
 	}
 
@@ -1580,65 +1582,67 @@ static void Mod_SubdividePolygon_r( msurface_t *warpface, int numverts, Vector v
 
 	es->numindexes += (numverts - 2) * 3;
 	es->numverts += numverts;
-
-	delete[] front;
-	delete[] back;
-	delete[] dist;
 }
 
-/*
-================
-Mod_SubdivideSurface
+static int Mod_SubdivideGridSize( msurface_t *fa, Vector verts[] )
+{
+	mextrasurf_t *es = fa->info;
+	const float surfSize = (es->maxs - es->mins).Length();
 
-Breaks a polygon up along axial 64 unit
-boundaries so that turbulent and sky warps
-can be done reasonably.
-================
-*/
+	int gridSize = 64;
+	if( surfSize > 16000.0f )
+		gridSize = 1024;
+	else if( surfSize > 10000.0f )
+		gridSize = 512;
+	else if( surfSize > 5000.0f )
+		gridSize = 256;
+	else if( surfSize > 2000.0f )
+		gridSize = 128;
+
+	for( ;; )
+	{
+		es->numverts = es->numindexes = 0;
+		Mod_SubdividePolygon_r( fa, fa->numedges, verts, true, gridSize );
+		if( es->numverts <= SUBDIVIDE_MAX_VERTS )
+			break;
+		gridSize <<= 1;
+	}
+
+	return gridSize;
+}
+
 static int Mod_SubdivideSurface( msurface_t *fa, bool firstpass )
 {
 	mextrasurf_t *es = fa->info;
+	Vector verts[SUBDIVIDE_MAX_POLY];
 
-	const float Surfsize = (es->mins - es->maxs).Length();
-	int SubdivideSize = 64;
-	if( Surfsize > 16000.0f )
-		SubdivideSize = 1024;
-	else if( Surfsize > 10000.0f )
-		SubdivideSize = 512;
-	else if( Surfsize > 5000.0f )
-		SubdivideSize = 256;
-	else if( Surfsize > 2000.0f )
-		SubdivideSize = 128;
-
-	Vector *verts = new Vector[SubdivideSize];
-
-	int	numVerts = 0;
+	// validate BEFORE touching the array
+	if( fa->numedges < 3 || fa->numedges >( SUBDIVIDE_MAX_POLY - 4 ) )
+		HOST_ERROR( "Mod_SubdivideSurface: bad edge count on face ( %i )\n", fa->numedges );
 
 	// convert edges back to a normal polygon
 	for( int i = 0; i < fa->numedges; i++ )
 	{
 		int l = worldmodel->surfedges[fa->firstedge + i];
 		int vert = worldmodel->edges[abs( l )].v[(l > 0) ? 0 : 1];
-		mvertex_t *dv = &worldmodel->vertexes[vert];
-		verts[i] = dv->position;
+		verts[i] = worldmodel->vertexes[vert].position;
 	}
 
-	// do subdivide
-	Mod_SubdividePolygon_r( fa, fa->numedges, verts, firstpass, (int)SubdivideSize );
+	const int gridSize = Mod_SubdivideGridSize( fa, verts );
 
 	if( firstpass )
 	{
 		// allocate the indexes array
 		es->indexes = (unsigned short *)Mem_Alloc( es->numindexes * sizeof( short ) );
-		numVerts = es->numverts;
+		const int numVerts = es->numverts;
 		es->numindexes = 0;
 		es->numverts = 0;
-
-		delete[] verts;
 		return numVerts;
 	}
 
-	delete[] verts;
+	es->numindexes = 0;
+	es->numverts = 0;
+	Mod_SubdividePolygon_r( fa, fa->numedges, verts, false, gridSize );
 	return es->numverts;
 }
 
@@ -2125,25 +2129,51 @@ void R_ProcessWorldData( model_t *mod, qboolean create, const byte *buffer )
 static unsigned int tempElems[MAX_MAP_ELEMS];
 static unsigned int numTempElems;
 
-// accumulate the indices
-static void R_DrawSurface( const mextrasurf_t *esurf )
+//=========================================================================
+// R_FlushElems: draw and clear whatever has been accumulated so far
+//=========================================================================
+static void R_FlushElems( int &startv, int &endv )
 {
-	for( int vert = 0; vert < esurf->numverts - 2; vert++ )
-	{
-		ASSERT( numTempElems < (MAX_MAP_ELEMS - 3) );
-		tempElems[numTempElems++] = esurf->firstvertex;
-		tempElems[numTempElems++] = esurf->firstvertex + vert + 1;
-		tempElems[numTempElems++] = esurf->firstvertex + vert + 2;
-	}
+	if( !numTempElems )
+		return;
+
+	pglDrawRangeElementsEXT( GL_TRIANGLES, startv, endv - 1, numTempElems, GL_UNSIGNED_INT, tempElems );
+	r_stats.c_total_tris += (numTempElems / 3);
+	r_stats.dip_count++;
+	startv = MAX_MAP_ELEMS;
+	numTempElems = 0;
+	endv = 0;
 }
 
-// accumulate the indices
-static void R_DrawIndexedSurface( const mextrasurf_t *esurf )
+static void R_AccumulateSurface( const mextrasurf_t *esurf, bool indexed, int &startv, int &endv )
 {
-	for( int elem = 0; elem < esurf->numindexes; elem++ )
+	const int count = indexed ? esurf->numindexes : Q_max( esurf->numverts - 2, 0 ) * 3;
+
+	if( count > MAX_MAP_ELEMS )
+		HOST_ERROR( "R_AccumulateSurface: surface needs %i indices, buffer holds %i\n", count, (int)MAX_MAP_ELEMS );
+
+	if( numTempElems + count > MAX_MAP_ELEMS )
+		R_FlushElems( startv, endv );
+
+	if( esurf->firstvertex < startv )
+		startv = esurf->firstvertex;
+
+	if( (esurf->firstvertex + esurf->numverts) > endv )
+		endv = esurf->firstvertex + esurf->numverts;
+
+	if( indexed )
 	{
-		ASSERT( numTempElems < (MAX_MAP_ELEMS - 3) );
-		tempElems[numTempElems++] = esurf->firstvertex + esurf->indexes[elem];
+		for( int elem = 0; elem < esurf->numindexes; elem++ )
+			tempElems[numTempElems++] = esurf->firstvertex + esurf->indexes[elem];
+	}
+	else
+	{
+		for( int vert = 0; vert < esurf->numverts - 2; vert++ )
+		{
+			tempElems[numTempElems++] = esurf->firstvertex;
+			tempElems[numTempElems++] = esurf->firstvertex + vert + 1;
+			tempElems[numTempElems++] = esurf->firstvertex + vert + 2;
+		}
 	}
 }
 
@@ -2407,15 +2437,7 @@ void R_DrawLightForSurfList( plight_t *pl )
 
 		if( flush_buffer )
 		{
-			if( numTempElems )
-			{
-				pglDrawRangeElementsEXT( GL_TRIANGLES, startv, endv - 1, numTempElems, GL_UNSIGNED_INT, tempElems );
-				r_stats.c_total_tris += (numTempElems / 3);
-				r_stats.dip_count++;
-				startv = MAX_MAP_ELEMS;
-				numTempElems = 0;
-				endv = 0;
-			}
+			R_FlushElems( startv, endv );
 			flush_buffer = false;
 		}
 
@@ -2625,30 +2647,13 @@ void R_DrawLightForSurfList( plight_t *pl )
 			cached_texofs[1] = es->texofs[1];
 		}
 
-		if( es->firstvertex < startv )
-			startv = es->firstvertex;
-
-		if( (es->firstvertex + es->numverts) > endv )
-			endv = es->firstvertex + es->numverts;
-
 		// accumulate the indices
-		if( FBitSet( s->flags, SURF_WATER ) )
-			R_DrawIndexedSurface( es );
-		else
-			R_DrawSurface( es );
+		R_AccumulateSurface( es, FBitSet( s->flags, SURF_WATER ), startv, endv );
 
 		r_stats.num_light_surfaces++;
 	}
 
-	if( numTempElems )
-	{
-		pglDrawRangeElementsEXT( GL_TRIANGLES, startv, endv - 1, numTempElems, GL_UNSIGNED_INT, tempElems );
-		r_stats.c_total_tris += (numTempElems / 3);
-		r_stats.dip_count++;
-		startv = MAX_MAP_ELEMS;
-		numTempElems = 0;
-		endv = 0;
-	}
+	R_FlushElems( startv, endv );
 
 	GL_Cull( GL_FRONT );
 
@@ -2759,15 +2764,7 @@ void R_DrawShadowBrushList( void )
 
 		if( flush_buffer )
 		{
-			if( numTempElems )
-			{
-				pglDrawRangeElementsEXT( GL_TRIANGLES, startv, endv - 1, numTempElems, GL_UNSIGNED_INT, tempElems );
-				r_stats.c_total_tris += (numTempElems / 3);
-				r_stats.dip_count++;
-				startv = MAX_MAP_ELEMS;
-				numTempElems = 0;
-				endv = 0;
-			}
+			R_FlushElems( startv, endv );
 			flush_buffer = false;
 		}
 
@@ -2794,32 +2791,10 @@ void R_DrawShadowBrushList( void )
 		else
 			GL_Cull( GL_FRONT );
 
-		if( es->firstvertex < startv )
-			startv = es->firstvertex;
-
-		if( (es->firstvertex + es->numverts) > endv )
-			endv = es->firstvertex + es->numverts;
-
-		// accumulate the indices
-		for( int j = 0; j < es->numverts - 2; j++ )
-		{
-			ASSERT( numTempElems < (MAX_MAP_ELEMS - 3) );
-
-			tempElems[numTempElems++] = es->firstvertex;
-			tempElems[numTempElems++] = es->firstvertex + j + 1;
-			tempElems[numTempElems++] = es->firstvertex + j + 2;
-		}
+		R_AccumulateSurface( es, FBitSet( s->flags, SURF_WATER ), startv, endv );
 	}
 
-	if( numTempElems )
-	{
-		pglDrawRangeElementsEXT( GL_TRIANGLES, startv, endv - 1, numTempElems, GL_UNSIGNED_INT, tempElems );
-		r_stats.c_total_tris += (numTempElems / 3);
-		r_stats.dip_count++;
-		startv = MAX_MAP_ELEMS;
-		numTempElems = 0;
-		endv = 0;
-	}
+	R_FlushElems( startv, endv );
 
 	GL_SelectTexture( glConfig.max_texture_units - 1 ); // force to cleanup all the units
 	GL_CleanUpTextureUnits( 0 );
@@ -2950,15 +2925,7 @@ void R_DrawBrushList( void )
 
 		if( flush_buffer )
 		{
-			if( numTempElems )
-			{
-				pglDrawRangeElementsEXT( GL_TRIANGLES, startv, endv - 1, numTempElems, GL_UNSIGNED_INT, tempElems );
-				r_stats.c_total_tris += (numTempElems / 3);
-				r_stats.dip_count++;
-				startv = MAX_MAP_ELEMS;
-				numTempElems = 0;
-				endv = 0;
-			}
+			R_FlushElems( startv, endv );
 			flush_buffer = false;
 		}
 
@@ -3256,25 +3223,10 @@ void R_DrawBrushList( void )
 			}
 		}
 
-		if( es->firstvertex < startv )
-			startv = es->firstvertex;
-
-		if( (es->firstvertex + es->numverts) > endv )
-			endv = es->firstvertex + es->numverts;
-
-		if( FBitSet( s->flags, SURF_WATER ) )
-			R_DrawIndexedSurface( es );
-		else
-			R_DrawSurface( es );
+		R_AccumulateSurface( es, FBitSet( s->flags, SURF_WATER ), startv, endv );
 	}
 
-	if( numTempElems )
-	{
-		pglDrawRangeElementsEXT( GL_TRIANGLES, startv, endv - 1, numTempElems, GL_UNSIGNED_INT, tempElems );
-		r_stats.c_total_tris += (numTempElems / 3);
-		r_stats.dip_count++;
-		numTempElems = 0;
-	}
+	R_FlushElems( startv, endv );
 
 	GL_SelectTexture( glConfig.max_texture_units - 1 ); // force to cleanup all the units
 	GL_CleanUpTextureUnits( 0 );
