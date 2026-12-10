@@ -218,7 +218,7 @@
     <ClCompile Include="monsters\talkmonster.cpp">
       <Filter>Source Files\monsters</Filter>
     </ClCompile>
-    <ClCompile Include="monsters\entities\monster_alien_controller.cpp">
+    <ClCompile Include="monsters\entities\drones.cpp">
       <Filter>Source Files\monsters\entities</Filter>
     </ClCompile>
     <ClCompile Include="monsters\entities\monster_apache.cpp">
@@ -509,7 +509,7 @@
     <ClCompile Include="physics\tracemesh.cpp">
       <Filter>Source Files\physics</Filter>
     </ClCompile>
-<ClCompile Include="physics\physx\assert_handler.cpp">
+    <ClCompile Include="physics\physx\assert_handler.cpp">
       <Filter>Source Files\physics\physx</Filter>
     </ClCompile>
     <ClCompile Include="physics\physx\collision_filter_data.cpp">
@@ -880,7 +880,7 @@
     <ClInclude Include="monsters\nodes.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-<ClInclude Include="physics\physx\assert_handler.h">
+    <ClInclude Include="physics\physx\assert_handler.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="physics\physx\collision_filter_data.h">

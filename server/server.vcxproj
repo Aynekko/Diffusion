@@ -500,7 +500,7 @@
     <ClCompile Include="monsters\animation.cpp" />
     <ClCompile Include="monsters\entities\monster_apache.cpp" />
     <ClCompile Include="monsters\entities\monster_barney.cpp" />
-    <ClCompile Include="monsters\entities\monster_alien_controller.cpp" />
+    <ClCompile Include="monsters\entities\drones.cpp" />
     <ClCompile Include="game\defaultai.cpp" />
     <ClCompile Include="monsters\flyingmonster.cpp" />
     <ClCompile Include="monsters\entities\monster_gargantua.cpp" />
