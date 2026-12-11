@@ -1,9 +1,9 @@
 /***
 *
 *	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
-*	
-*	This product contains software technology licensed from Id 
-*	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc. 
+*
+*	This product contains software technology licensed from Id
+*	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc.
 *	All Rights Reserved.
 *
 *   This source code contains proprietary and confidential information of
@@ -76,7 +76,7 @@ void DroneExplosion( Vector center, float randomRange, float time, int magnitude
 
 class CDrone : public CSquadMonster
 {
-	DECLARE_CLASS(CDrone, CSquadMonster );
+	DECLARE_CLASS( CDrone, CSquadMonster );
 public:
 	void Spawn( void );
 	void Precache( void );
@@ -93,8 +93,8 @@ public:
 	void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
 	float LastSparkTime;
 
-	void PainSound(void);
-	void AlertSound(void);
+	void PainSound( void );
+	void AlertSound( void );
 	void IdleSound( void );
 
 	void Stop( void );
@@ -105,12 +105,12 @@ public:
 	BOOL ShouldAdvanceRoute( float flWaypointDist );
 	int LookupFloat( void );
 
-	BOOL CheckRangeAttack1 ( float flDot, float flDist );
-	BOOL CheckRangeAttack2 ( float flDot, float flDist );
+	BOOL CheckRangeAttack1( float flDot, float flDist );
+	BOOL CheckRangeAttack2( float flDot, float flDist );
 	int TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType );
 	void Killed( entvars_t *pevAttacker, int iGib );
-	void ClearEffects(void);
-	void TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType);
+	void ClearEffects( void );
+	void TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType );
 	int SpriteExplosion;
 	bool CriticalDamage;
 	bool bCanInvestigate;
@@ -136,22 +136,22 @@ public:
 	DECLARE_DATADESC();
 };
 
-LINK_ENTITY_TO_CLASS( monster_security_drone, CDrone);
-LINK_ENTITY_TO_CLASS( _playerdrone, CDrone);
+LINK_ENTITY_TO_CLASS( monster_security_drone, CDrone );
+LINK_ENTITY_TO_CLASS( _playerdrone, CDrone );
 LINK_ENTITY_TO_CLASS( monster_security_heavydrone, CDrone );
 
 BEGIN_DATADESC( CDrone )
-	DEFINE_FIELD( AlienEye, FIELD_EHANDLE ),
-	DEFINE_FIELD( CriticalDamage, FIELD_BOOLEAN ),
-	DEFINE_FIELD( bCanInvestigate, FIELD_BOOLEAN ),
-	DEFINE_FIELD( LastSparkTime, FIELD_TIME ),
-	DEFINE_FIELD( IsRocketDrone, FIELD_BOOLEAN ),
-	DEFINE_FIELD( SpawnTime, FIELD_TIME ),
-	DEFINE_FIELD( NextRocketAttack, FIELD_TIME ),
-	DEFINE_FIELD( AlertSoundTime, FIELD_TIME ),
-	DEFINE_FIELD( m_bInCombat, FIELD_BOOLEAN ),
-	DEFINE_FIELD( m_flShootTime, FIELD_TIME ),
-	DEFINE_FIELD( m_flShootEnd, FIELD_TIME ),
+DEFINE_FIELD( AlienEye, FIELD_EHANDLE ),
+DEFINE_FIELD( CriticalDamage, FIELD_BOOLEAN ),
+DEFINE_FIELD( bCanInvestigate, FIELD_BOOLEAN ),
+DEFINE_FIELD( LastSparkTime, FIELD_TIME ),
+DEFINE_FIELD( IsRocketDrone, FIELD_BOOLEAN ),
+DEFINE_FIELD( SpawnTime, FIELD_TIME ),
+DEFINE_FIELD( NextRocketAttack, FIELD_TIME ),
+DEFINE_FIELD( AlertSoundTime, FIELD_TIME ),
+DEFINE_FIELD( m_bInCombat, FIELD_BOOLEAN ),
+DEFINE_FIELD( m_flShootTime, FIELD_TIME ),
+DEFINE_FIELD( m_flShootEnd, FIELD_TIME ),
 END_DATADESC()
 
 //=========================================================
@@ -279,24 +279,24 @@ void CDrone::SetYawSpeed( void )
 	pev->yaw_speed = 120;
 }
 
-int CDrone::ObjectCaps(void)
+int CDrone::ObjectCaps( void )
 {
 	int flags = 0;
 
 	if( FClassnameIs( pev, "_playerdrone" ) )
 		flags = FCAP_IMPULSE_USE;
-	
-	return (BaseClass :: ObjectCaps()) | flags;
+
+	return (BaseClass::ObjectCaps()) | flags;
 }
 
-void CDrone :: Spawn()
+void CDrone::Spawn()
 {
 	Precache();
 
-	if (pev->model)
-		SET_MODEL(ENT(pev), STRING(pev->model)); //LRC
+	if( pev->model )
+		SET_MODEL( ENT( pev ), STRING( pev->model ) ); //LRC
 	else
-		SET_MODEL(ENT(pev), "models/npc/drone_security.mdl");
+		SET_MODEL( ENT( pev ), "models/npc/drone_security.mdl" );
 
 	UTIL_SetSize( this, Vector( -16, -16, 0 ), Vector( 16, 16, 32 ) );
 
@@ -311,14 +311,14 @@ void CDrone :: Spawn()
 		pev->body = 1;
 		NextRocketAttack = 0;
 		m_iCounter = 3; // loaded rockets
-		if( !pev->rendercolor || ( pev->rendercolor == g_vecZero ) )
+		if( !pev->rendercolor || (pev->rendercolor == g_vecZero) )
 			pev->rendercolor = Vector( 25, 25, 25 );
 	}
 
-	pev->solid			= SOLID_SLIDEBOX;
-	pev->movetype		= MOVETYPE_FLY;
-	pev->flags			|= FL_FLY;
-	m_bloodColor		= DONT_BLEED;
+	pev->solid = SOLID_SLIDEBOX;
+	pev->movetype = MOVETYPE_FLY;
+	pev->flags |= FL_FLY;
+	m_bloodColor = DONT_BLEED;
 	if( !pev->health )
 	{
 		pev->health = 75;
@@ -326,11 +326,11 @@ void CDrone :: Spawn()
 			pev->health = RocketDroneHealth[g_iSkillLevel];
 	}
 	pev->max_health = pev->health;
-	pev->view_ofs		= Vector( 0, 0, 6 );// position of the eyes relative to monster's origin.
-	m_flFieldOfView		= VIEW_FIELD_WIDE;// indicates the width of this monster's forward view cone ( as a dotproduct result )
+	pev->view_ofs = Vector( 0, 0, 6 );// position of the eyes relative to monster's origin.
+	m_flFieldOfView = VIEW_FIELD_WIDE;// indicates the width of this monster's forward view cone ( as a dotproduct result )
 	if( FClassnameIs( pev, "_playerdrone" ) )
 		m_flFieldOfView = VIEW_FIELD_FULL;
-	m_MonsterState		= MONSTERSTATE_NONE;
+	m_MonsterState = MONSTERSTATE_NONE;
 
 	AlienEye = CSprite::SpriteCreate( ALIEN_EYE, GetAbsOrigin(), TRUE );
 	if( AlienEye )
@@ -377,7 +377,7 @@ void CDrone :: Spawn()
 	pev->iuser3 = 0; // will be set to -672 when hp is low, to enable smoke effect on client
 	pev->vuser1.z = 10; // offset for smoke effect
 
-	SetFlag( F_METAL_MONSTER);
+	SetFlag( F_METAL_MONSTER );
 
 	m_afCapability |= bits_CAP_SQUAD;
 
@@ -393,12 +393,12 @@ void CDrone :: Spawn()
 //=========================================================
 // Precache - precaches all resources this monster needs
 //=========================================================
-void CDrone :: Precache()
+void CDrone::Precache()
 {
-	if (pev->model)
-		PRECACHE_MODEL((char*)STRING(pev->model)); //LRC
+	if( pev->model )
+		PRECACHE_MODEL( (char *)STRING( pev->model ) ); //LRC
 	else
-		PRECACHE_MODEL("models/npc/drone_security.mdl");
+		PRECACHE_MODEL( "models/npc/drone_security.mdl" );
 
 	PRECACHE_SOUND( "buttons/spark1.wav" );
 	PRECACHE_SOUND( "buttons/spark2.wav" );
@@ -436,23 +436,23 @@ void CDrone :: Precache()
 
 	if( FClassnameIs( pev, "monster_security_heavydrone" ) )
 		UTIL_PrecacheOther( "drone_rocket" );
-}	
+}
 
 void CDrone::HandleAnimEvent( MonsterEvent_t *pEvent )
 {
 	switch( pEvent->event )
 	{
-		case CONTROLLER_AE_HEAD_OPEN:
-		case CONTROLLER_AE_BALL_SHOOT:
-		case CONTROLLER_AE_SMALL_SHOOT:
-			m_flShootTime = gpGlobals->time;
-			m_flShootEnd = m_flShootTime + RANDOM_FLOAT(1.5,2.5);//atoi( pEvent->options ) / 15.0;
-		case CONTROLLER_AE_POWERUP_FULL:
-		case CONTROLLER_AE_POWERUP_HALF:
+	case CONTROLLER_AE_HEAD_OPEN:
+	case CONTROLLER_AE_BALL_SHOOT:
+	case CONTROLLER_AE_SMALL_SHOOT:
+		m_flShootTime = gpGlobals->time;
+		m_flShootEnd = m_flShootTime + RANDOM_FLOAT( 1.5, 2.5 );//atoi( pEvent->options ) / 15.0;
+	case CONTROLLER_AE_POWERUP_FULL:
+	case CONTROLLER_AE_POWERUP_HALF:
 		break;
-		default:
-			CBaseMonster::HandleAnimEvent( pEvent );
-			break;
+	default:
+		CBaseMonster::HandleAnimEvent( pEvent );
+		break;
 	}
 }
 
@@ -470,7 +470,7 @@ void CDrone::PrescheduleThink( void )
 	}
 }
 
-Schedule_t *CDrone :: GetSchedule ( void )
+Schedule_t *CDrone::GetSchedule( void )
 {
 	if( HasFlag( F_PLAYER_CONTROL ) )
 	{
@@ -478,22 +478,22 @@ Schedule_t *CDrone :: GetSchedule ( void )
 			m_MonsterState = MONSTERSTATE_IDLE;
 		return 0;
 	}
-	
-	switch	( m_MonsterState )
+
+	switch( m_MonsterState )
 	{
 	case MONSTERSTATE_COMBAT:
+	{
+		// dead enemy
+		if( HasConditions( bits_COND_ENEMY_DEAD | bits_COND_ENEMY_LOST ) )
 		{
-			// dead enemy
-			if ( HasConditions( bits_COND_ENEMY_DEAD|bits_COND_ENEMY_LOST ) )
-			{
 			// call base class, all code to handle dead enemies is centralized there.
-				return CSquadMonster:: GetSchedule();
-			}
+			return CSquadMonster::GetSchedule();
 		}
-		break;
+	}
+	break;
 	}
 
-	return CSquadMonster:: GetSchedule();
+	return CSquadMonster::GetSchedule();
 }
 
 void CDrone::SetActivity( Activity NewActivity )
@@ -802,13 +802,13 @@ void CDrone::MoveExecute( CBaseEntity *pTargetEnt, const Vector &vecDir, float f
 
 //=========================================================
 //=========================================================
-Schedule_t* CDrone :: GetScheduleOfType ( int Type ) 
+Schedule_t *CDrone::GetScheduleOfType( int Type )
 {
 	if( HasFlag( F_PLAYER_CONTROL ) )
 		return 0;
-	
+
 	// ALERT( at_console, "%d\n", m_iFrustration );
-	switch	( Type )
+	switch( Type )
 	{
 	case SCHED_CHASE_ENEMY:
 		return slDroneChaseEnemy;
@@ -825,10 +825,10 @@ Schedule_t* CDrone :: GetScheduleOfType ( int Type )
 		return slDroneFail;
 	}
 
-	return CSquadMonster:: GetScheduleOfType( Type );
+	return CSquadMonster::GetScheduleOfType( Type );
 }
 
-void CDrone :: RunAI( void )
+void CDrone::RunAI( void )
 {
 	if( HasFlag( F_PLAYER_DRONE ) && (pev->waterlevel > 0) )
 	{
@@ -839,13 +839,13 @@ void CDrone :: RunAI( void )
 
 	if( AlienEye ) // diffusion - !!! the origin is not being updated, have to do this, otherwise distance culling issues
 		AlienEye->pev->origin = pev->origin;
-	
+
 	if( HasFlag( F_PLAYER_DRONE ) )
 	{
 		if( gpGlobals->time > SpawnTime )
 			RemoveFlag( F_ENTITY_BUSY );
 	}
-	
+
 	if( IsAlive() && (pev->health <= pev->max_health * 0.4f) )
 	{
 		if( gpGlobals->time > LastSparkTime )
@@ -853,10 +853,10 @@ void CDrone :: RunAI( void )
 			Vector vecSparkOrigin = GetAbsOrigin();
 			// setting location of the spark roughly in the center of model
 			vecSparkOrigin.y -= 16;
-			vecSparkOrigin.x -= 16; 
+			vecSparkOrigin.x -= 16;
 
-			UTIL_DoSpark(pev, vecSparkOrigin);
-			LastSparkTime = gpGlobals->time + RANDOM_FLOAT(0.5,2.5);
+			UTIL_DoSpark( pev, vecSparkOrigin );
+			LastSparkTime = gpGlobals->time + RANDOM_FLOAT( 0.5, 2.5 );
 		}
 	}
 
@@ -913,64 +913,64 @@ void CDrone :: RunAI( void )
 		else
 			pev->velocity = g_vecZero;
 	}
-	
-	CSquadMonster :: RunAI();
+
+	CSquadMonster::RunAI();
 }
 
-void CDrone :: StartTask ( Task_t *pTask )
+void CDrone::StartTask( Task_t *pTask )
 {
 	if( HasFlag( F_PLAYER_CONTROL ) )
 		return;
-	
-	switch ( pTask->iTask )
+
+	switch( pTask->iTask )
 	{
 	case TASK_RANGE_ATTACK1:
-		CSquadMonster :: StartTask ( pTask );
+		CSquadMonster::StartTask( pTask );
 		break;
 	case TASK_GET_PATH_TO_ENEMY_LKP:
+	{
+		if( BuildNearestRoute( m_vecEnemyLKP, pev->view_ofs, pTask->flData, (m_vecEnemyLKP - GetAbsOrigin()).Length() + 1024 ) )
 		{
-			if (BuildNearestRoute( m_vecEnemyLKP, pev->view_ofs, pTask->flData, (m_vecEnemyLKP - GetAbsOrigin()).Length() + 1024 ))
-			{
-				TaskComplete();
-			}
-			else
-			{
-				// no way to get there =(
-				ALERT ( at_aiconsole, "GetPathToEnemyLKP failed!!\n" );
-				TaskFail();
-			}
-			break;
+			TaskComplete();
 		}
+		else
+		{
+			// no way to get there =(
+			ALERT( at_aiconsole, "GetPathToEnemyLKP failed!!\n" );
+			TaskFail();
+		}
+		break;
+	}
 	case TASK_GET_PATH_TO_ENEMY:
+	{
+		CBaseEntity *pEnemy = m_hEnemy;
+
+		if( pEnemy == NULL )
 		{
-			CBaseEntity *pEnemy = m_hEnemy;
-
-			if ( pEnemy == NULL )
-			{
-				TaskFail();
-				return;
-			}
-
-			if (BuildNearestRoute( pEnemy->GetAbsOrigin(), pEnemy->pev->view_ofs, pTask->flData, (pEnemy->GetAbsOrigin() - GetAbsOrigin()).Length() + 1024 ))
-			{
-				TaskComplete();
-			}
-			else
-			{
-				// no way to get there =(
-				ALERT ( at_aiconsole, "GetPathToEnemy failed!!\n" );
-				TaskFail();
-			}
-			break;
+			TaskFail();
+			return;
 		}
+
+		if( BuildNearestRoute( pEnemy->GetAbsOrigin(), pEnemy->pev->view_ofs, pTask->flData, (pEnemy->GetAbsOrigin() - GetAbsOrigin()).Length() + 1024 ) )
+		{
+			TaskComplete();
+		}
+		else
+		{
+			// no way to get there =(
+			ALERT( at_aiconsole, "GetPathToEnemy failed!!\n" );
+			TaskFail();
+		}
+		break;
+	}
 	default:
-		CSquadMonster :: StartTask ( pTask );
+		CSquadMonster::StartTask( pTask );
 		break;
 	}
 }
 
-void CDrone :: RunTask ( Task_t *pTask )
-{	
+void CDrone::RunTask( Task_t *pTask )
+{
 	if( HasFlag( F_PLAYER_CONTROL ) )
 	{
 		if( m_bInCombat )
@@ -1029,7 +1029,7 @@ void CDrone :: RunTask ( Task_t *pTask )
 						pPlayer = (CBasePlayer *)pOwner;
 						DroneCanShoot = !pPlayer->LoudWeaponsRestricted;
 					}
-					
+
 					if( DroneCanShoot )
 					{
 						if( m_iCounter > 0 )
@@ -1140,8 +1140,8 @@ void CDrone :: RunTask ( Task_t *pTask )
 		if( m_flShootTime > m_flShootEnd )
 			m_bInCombat = false;
 	}
-	
-	switch ( pTask->iTask )
+
+	switch( pTask->iTask )
 	{
 	case TASK_WAIT_FOR_MOVEMENT:
 	case TASK_WAIT:
@@ -1161,32 +1161,32 @@ void CDrone :: RunTask ( Task_t *pTask )
 		if( m_fSequenceFinished )
 			m_bInCombat = false;
 
-		CSquadMonster :: RunTask ( pTask );
+		CSquadMonster::RunTask( pTask );
 
 		if( !m_bInCombat )
 		{
-			if (HasConditions ( bits_COND_CAN_RANGE_ATTACK1 ))
+			if( HasConditions( bits_COND_CAN_RANGE_ATTACK1 ) )
 			{
 				pev->sequence = LookupActivity( ACT_RANGE_ATTACK1 );
 				pev->frame = 0;
-				ResetSequenceInfo( );
+				ResetSequenceInfo();
 				m_bInCombat = true;
 			}
-			else if (HasConditions ( bits_COND_CAN_RANGE_ATTACK2 ))
+			else if( HasConditions( bits_COND_CAN_RANGE_ATTACK2 ) )
 			{
 				pev->sequence = LookupActivity( ACT_RANGE_ATTACK2 );
 				pev->frame = 0;
-				ResetSequenceInfo( );
+				ResetSequenceInfo();
 				m_bInCombat = true;
 			}
 			else
 			{
-				int iFloat = LookupFloat( );
-				if (m_fSequenceFinished || iFloat != pev->sequence)
+				int iFloat = LookupFloat();
+				if( m_fSequenceFinished || iFloat != pev->sequence )
 				{
 					pev->sequence = iFloat;
 					pev->frame = 0;
-					ResetSequenceInfo( );
+					ResetSequenceInfo();
 				}
 			}
 		}
@@ -1244,18 +1244,18 @@ void CDrone :: RunTask ( Task_t *pTask )
 
 		break;
 	}
-	default: 
-		CSquadMonster :: RunTask ( pTask );
+	default:
+		CSquadMonster::RunTask( pTask );
 		break;
 	}
 }
 
-BOOL CDrone :: CheckRangeAttack1 ( float flDot, float flDist )
+BOOL CDrone::CheckRangeAttack1( float flDot, float flDist )
 {
 	if( HasFlag( F_PLAYER_CONTROL ) )
 		return FALSE;
-	
-	if ( flDot > 0.5 && flDist > 64 && flDist <= 2048 )
+
+	if( flDot > 0.5 && flDist > 64 && flDist <= 2048 )
 	{
 		TraceResult	tr;
 		Vector vecSrc = GetGunPosition();
@@ -1270,15 +1270,15 @@ BOOL CDrone :: CheckRangeAttack1 ( float flDot, float flDist )
 	return FALSE;
 }
 
-BOOL CDrone :: CheckRangeAttack2 ( float flDot, float flDist )
+BOOL CDrone::CheckRangeAttack2( float flDot, float flDist )
 {
 	return FALSE; // no secondary attack, maybe create one?
 }
 
 
-void CDrone :: PainSound( void )
+void CDrone::PainSound( void )
 {
-	switch(RANDOM_LONG(0,4))
+	switch( RANDOM_LONG( 0, 4 ) )
 	{
 	case 0: EMIT_SOUND( edict(), CHAN_STATIC, "drone/drone_hit1.wav", 1, ATTN_NORM ); break;
 	case 1: EMIT_SOUND( edict(), CHAN_STATIC, "drone/drone_hit2.wav", 1, ATTN_NORM ); break;
@@ -1288,12 +1288,12 @@ void CDrone :: PainSound( void )
 	}
 }
 
-void CDrone :: AlertSound(void)
+void CDrone::AlertSound( void )
 {
 	if( gpGlobals->time < AlertSoundTime )
 		return;
-	
-	switch(RANDOM_LONG(0,2))
+
+	switch( RANDOM_LONG( 0, 2 ) )
 	{
 	case 0: EMIT_SOUND( edict(), CHAN_STATIC, "drone/drone_alert1.wav", 1, ATTN_NORM ); break;
 	case 1: EMIT_SOUND( edict(), CHAN_STATIC, "drone/drone_alert2.wav", 1, ATTN_NORM ); break;
@@ -1303,7 +1303,7 @@ void CDrone :: AlertSound(void)
 	AlertSoundTime = gpGlobals->time + 3;
 }
 
-void CDrone :: IdleSound(void)
+void CDrone::IdleSound( void )
 {
 	// no sounds...yet?
 }
@@ -1312,13 +1312,13 @@ void CDrone::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useTyp
 {
 	if( !HasFlag( F_PLAYER_DRONE ) )
 		return;
-	
+
 	if( pActivator && pActivator->IsPlayer() )
 	{
 		if( pev->owner != pActivator->edict() )
 			return; // you can't steal someone else's drone! (lol)
 	}
-	
+
 	CBaseEntity *pOwner = CBaseEntity::Instance( pev->owner );
 	CBasePlayer *pPlayer = NULL;
 	if( pOwner && pOwner->IsPlayer() )
@@ -1350,39 +1350,39 @@ void CDrone::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useTyp
 	if( pev->effects & EF_DIMLIGHT )
 		pev->effects &= ~EF_DIMLIGHT;
 
-	UTIL_Remove(this);
+	UTIL_Remove( this );
 }
 
-void CDrone::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType)
+void CDrone::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType )
 {
 	if( HasSpawnFlags( SF_MONSTER_NODAMAGE ) )
 		return;
 
 	if( HasSpawnFlags( SF_MONSTER_NOPLAYERDAMAGE ) && pevAttacker && (pevAttacker->flags & FL_CLIENT) )
 		return;
-	
+
 	if( pev->owner )
 	{
-		if( pevAttacker && (pevAttacker->flags & FL_CLIENT) && (VARS(pev->owner) == pevAttacker) )
+		if( pevAttacker && (pevAttacker->flags & FL_CLIENT) && (VARS( pev->owner ) == pevAttacker) )
 			return;
 	}
-	
-	if (RANDOM_LONG(0,3) == 0)
+
+	if( RANDOM_LONG( 0, 3 ) == 0 )
 		UTIL_Ricochet( ptr->vecEndPos, 1.0 );
 
-	UTIL_Sparks ( ptr->vecEndPos );
-	
+	UTIL_Sparks( ptr->vecEndPos );
+
 	CSquadMonster::TraceAttack( pevAttacker, flDamage, vecDir, ptr, bitsDamageType );
 }
 
-int CDrone :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
+int CDrone::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
 {
 	if( HasSpawnFlags( SF_MONSTER_NODAMAGE ) )
 		return 0;
 
 	if( HasSpawnFlags( SF_MONSTER_NOPLAYERDAMAGE ) && pevAttacker && (pevAttacker->flags & FL_CLIENT) )
 		return 0;
-	
+
 	if( pev->owner )
 	{
 		if( pevAttacker && (pevAttacker->flags & FL_CLIENT) && (VARS( pev->owner ) == pevAttacker) )
@@ -1392,25 +1392,25 @@ int CDrone :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float
 	// Andrew can kill the player's drone fast
 	if( HasFlag( F_PLAYER_DRONE ) && FClassnameIs( pevAttacker, "monster_andrew_grunt" ) )
 		flDamage *= 3.0f;
-	
+
 	// HACK HACK -- until we fix this.
 	if( IsAlive() && !(bitsDamageType & DMG_BURN) )
 		PainSound();
-	
-//------------------------------------------------	
-//	Vector vecSparkOrigin = GetAbsOrigin();
-//	// setting location of the spark in the center of model
-//	vecSparkOrigin.z -= 8;
-//	vecSparkOrigin.y -= 32;
-//	vecSparkOrigin.x -= 32; 
-//	UTIL_DoSparkNoSound( pev, vecSparkOrigin);
-//------------------------------------------------
-	if( (m_hEnemy == NULL) && !HasFlag(F_PLAYER_CONTROL) )
+
+	//------------------------------------------------	
+	//	Vector vecSparkOrigin = GetAbsOrigin();
+	//	// setting location of the spark in the center of model
+	//	vecSparkOrigin.z -= 8;
+	//	vecSparkOrigin.y -= 32;
+	//	vecSparkOrigin.x -= 32; 
+	//	UTIL_DoSparkNoSound( pev, vecSparkOrigin);
+	//------------------------------------------------
+	if( (m_hEnemy == NULL) && !HasFlag( F_PLAYER_CONTROL ) )
 	{
 		if( pevAttacker )
 		{
 			MakeIdealYaw( pevAttacker->origin );
-		//	ChangeYaw( pev->yaw_speed );
+			//	ChangeYaw( pev->yaw_speed );
 			SetTurnActivity();
 		}
 	}
@@ -1469,7 +1469,7 @@ void CDrone::Killed( entvars_t *pevAttacker, int iGib )
 	pev->takedamage = DAMAGE_NO;
 	pev->deadflag = DEAD_DEAD;
 	FCheckAITrigger();
-	
+
 	// inform the player that I died
 	if( HasFlag( F_PLAYER_DRONE ) )
 	{
@@ -1487,87 +1487,87 @@ void CDrone::Killed( entvars_t *pevAttacker, int iGib )
 			pPlayer->GiveAmmo( 1, g_WpnAmmo[WEAPON_DRONE], 1 );
 		}
 	}
-	
+
 	pev->renderfx = kRenderFxExplode;
 	pev->rendercolor.x = 255;
 	pev->rendercolor.y = 0;
 	pev->rendercolor.z = 0;
 	StopAnimation();
 	SetThink( &CBaseEntity::SUB_Remove );
-	
-//------------------------------------------------------------
+
+	//------------------------------------------------------------
 	Vector position = GetAbsOrigin();
 	position.z += 32;
 	DroneExplosion( position, 75, 0.1, 60, 1 ); //60 + (i*20)	
-//------------------------------------------------------------	
-		Vector vecOrigin = GetAbsOrigin();
-			
-		MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, vecOrigin );
-			WRITE_BYTE( TE_BREAKMODEL);
+	//------------------------------------------------------------	
+	Vector vecOrigin = GetAbsOrigin();
 
-			// position
-			WRITE_COORD( vecOrigin.x );
-			WRITE_COORD( vecOrigin.y );
-			WRITE_COORD( vecOrigin.z );
+	MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, vecOrigin );
+	WRITE_BYTE( TE_BREAKMODEL );
 
-			// size
-			WRITE_COORD( 0.01 );
-			WRITE_COORD( 0.01 );
-			WRITE_COORD( 0.01 );
+	// position
+	WRITE_COORD( vecOrigin.x );
+	WRITE_COORD( vecOrigin.y );
+	WRITE_COORD( vecOrigin.z );
 
-			// velocity
-			WRITE_COORD( 0 ); 
-			WRITE_COORD( 0 );
-			WRITE_COORD( 0 );
+	// size
+	WRITE_COORD( 0.01 );
+	WRITE_COORD( 0.01 );
+	WRITE_COORD( 0.01 );
 
-			// randomization of the velocity
-			WRITE_BYTE( 25 ); 
+	// velocity
+	WRITE_COORD( 0 );
+	WRITE_COORD( 0 );
+	WRITE_COORD( 0 );
 
-			// Model
-			WRITE_SHORT( g_sModelIndexMetalGibs );	//model id#
+	// randomization of the velocity
+	WRITE_BYTE( 25 );
 
-			// # of shards
-			WRITE_BYTE( RANDOM_LONG(15,25) );
+	// Model
+	WRITE_SHORT( g_sModelIndexMetalGibs );	//model id#
 
-			// duration
-			WRITE_BYTE( 20 );// 3.0 seconds
+	// # of shards
+	WRITE_BYTE( RANDOM_LONG( 15, 25 ) );
 
-			// flags
+	// duration
+	WRITE_BYTE( 20 );// 3.0 seconds
 
-			WRITE_BYTE( BREAK_METAL );
-		MESSAGE_END();
+	// flags
 
-		// blast effect
+	WRITE_BYTE( BREAK_METAL );
+	MESSAGE_END();
+
+	// blast effect
 	MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, pev->origin );
-		WRITE_BYTE( TE_BEAMCYLINDER );
-		WRITE_COORD( pev->origin.x);
-		WRITE_COORD( pev->origin.y);
-		WRITE_COORD( pev->origin.z);
-		WRITE_COORD( pev->origin.x);
-		WRITE_COORD( pev->origin.y);
-		WRITE_COORD( pev->origin.z + RANDOM_LONG(200,400) ); // reach damage radius over .2 seconds
-		WRITE_SHORT( SpriteExplosion );
-		WRITE_BYTE( 0 ); // startframe
-		WRITE_BYTE( 0 ); // framerate
-		WRITE_BYTE( 4 ); // life
-		WRITE_BYTE( 12 );  // width
-		WRITE_BYTE( 0 );   // noise
-		WRITE_BYTE( 255 );   // r, g, b
-		WRITE_BYTE( 255 );   // r, g, b
-		WRITE_BYTE( 255 );   // r, g, b
-		WRITE_BYTE( 120 ); // brightness
-		WRITE_BYTE( 0 );		// speed
+	WRITE_BYTE( TE_BEAMCYLINDER );
+	WRITE_COORD( pev->origin.x );
+	WRITE_COORD( pev->origin.y );
+	WRITE_COORD( pev->origin.z );
+	WRITE_COORD( pev->origin.x );
+	WRITE_COORD( pev->origin.y );
+	WRITE_COORD( pev->origin.z + RANDOM_LONG( 200, 400 ) ); // reach damage radius over .2 seconds
+	WRITE_SHORT( SpriteExplosion );
+	WRITE_BYTE( 0 ); // startframe
+	WRITE_BYTE( 0 ); // framerate
+	WRITE_BYTE( 4 ); // life
+	WRITE_BYTE( 12 );  // width
+	WRITE_BYTE( 0 );   // noise
+	WRITE_BYTE( 255 );   // r, g, b
+	WRITE_BYTE( 255 );   // r, g, b
+	WRITE_BYTE( 255 );   // r, g, b
+	WRITE_BYTE( 120 ); // brightness
+	WRITE_BYTE( 0 );		// speed
 	MESSAGE_END();
 
 	CSquadMonster::Killed( pevAttacker, GIB_NEVER );
 }
 
-void CDrone::ClearEffects(void)
+void CDrone::ClearEffects( void )
 {
 	pev->iuser3 = 0; // disable smoke effect
-	STOP_SOUND( ENT(pev), CHAN_STATIC, "drone/drone_running.wav" );
-	STOP_SOUND( ENT(pev), CHAN_STATIC, "drone/drone_damage.wav" );
-	STOP_SOUND( ENT(pev), CHAN_STATIC, "drone/drone_spawn.wav" );
+	STOP_SOUND( ENT( pev ), CHAN_STATIC, "drone/drone_running.wav" );
+	STOP_SOUND( ENT( pev ), CHAN_STATIC, "drone/drone_damage.wav" );
+	STOP_SOUND( ENT( pev ), CHAN_STATIC, "drone/drone_spawn.wav" );
 	UTIL_Remove( AlienEye );
 	AlienEye = NULL;
 
@@ -1594,7 +1594,7 @@ void DroneExplosion( Vector center, float randomRange, float time, int magnitude
 	kvd.szKeyName = "iMagnitude";
 	kvd.szValue = buf;
 	pExplosion->KeyValue( &kvd );
-//	pExplosion->pev->spawnflags |= SF_ENVEXPLOSION_NODAMAGE;
+	//	pExplosion->pev->spawnflags |= SF_ENVEXPLOSION_NODAMAGE;
 	pExplosion->pev->scale = scale;
 	pExplosion->Spawn();
 	pExplosion->SetThink( &CBaseEntity::SUB_CallUseToggle );
@@ -1610,26 +1610,26 @@ void DroneExplosion( Vector center, float randomRange, float time, int magnitude
 
 class CDroneAlien : public CDrone
 {
-	DECLARE_CLASS(CDroneAlien, CDrone);
+	DECLARE_CLASS( CDroneAlien, CDrone );
 public:
 	void Spawn( void );
 	void Precache( void );
-	int  Classify ( void );
+	int  Classify( void );
 	void HandleAnimEvent( MonsterEvent_t *pEvent );
-	void RunTask ( Task_t *pTask );
+	void RunTask( Task_t *pTask );
 	void MoveExecute( CBaseEntity *pTargetEnt, const Vector &vecDir, float flInterval );
 	void RunAI( void );
 
-	void PainSound(void);
-	void AlertSound(void);
+	void PainSound( void );
+	void AlertSound( void );
 	void IdleSound( void );
 
-	BOOL CheckRangeAttack1 ( float flDot, float flDist );
-	BOOL CheckRangeAttack2 ( float flDot, float flDist );
+	BOOL CheckRangeAttack1( float flDot, float flDist );
+	BOOL CheckRangeAttack2( float flDot, float flDist );
 	int TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType );
 	void Killed( entvars_t *pevAttacker, int iGib );
-	void ClearEffects(void);
-	void TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType);
+	void ClearEffects( void );
+	void TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType );
 	float SecondaryAttackTime;
 
 	DECLARE_DATADESC();
@@ -1637,36 +1637,36 @@ public:
 	int ShootAttachment;
 };
 
-LINK_ENTITY_TO_CLASS( monster_alien_drone, CDroneAlien);
+LINK_ENTITY_TO_CLASS( monster_alien_drone, CDroneAlien );
 
 BEGIN_DATADESC( CDroneAlien )
-	DEFINE_FIELD( SecondaryAttackTime, FIELD_TIME ),
+DEFINE_FIELD( SecondaryAttackTime, FIELD_TIME ),
 END_DATADESC()
 
-int	CDroneAlien :: Classify ( void )
+int	CDroneAlien::Classify( void )
 {
 	return m_iClass ? m_iClass : CLASS_ALIEN_MILITARY;
 }
 
-void CDroneAlien :: Spawn()
+void CDroneAlien::Spawn()
 {
-	Precache( );
+	Precache();
 
-	if (pev->model)
-		SET_MODEL(ENT(pev), STRING(pev->model)); //LRC
+	if( pev->model )
+		SET_MODEL( ENT( pev ), STRING( pev->model ) ); //LRC
 	else
-		SET_MODEL(ENT(pev), "models/npc/drone_alien.mdl");
-	UTIL_SetSize( pev, Vector( -32, -32, 0 ), Vector( 32, 32, 32 ));
+		SET_MODEL( ENT( pev ), "models/npc/drone_alien.mdl" );
+	UTIL_SetSize( pev, Vector( -32, -32, 0 ), Vector( 32, 32, 32 ) );
 
-	pev->solid			= SOLID_SLIDEBOX;
-	pev->movetype		= MOVETYPE_FLY;
-	pev->flags			|= FL_FLY;
-	m_bloodColor		= DONT_BLEED;
-	if (!pev->health) pev->health	= 75;
+	pev->solid = SOLID_SLIDEBOX;
+	pev->movetype = MOVETYPE_FLY;
+	pev->flags |= FL_FLY;
+	m_bloodColor = DONT_BLEED;
+	if( !pev->health ) pev->health = 75;
 	pev->max_health = pev->health;
-	pev->view_ofs		= Vector( 0, 0, -2 );// position of the eyes relative to monster's origin.
-	m_flFieldOfView		= VIEW_FIELD_WIDE;// indicates the width of this monster's forward view cone ( as a dotproduct result )
-	m_MonsterState		= MONSTERSTATE_NONE;
+	pev->view_ofs = Vector( 0, 0, -2 );// position of the eyes relative to monster's origin.
+	m_flFieldOfView = VIEW_FIELD_WIDE;// indicates the width of this monster's forward view cone ( as a dotproduct result )
+	m_MonsterState = MONSTERSTATE_NONE;
 
 	AlienEye = CSprite::SpriteCreate( ALIEN_EYE, GetAbsOrigin(), TRUE );
 	if( AlienEye )
@@ -1680,7 +1680,7 @@ void CDroneAlien :: Spawn()
 
 	SecondaryAttackTime = gpGlobals->time;
 
-	SetFlag(F_METAL_MONSTER);
+	SetFlag( F_METAL_MONSTER );
 
 	m_afCapability |= bits_CAP_SQUAD;
 	m_fEnemyEluded = FALSE;
@@ -1697,12 +1697,12 @@ void CDroneAlien :: Spawn()
 //=========================================================
 // Precache - precaches all resources this monster needs
 //=========================================================
-void CDroneAlien :: Precache()
+void CDroneAlien::Precache()
 {
-	if (pev->model)
-		PRECACHE_MODEL((char*)STRING(pev->model)); //LRC
+	if( pev->model )
+		PRECACHE_MODEL( (char *)STRING( pev->model ) ); //LRC
 	else
-		PRECACHE_MODEL("models/npc/drone_alien.mdl");
+		PRECACHE_MODEL( "models/npc/drone_alien.mdl" );
 
 	PRECACHE_MODEL( "sprites/muzzle_shock.spr" );
 	PRECACHE_SOUND( "shocktrooper/shock_trooper_attack.wav" );
@@ -1732,17 +1732,17 @@ void CDroneAlien :: Precache()
 
 	PRECACHE_MODEL( ALIEN_EYE );
 
-	UTIL_PrecacheOther("shock_beam");
+	UTIL_PrecacheOther( "shock_beam" );
 	UTIL_PrecacheOther( "shootball" ); // combine ball
 	PRECACHE_SOUND( "comball/spawn.wav" );
 
 	SpriteExplosion = PRECACHE_MODEL( "sprites/white.spr" );
 }
 
-void CDroneAlien::ClearEffects(void)
+void CDroneAlien::ClearEffects( void )
 {
-	STOP_SOUND( ENT(pev), CHAN_STATIC, "drone/aliendrone_loop.wav" );
-	STOP_SOUND( ENT(pev), CHAN_STATIC, "drone/drone_damage.wav" );
+	STOP_SOUND( ENT( pev ), CHAN_STATIC, "drone/aliendrone_loop.wav" );
+	STOP_SOUND( ENT( pev ), CHAN_STATIC, "drone/drone_damage.wav" );
 	if( AlienEye )
 	{
 		UTIL_Remove( AlienEye );
@@ -1750,7 +1750,7 @@ void CDroneAlien::ClearEffects(void)
 	}
 }
 
-void CDroneAlien::RunAI(void)
+void CDroneAlien::RunAI( void )
 {
 	if( AlienEye ) // diffusion - !!! the origin is not being updated, have to do this, otherwise distance culling issues
 		AlienEye->pev->origin = pev->origin;
@@ -1758,7 +1758,7 @@ void CDroneAlien::RunAI(void)
 	CBaseMonster::RunAI();
 }
 
-void CDroneAlien :: RunTask ( Task_t *pTask )
+void CDroneAlien::RunTask( Task_t *pTask )
 {
 	// diffusion - don't update the sound if killed or being removed.
 	if( (pev->deadflag == DEAD_NO) && !(pev->flags & FL_KILLME) )
@@ -1774,14 +1774,14 @@ void CDroneAlien :: RunTask ( Task_t *pTask )
 
 			snd_pitch = bound( 90, snd_pitch, 115 );
 
-			EMIT_SOUND_DYN(ENT(pev), CHAN_STATIC, "drone/aliendrone_loop.wav", 0.5, 1.5, SND_CHANGE_PITCH | SND_CHANGE_VOL, snd_pitch ); //0.5 volume, 1.5 radius
+			EMIT_SOUND_DYN( ENT( pev ), CHAN_STATIC, "drone/aliendrone_loop.wav", 0.5, 1.5, SND_CHANGE_PITCH | SND_CHANGE_VOL, snd_pitch ); //0.5 volume, 1.5 radius
 		}
 	}
-//----------------------------------------------------------------------------------------
+	//----------------------------------------------------------------------------------------
 
-	if ( HasConditions(bits_COND_CAN_RANGE_ATTACK1) && (m_flShootEnd > gpGlobals->time))
+	if( HasConditions( bits_COND_CAN_RANGE_ATTACK1 ) && (m_flShootEnd > gpGlobals->time) )
 	{
-		while (m_flShootTime < m_flShootEnd && m_flShootTime < gpGlobals->time)
+		while( m_flShootTime < m_flShootEnd && m_flShootTime < gpGlobals->time )
 		{
 			if( m_hEnemy != NULL && m_hEnemy->IsAlive() )
 			{
@@ -1803,22 +1803,22 @@ void CDroneAlien :: RunTask ( Task_t *pTask )
 
 				if( ShootAttachment == 0 )
 				{
-					GetAttachment(1, vecGunPos, vecGunAngles);
+					GetAttachment( 1, vecGunPos, vecGunAngles );
 					ShootAttachment = 1;
 				}
 				else if( ShootAttachment == 1 )
 				{
-					GetAttachment(2, vecGunPos, vecGunAngles);
+					GetAttachment( 2, vecGunPos, vecGunAngles );
 					ShootAttachment = 0;
 				}
 
-				UTIL_MakeVectors(pev->angles);
+				UTIL_MakeVectors( pev->angles );
 				Vector vecShootOrigin = vecGunPos + gpGlobals->v_forward * 32 + gpGlobals->v_up * -4;
 				Vector vecShootDir = ShootAtEnemy( vecShootOrigin );
-				vecGunAngles = UTIL_VecToAngles(vecShootDir);
+				vecGunAngles = UTIL_VecToAngles( vecShootDir );
 
 				PlayClientSound( this, 239, 0, 0, vecShootOrigin );
-				CBaseEntity *pShock = CBaseEntity::Create("shock_beam", vecShootOrigin, vecGunAngles, edict());
+				CBaseEntity *pShock = CBaseEntity::Create( "shock_beam", vecShootOrigin, vecGunAngles, edict() );
 				if( pShock )
 				{
 					pShock->pev->scale = 0.5;
@@ -1837,7 +1837,7 @@ void CDroneAlien :: RunTask ( Task_t *pTask )
 
 				SetBlending( 0, vecGunAngles.x );
 				// Play fire sound.
-				CSoundEnt::InsertSound(bits_SOUND_COMBAT, GetAbsOrigin(), 384, 0.3, ENTINDEX(edict()) );
+				CSoundEnt::InsertSound( bits_SOUND_COMBAT, GetAbsOrigin(), 384, 0.3, ENTINDEX( edict() ) );
 			}
 
 			m_flShootTime += 0.2; // shooting rate
@@ -1847,7 +1847,7 @@ void CDroneAlien :: RunTask ( Task_t *pTask )
 			m_bInCombat = false;
 	}
 
-	switch ( pTask->iTask )
+	switch( pTask->iTask )
 	{
 	case TASK_WAIT_FOR_MOVEMENT:
 	case TASK_WAIT:
@@ -1868,38 +1868,38 @@ void CDroneAlien :: RunTask ( Task_t *pTask )
 		if( m_fSequenceFinished )
 			m_bInCombat = false;
 
-		CSquadMonster :: RunTask ( pTask );
+		CSquadMonster::RunTask( pTask );
 
 		if( !m_bInCombat )
 		{
-			if (HasConditions ( bits_COND_CAN_RANGE_ATTACK1 ))
+			if( HasConditions( bits_COND_CAN_RANGE_ATTACK1 ) )
 			{
 				pev->sequence = LookupActivity( ACT_RANGE_ATTACK1 );
 				pev->frame = 0;
-				ResetSequenceInfo( );
+				ResetSequenceInfo();
 				m_bInCombat = true;
 			}
-			else if (HasConditions ( bits_COND_CAN_RANGE_ATTACK2 ))
+			else if( HasConditions( bits_COND_CAN_RANGE_ATTACK2 ) )
 			{
 				pev->sequence = LookupActivity( ACT_RANGE_ATTACK2 );
 				pev->frame = 0;
-				ResetSequenceInfo( );
+				ResetSequenceInfo();
 				m_bInCombat = true;
 			}
 			else
 			{
-				int iFloat = LookupFloat( );
-				if (m_fSequenceFinished || iFloat != pev->sequence)
+				int iFloat = LookupFloat();
+				if( m_fSequenceFinished || iFloat != pev->sequence )
 				{
 					pev->sequence = iFloat;
 					pev->frame = 0;
-					ResetSequenceInfo( );
+					ResetSequenceInfo();
 				}
 			}
 		}
 		break;
-	default: 
-		CSquadMonster :: RunTask ( pTask );
+	default:
+		CSquadMonster::RunTask( pTask );
 		break;
 	}
 }
@@ -1907,8 +1907,8 @@ void CDroneAlien :: RunTask ( Task_t *pTask )
 void CDroneAlien::MoveExecute( CBaseEntity *pTargetEnt, const Vector &vecDir, float flInterval )
 {
 	flInterval = gpGlobals->frametime * 0.35f; // diffusion - constant, because monsters are thinking every frame
-	
-	if ( m_IdealActivity != m_movementActivity )
+
+	if( m_IdealActivity != m_movementActivity )
 		m_IdealActivity = m_movementActivity;
 
 	// ALERT( at_console, "move %.4f %.4f %.4f : %f\n", vecDir.x, vecDir.y, vecDir.z, flInterval );
@@ -1927,29 +1927,29 @@ void CDroneAlien::MoveExecute( CBaseEntity *pTargetEnt, const Vector &vecDir, fl
 
 	m_velocity = m_velocity * 0.8f + m_flGroundSpeed * SkillMultiplier * vecDir * 0.2f;
 
-	UTIL_MoveToOrigin ( ENT(pev), GetAbsOrigin() + m_velocity, m_velocity.Length() * flInterval, MOVE_STRAFE );
+	UTIL_MoveToOrigin( ENT( pev ), GetAbsOrigin() + m_velocity, m_velocity.Length() * flInterval, MOVE_STRAFE );
 
 	// g-cont. see code of engine function SV_MoveStep for details
-	SetAbsOrigin( pev->origin );	
+	SetAbsOrigin( pev->origin );
 }
 
-void CDroneAlien :: HandleAnimEvent( MonsterEvent_t *pEvent )
+void CDroneAlien::HandleAnimEvent( MonsterEvent_t *pEvent )
 {
 	switch( pEvent->event )
 	{
-		case CONTROLLER_AE_SMALL_SHOOT:
-		{
-			m_flShootTime = gpGlobals->time;
-			m_flShootEnd = m_flShootTime + Q_atoi( pEvent->options ) / 15.0;
-		}
+	case CONTROLLER_AE_SMALL_SHOOT:
+	{
+		m_flShootTime = gpGlobals->time;
+		m_flShootEnd = m_flShootTime + Q_atoi( pEvent->options ) / 15.0;
+	}
+	break;
+	default:
+		CBaseMonster::HandleAnimEvent( pEvent );
 		break;
-		default:
-			CBaseMonster::HandleAnimEvent( pEvent );
-			break;
 	}
 }
 
-BOOL CDroneAlien :: CheckRangeAttack1 ( float flDot, float flDist )
+BOOL CDroneAlien::CheckRangeAttack1( float flDot, float flDist )
 {
 	if( flDot > 0.5 && flDist > 64 && flDist <= 4096 )
 	{
@@ -1966,15 +1966,15 @@ BOOL CDroneAlien :: CheckRangeAttack1 ( float flDot, float flDist )
 	return FALSE;
 }
 
-BOOL CDroneAlien :: CheckRangeAttack2 ( float flDot, float flDist )
+BOOL CDroneAlien::CheckRangeAttack2( float flDot, float flDist )
 {
 	return FALSE; // no secondary attack, maybe create one?
 }
 
 
-void CDroneAlien :: PainSound( void )
+void CDroneAlien::PainSound( void )
 {
-	switch(RANDOM_LONG(0,4))
+	switch( RANDOM_LONG( 0, 4 ) )
 	{
 	case 0: EMIT_SOUND( edict(), CHAN_STATIC, "drone/drone_hit1.wav", 1, ATTN_NORM ); break;
 	case 1: EMIT_SOUND( edict(), CHAN_STATIC, "drone/drone_hit2.wav", 1, ATTN_NORM ); break;
@@ -1984,63 +1984,63 @@ void CDroneAlien :: PainSound( void )
 	}
 }
 
-void CDroneAlien :: AlertSound(void)
+void CDroneAlien::AlertSound( void )
 {
-//	switch(RANDOM_LONG(0,2))
-//	{
-//	case 0: EMIT_SOUND( edict(), CHAN_STATIC, "drone/drone_alert1.wav", 1, ATTN_NORM ); break;
-//	case 1: EMIT_SOUND( edict(), CHAN_STATIC, "drone/drone_alert2.wav", 1, ATTN_NORM ); break;
-//	case 2: EMIT_SOUND( edict(), CHAN_STATIC, "drone/drone_alert3.wav", 1, ATTN_NORM ); break;
-//	}
+	//	switch(RANDOM_LONG(0,2))
+	//	{
+	//	case 0: EMIT_SOUND( edict(), CHAN_STATIC, "drone/drone_alert1.wav", 1, ATTN_NORM ); break;
+	//	case 1: EMIT_SOUND( edict(), CHAN_STATIC, "drone/drone_alert2.wav", 1, ATTN_NORM ); break;
+	//	case 2: EMIT_SOUND( edict(), CHAN_STATIC, "drone/drone_alert3.wav", 1, ATTN_NORM ); break;
+	//	}
 }
 
-void CDroneAlien :: IdleSound(void)
+void CDroneAlien::IdleSound( void )
 {
 	// no sounds...yet?
 }
 
-void CDroneAlien::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType)
+void CDroneAlien::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType )
 {
 	if( HasSpawnFlags( SF_MONSTER_NODAMAGE ) )
 		return;
 
 	if( HasSpawnFlags( SF_MONSTER_NOPLAYERDAMAGE ) && pevAttacker && (pevAttacker->flags & FL_CLIENT) )
 		return;
-	
-	if (RANDOM_LONG(0,3) == 0)
+
+	if( RANDOM_LONG( 0, 3 ) == 0 )
 		UTIL_Ricochet( ptr->vecEndPos, 1.0 );
 
-	UTIL_Sparks ( ptr->vecEndPos );
-	
+	UTIL_Sparks( ptr->vecEndPos );
+
 	CSquadMonster::TraceAttack( pevAttacker, flDamage, vecDir, ptr, bitsDamageType );
 }
 
-int CDroneAlien :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
+int CDroneAlien::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
 {
 	if( HasSpawnFlags( SF_MONSTER_NODAMAGE ) )
 		return 0;
 
 	if( HasSpawnFlags( SF_MONSTER_NOPLAYERDAMAGE ) && pevAttacker && (pevAttacker->flags & FL_CLIENT) )
 		return 0;
-	
+
 	// HACK HACK -- until we fix this.
 	if( IsAlive() && !(bitsDamageType & DMG_BURN) )
 		PainSound();
-	
-//------------------------------------------------	
-//	Vector vecSparkOrigin = GetAbsOrigin();
-//	// setting location of the spark in the center of model
-//	vecSparkOrigin.z -= 8;
-//	vecSparkOrigin.y -= 32;
-//	vecSparkOrigin.x -= 32; 
-//	UTIL_DoSparkNoSound( pev, vecSparkOrigin);
-//------------------------------------------------
+
+	//------------------------------------------------	
+	//	Vector vecSparkOrigin = GetAbsOrigin();
+	//	// setting location of the spark in the center of model
+	//	vecSparkOrigin.z -= 8;
+	//	vecSparkOrigin.y -= 32;
+	//	vecSparkOrigin.x -= 32; 
+	//	UTIL_DoSparkNoSound( pev, vecSparkOrigin);
+	//------------------------------------------------
 	if( m_hEnemy == NULL )
 	{
 		if( pevAttacker )
 		{
 			MakeIdealYaw( pevAttacker->origin );
-		//	ChangeYaw( pev->yaw_speed );
+			//	ChangeYaw( pev->yaw_speed );
 			SetTurnActivity();
 		}
 	}
@@ -2086,75 +2086,75 @@ void CDroneAlien::Killed( entvars_t *pevAttacker, int iGib )
 	pev->takedamage = DAMAGE_NO;
 	pev->deadflag = DEAD_DEAD;
 	FCheckAITrigger();
-	
+
 	pev->renderfx = kRenderFxExplode;
 	pev->rendercolor.x = 255;
 	pev->rendercolor.y = 0;
 	pev->rendercolor.z = 0;
 	StopAnimation();
-	
-//------------------------------------------------------------
+
+	//------------------------------------------------------------
 	Vector position = GetAbsOrigin();
 	position.z += 32;
 	DroneExplosion( position, 75, 0.1, 60, 1 ); //60 + (i*20)	
-//------------------------------------------------------------	
-		Vector vecOrigin = GetAbsOrigin();
-			
-		MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, vecOrigin );
-			WRITE_BYTE( TE_BREAKMODEL);
+	//------------------------------------------------------------	
+	Vector vecOrigin = GetAbsOrigin();
 
-			// position
-			WRITE_COORD( vecOrigin.x );
-			WRITE_COORD( vecOrigin.y );
-			WRITE_COORD( vecOrigin.z );
+	MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, vecOrigin );
+	WRITE_BYTE( TE_BREAKMODEL );
 
-			// size
-			WRITE_COORD( 0.01 );
-			WRITE_COORD( 0.01 );
-			WRITE_COORD( 0.01 );
+	// position
+	WRITE_COORD( vecOrigin.x );
+	WRITE_COORD( vecOrigin.y );
+	WRITE_COORD( vecOrigin.z );
 
-			// velocity
-			WRITE_COORD( 0 ); 
-			WRITE_COORD( 0 );
-			WRITE_COORD( 0 );
+	// size
+	WRITE_COORD( 0.01 );
+	WRITE_COORD( 0.01 );
+	WRITE_COORD( 0.01 );
 
-			// randomization of the velocity
-			WRITE_BYTE( 25 ); 
+	// velocity
+	WRITE_COORD( 0 );
+	WRITE_COORD( 0 );
+	WRITE_COORD( 0 );
 
-			// Model
-			WRITE_SHORT( g_sModelIndexMetalGibs );	//model id#
+	// randomization of the velocity
+	WRITE_BYTE( 25 );
 
-			// # of shards
-			WRITE_BYTE( RANDOM_LONG(15,25) );
+	// Model
+	WRITE_SHORT( g_sModelIndexMetalGibs );	//model id#
 
-			// duration
-			WRITE_BYTE( 20 );// 3.0 seconds
+	// # of shards
+	WRITE_BYTE( RANDOM_LONG( 15, 25 ) );
 
-			// flags
+	// duration
+	WRITE_BYTE( 20 );// 3.0 seconds
 
-			WRITE_BYTE( BREAK_METAL );
-		MESSAGE_END();
+	// flags
 
-		// blast effect
+	WRITE_BYTE( BREAK_METAL );
+	MESSAGE_END();
+
+	// blast effect
 	MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, pev->origin );
-		WRITE_BYTE( TE_BEAMCYLINDER );
-		WRITE_COORD( pev->origin.x);
-		WRITE_COORD( pev->origin.y);
-		WRITE_COORD( pev->origin.z);
-		WRITE_COORD( pev->origin.x);
-		WRITE_COORD( pev->origin.y);
-		WRITE_COORD( pev->origin.z + RANDOM_LONG(200,400) ); // reach damage radius over .2 seconds
-		WRITE_SHORT( SpriteExplosion );
-		WRITE_BYTE( 0 ); // startframe
-		WRITE_BYTE( 0 ); // framerate
-		WRITE_BYTE( 4 ); // life
-		WRITE_BYTE( 12 );  // width
-		WRITE_BYTE( 0 );   // noise
-		WRITE_BYTE( 255 );   // r, g, b
-		WRITE_BYTE( 255 );   // r, g, b
-		WRITE_BYTE( 255 );   // r, g, b
-		WRITE_BYTE( 120 ); // brightness
-		WRITE_BYTE( 0 );		// speed
+	WRITE_BYTE( TE_BEAMCYLINDER );
+	WRITE_COORD( pev->origin.x );
+	WRITE_COORD( pev->origin.y );
+	WRITE_COORD( pev->origin.z );
+	WRITE_COORD( pev->origin.x );
+	WRITE_COORD( pev->origin.y );
+	WRITE_COORD( pev->origin.z + RANDOM_LONG( 200, 400 ) ); // reach damage radius over .2 seconds
+	WRITE_SHORT( SpriteExplosion );
+	WRITE_BYTE( 0 ); // startframe
+	WRITE_BYTE( 0 ); // framerate
+	WRITE_BYTE( 4 ); // life
+	WRITE_BYTE( 12 );  // width
+	WRITE_BYTE( 0 );   // noise
+	WRITE_BYTE( 255 );   // r, g, b
+	WRITE_BYTE( 255 );   // r, g, b
+	WRITE_BYTE( 255 );   // r, g, b
+	WRITE_BYTE( 120 ); // brightness
+	WRITE_BYTE( 0 );		// speed
 	MESSAGE_END();
 
 	SetThink( &CBaseEntity::SUB_Remove );
@@ -2171,27 +2171,27 @@ void CDroneAlien::Killed( entvars_t *pevAttacker, int iGib )
 //============================================================================================
 class CAlienShip : public CDrone
 {
-	DECLARE_CLASS(CAlienShip, CDrone );
+	DECLARE_CLASS( CAlienShip, CDrone );
 public:
-		void Spawn( void );
+	void Spawn( void );
 	void Precache( void );
-	int  Classify ( void );
+	int  Classify( void );
 	void HandleAnimEvent( MonsterEvent_t *pEvent );
-	void RunTask ( Task_t *pTask );
+	void RunTask( Task_t *pTask );
 	void MoveExecute( CBaseEntity *pTargetEnt, const Vector &vecDir, float flInterval );
-	void SetYawSpeed(void);
+	void SetYawSpeed( void );
 	void RunAI( void );
 
-	void PainSound(void);
-	void AlertSound(void);
+	void PainSound( void );
+	void AlertSound( void );
 	void IdleSound( void );
 
-	BOOL CheckRangeAttack1 ( float flDot, float flDist );
-	BOOL CheckRangeAttack2 ( float flDot, float flDist );
+	BOOL CheckRangeAttack1( float flDot, float flDist );
+	BOOL CheckRangeAttack2( float flDot, float flDist );
 	int TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType );
 	void Killed( entvars_t *pevAttacker, int iGib );
-	void ClearEffects(void);
-	void TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType);
+	void ClearEffects( void );
+	void TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType );
 	float SecondaryAttackTime;
 	float DroneSpawnTime; // last time when the ship spawned a drone
 	int MaxDrones; // maximum number of drones the ship can spawn
@@ -2205,33 +2205,33 @@ public:
 	int ShootAttachment;
 };
 
-LINK_ENTITY_TO_CLASS( monster_alien_ship, CAlienShip);
+LINK_ENTITY_TO_CLASS( monster_alien_ship, CAlienShip );
 
 BEGIN_DATADESC( CAlienShip )
-	DEFINE_FIELD( SecondaryAttackTime, FIELD_TIME ),
-	DEFINE_FIELD( DroneSpawnTime, FIELD_TIME ),
-	DEFINE_FIELD( MaxDrones, FIELD_INTEGER ),
-	DEFINE_FIELD( SpawnedDrones, FIELD_INTEGER ),
-	DEFINE_FIELD( CriticalHitTime, FIELD_TIME ),
-	DEFINE_FIELD( NextAttackTime, FIELD_TIME ),
-	DEFINE_FIELD( ResetAttack, FIELD_BOOLEAN ),
-	DEFINE_FIELD( m_bInCombat, FIELD_BOOLEAN ),
+DEFINE_FIELD( SecondaryAttackTime, FIELD_TIME ),
+DEFINE_FIELD( DroneSpawnTime, FIELD_TIME ),
+DEFINE_FIELD( MaxDrones, FIELD_INTEGER ),
+DEFINE_FIELD( SpawnedDrones, FIELD_INTEGER ),
+DEFINE_FIELD( CriticalHitTime, FIELD_TIME ),
+DEFINE_FIELD( NextAttackTime, FIELD_TIME ),
+DEFINE_FIELD( ResetAttack, FIELD_BOOLEAN ),
+DEFINE_FIELD( m_bInCombat, FIELD_BOOLEAN ),
 END_DATADESC()
 
-int	CAlienShip :: Classify ( void )
+int	CAlienShip::Classify( void )
 {
 	return m_iClass ? m_iClass : CLASS_ALIEN_MILITARY;
 }
 
-void CAlienShip :: Spawn()
+void CAlienShip::Spawn()
 {
-	Precache( );
+	Precache();
 
-	if (pev->model)
-		SET_MODEL(ENT(pev), STRING(pev->model)); //LRC
+	if( pev->model )
+		SET_MODEL( ENT( pev ), STRING( pev->model ) ); //LRC
 	else
-		SET_MODEL(ENT(pev), "models/npc/alien_ship.mdl");
-	UTIL_SetSize( pev, Vector( -400, -400, 0 ), Vector( 400, 400, 400 ));
+		SET_MODEL( ENT( pev ), "models/npc/alien_ship.mdl" );
+	UTIL_SetSize( pev, Vector( -400, -400, 0 ), Vector( 400, 400, 400 ) );
 
 	pev->solid = SOLID_SLIDEBOX;
 	pev->movetype = MOVETYPE_FLY;
@@ -2241,13 +2241,13 @@ void CAlienShip :: Spawn()
 	// I feel it's a better solution than using path_tracks like apache does...
 	SetFlag( F_MONSTER_BIGNODE );
 
-	pev->flags			|= FL_FLY;
-	m_bloodColor		= DONT_BLEED;
+	pev->flags |= FL_FLY;
+	m_bloodColor = DONT_BLEED;
 	if( !pev->health ) pev->health = 3000;
 	pev->max_health = pev->health;
-	pev->view_ofs		= Vector( 0, 0, -2 );// position of the eyes relative to monster's origin.
-	m_flFieldOfView		= VIEW_FIELD_FULL;// indicates the width of this monster's forward view cone ( as a dotproduct result )
-	m_MonsterState		= MONSTERSTATE_NONE;
+	pev->view_ofs = Vector( 0, 0, -2 );// position of the eyes relative to monster's origin.
+	m_flFieldOfView = VIEW_FIELD_FULL;// indicates the width of this monster's forward view cone ( as a dotproduct result )
+	m_MonsterState = MONSTERSTATE_NONE;
 
 	AlienEye = CSprite::SpriteCreate( ALIEN_EYE, GetAbsOrigin(), TRUE );
 	if( AlienEye )
@@ -2255,7 +2255,7 @@ void CAlienShip :: Spawn()
 		CSprite *pSpr = (CSprite *)(CBaseEntity *)AlienEye;
 		pSpr->SetAttachment( edict(), 1 );
 		pSpr->SetScale( 4.0 );
-//		pSpr->SetTransparency( kRenderGlow, 255, 0, 0, 100, kRenderFxNoDissipation );
+		//		pSpr->SetTransparency( kRenderGlow, 255, 0, 0, 100, kRenderFxNoDissipation );
 		pSpr->SetTransparency( kRenderTransAdd, 255, 0, 0, 100, 0 );
 		pSpr->SetFadeDistance( 5000 );
 	}
@@ -2272,12 +2272,12 @@ void CAlienShip :: Spawn()
 
 	ResetAttack = true;
 
-	SetFlag(F_METAL_MONSTER);
+	SetFlag( F_METAL_MONSTER );
 
 	MonsterInit();
 
 	// override here after monsterinit
-	m_flDistTooFar = 4096; 
+	m_flDistTooFar = 4096;
 	m_flDistLook = 6000;
 	m_afCapability &= ~bits_CAP_CANSEEFLASHLIGHT;
 	HealthBarType = 2;
@@ -2287,37 +2287,37 @@ void CAlienShip :: Spawn()
 //=========================================================
 // Precache - precaches all resources this monster needs
 //=========================================================
-void CAlienShip :: Precache()
+void CAlienShip::Precache()
 {
-	if (pev->model)
-		PRECACHE_MODEL((char*)STRING(pev->model)); //LRC
+	if( pev->model )
+		PRECACHE_MODEL( (char *)STRING( pev->model ) ); //LRC
 	else
-		PRECACHE_MODEL("models/npc/alien_ship.mdl");
+		PRECACHE_MODEL( "models/npc/alien_ship.mdl" );
 
-	PRECACHE_MODEL("sprites/muzzle_shock_red.spr");
-	PRECACHE_SOUND("drone/alienship_shoot1.wav");
-	PRECACHE_SOUND("drone/alienship_shoot2.wav");
-	PRECACHE_SOUND("drone/alienship_shoot3.wav");
-	PRECACHE_SOUND("drone/alienship_shoot4.wav");
+	PRECACHE_MODEL( "sprites/muzzle_shock_red.spr" );
+	PRECACHE_SOUND( "drone/alienship_shoot1.wav" );
+	PRECACHE_SOUND( "drone/alienship_shoot2.wav" );
+	PRECACHE_SOUND( "drone/alienship_shoot3.wav" );
+	PRECACHE_SOUND( "drone/alienship_shoot4.wav" );
 
-	PRECACHE_SOUND("buttons/spark1.wav");
-	PRECACHE_SOUND("buttons/spark2.wav");
-	PRECACHE_SOUND("buttons/spark3.wav");
-	PRECACHE_SOUND("buttons/spark4.wav");
-	PRECACHE_SOUND("buttons/spark5.wav");
-	PRECACHE_SOUND("buttons/spark6.wav");
+	PRECACHE_SOUND( "buttons/spark1.wav" );
+	PRECACHE_SOUND( "buttons/spark2.wav" );
+	PRECACHE_SOUND( "buttons/spark3.wav" );
+	PRECACHE_SOUND( "buttons/spark4.wav" );
+	PRECACHE_SOUND( "buttons/spark5.wav" );
+	PRECACHE_SOUND( "buttons/spark6.wav" );
 
-	PRECACHE_SOUND("drone/alienship_loop.wav");
+	PRECACHE_SOUND( "drone/alienship_loop.wav" );
 
-	PRECACHE_SOUND("drone/drone_hit1.wav");
-	PRECACHE_SOUND("drone/drone_hit2.wav");
-	PRECACHE_SOUND("drone/drone_hit3.wav");
-	PRECACHE_SOUND("drone/drone_hit4.wav");
-	PRECACHE_SOUND("drone/drone_hit5.wav");
+	PRECACHE_SOUND( "drone/drone_hit1.wav" );
+	PRECACHE_SOUND( "drone/drone_hit2.wav" );
+	PRECACHE_SOUND( "drone/drone_hit3.wav" );
+	PRECACHE_SOUND( "drone/drone_hit4.wav" );
+	PRECACHE_SOUND( "drone/drone_hit5.wav" );
 
-	PRECACHE_SOUND("drone/alienship_lowhp.wav");
-	PRECACHE_SOUND("drone/alienship_hit.wav");
-	PRECACHE_SOUND("drone/alienship_dronespawn.wav");
+	PRECACHE_SOUND( "drone/alienship_lowhp.wav" );
+	PRECACHE_SOUND( "drone/alienship_hit.wav" );
+	PRECACHE_SOUND( "drone/alienship_dronespawn.wav" );
 
 	PRECACHE_MODEL( ALIEN_EYE );
 
@@ -2328,9 +2328,9 @@ void CAlienShip :: Precache()
 	SpriteExplosion = PRECACHE_MODEL( "sprites/white.spr" );
 }
 
-void CAlienShip::ClearEffects(void)
+void CAlienShip::ClearEffects( void )
 {
-	STOP_SOUND( ENT(pev), CHAN_STATIC, "drone/alienship_loop.wav" );
+	STOP_SOUND( ENT( pev ), CHAN_STATIC, "drone/alienship_loop.wav" );
 	if( AlienEye )
 	{
 		UTIL_Remove( AlienEye );
@@ -2340,7 +2340,7 @@ void CAlienShip::ClearEffects(void)
 
 void CAlienShip::RunTask( Task_t *pTask )
 {
-	switch ( pTask->iTask )
+	switch( pTask->iTask )
 	{
 	case TASK_WAIT_FOR_MOVEMENT:
 	case TASK_WAIT:
@@ -2356,17 +2356,17 @@ void CAlienShip::RunTask( Task_t *pTask )
 		CSquadMonster::RunTask( pTask );
 	}
 	break;
-	default: 
-		CSquadMonster :: RunTask ( pTask );
-	break;
+	default:
+		CSquadMonster::RunTask( pTask );
+		break;
 	}
 }
 
 void CAlienShip::MoveExecute( CBaseEntity *pTargetEnt, const Vector &vecDir, float flInterval )
 {
 	flInterval = gpGlobals->frametime * 0.5f; // diffusion - constant, because monsters are thinking every frame
-	
-	if ( m_IdealActivity != m_movementActivity )
+
+	if( m_IdealActivity != m_movementActivity )
 		m_IdealActivity = m_movementActivity;
 
 	// ALERT( at_console, "move %.4f %.4f %.4f : %f\n", vecDir.x, vecDir.y, vecDir.z, flInterval );
@@ -2378,10 +2378,10 @@ void CAlienShip::MoveExecute( CBaseEntity *pTargetEnt, const Vector &vecDir, flo
 
 	m_velocity = m_velocity * 0.8 + m_flGroundSpeed * vecDir * 0.28f;
 
-	UTIL_MoveToOrigin ( ENT(pev), GetAbsOrigin() + m_velocity, m_velocity.Length() * flInterval, MOVE_STRAFE );
+	UTIL_MoveToOrigin( ENT( pev ), GetAbsOrigin() + m_velocity, m_velocity.Length() * flInterval, MOVE_STRAFE );
 
 	// g-cont. see code of engine function SV_MoveStep for details
-	SetAbsOrigin( pev->origin );	
+	SetAbsOrigin( pev->origin );
 }
 
 void CAlienShip::RunAI( void )
@@ -2566,17 +2566,17 @@ void CAlienShip::RunAI( void )
 	CBaseMonster::RunAI();
 }
 
-void CAlienShip :: SetYawSpeed ( void )
+void CAlienShip::SetYawSpeed( void )
 {
 	pev->yaw_speed = 15;
 }
 
-void CAlienShip :: HandleAnimEvent( MonsterEvent_t *pEvent )
+void CAlienShip::HandleAnimEvent( MonsterEvent_t *pEvent )
 {
 	CBaseMonster::HandleAnimEvent( pEvent );
 }
 
-BOOL CAlienShip :: CheckRangeAttack1 ( float flDot, float flDist )
+BOOL CAlienShip::CheckRangeAttack1( float flDot, float flDist )
 {
 	if( flDot > 0 && flDist > 128 && flDist <= 8192 )
 	{
@@ -2593,15 +2593,15 @@ BOOL CAlienShip :: CheckRangeAttack1 ( float flDot, float flDist )
 	return FALSE;
 }
 
-BOOL CAlienShip :: CheckRangeAttack2 ( float flDot, float flDist )
+BOOL CAlienShip::CheckRangeAttack2( float flDot, float flDist )
 {
 	return FALSE; // no secondary attack, maybe create one?
 }
 
 
-void CAlienShip :: PainSound( void )
+void CAlienShip::PainSound( void )
 {
-	switch(RANDOM_LONG(0,4))
+	switch( RANDOM_LONG( 0, 4 ) )
 	{
 	case 0: EMIT_SOUND( edict(), CHAN_STATIC, "drone/drone_hit1.wav", 1, ATTN_NORM ); break;
 	case 1: EMIT_SOUND( edict(), CHAN_STATIC, "drone/drone_hit2.wav", 1, ATTN_NORM ); break;
@@ -2611,34 +2611,34 @@ void CAlienShip :: PainSound( void )
 	}
 }
 
-void CAlienShip :: AlertSound(void)
+void CAlienShip::AlertSound( void )
 {
-//	switch(RANDOM_LONG(0,2))
-//	{
-//	case 0: EMIT_SOUND( edict(), CHAN_STATIC, "drone/drone_alert1.wav", 1, ATTN_NORM ); break;
-//	case 1: EMIT_SOUND( edict(), CHAN_STATIC, "drone/drone_alert2.wav", 1, ATTN_NORM ); break;
-//	case 2: EMIT_SOUND( edict(), CHAN_STATIC, "drone/drone_alert3.wav", 1, ATTN_NORM ); break;
-//	}
+	//	switch(RANDOM_LONG(0,2))
+	//	{
+	//	case 0: EMIT_SOUND( edict(), CHAN_STATIC, "drone/drone_alert1.wav", 1, ATTN_NORM ); break;
+	//	case 1: EMIT_SOUND( edict(), CHAN_STATIC, "drone/drone_alert2.wav", 1, ATTN_NORM ); break;
+	//	case 2: EMIT_SOUND( edict(), CHAN_STATIC, "drone/drone_alert3.wav", 1, ATTN_NORM ); break;
+	//	}
 }
 
-void CAlienShip :: IdleSound(void)
+void CAlienShip::IdleSound( void )
 {
 	// no sounds...yet?
 }
 
-void CAlienShip::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType)
+void CAlienShip::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType )
 {
 	if( HasSpawnFlags( SF_MONSTER_NODAMAGE ) )
 		return;
 
 	if( HasSpawnFlags( SF_MONSTER_NOPLAYERDAMAGE ) && pevAttacker && (pevAttacker->flags & FL_CLIENT) )
 		return;
-	
-	if (RANDOM_LONG(0,3) == 0)
+
+	if( RANDOM_LONG( 0, 3 ) == 0 )
 		UTIL_Ricochet( ptr->vecEndPos, 1.0 );
 
-	UTIL_Sparks ( ptr->vecEndPos );
-	
+	UTIL_Sparks( ptr->vecEndPos );
+
 	CSquadMonster::TraceAttack( pevAttacker, flDamage, vecDir, ptr, bitsDamageType );
 }
 
@@ -2653,8 +2653,8 @@ int CAlienShip::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, flo
 	// HACK HACK -- until we fix this.
 	if( IsAlive() && !(bitsDamageType & DMG_BURN) )
 		PainSound();
-	
-	if( FClassnameIs(pevInflictor, "shootball") || FClassnameIs(pevInflictor, "playerball") )
+
+	if( FClassnameIs( pevInflictor, "shootball" ) || FClassnameIs( pevInflictor, "playerball" ) )
 		flDamage *= 3;
 
 	if( FClassnameIs( pevInflictor, "crossbow_bolt" ) )
@@ -2672,7 +2672,7 @@ int CAlienShip::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, flo
 	{
 		if( !CriticalDamage && pev->health < pev->max_health * 0.2f )
 		{
-			EMIT_SOUND_DYN( edict(), CHAN_STATIC, "drone/alienship_lowhp.wav", 1, 0.2, 0, RANDOM_LONG(90,110) );
+			EMIT_SOUND_DYN( edict(), CHAN_STATIC, "drone/alienship_lowhp.wav", 1, 0.2, 0, RANDOM_LONG( 90, 110 ) );
 			CriticalDamage = true;
 		}
 
@@ -2715,76 +2715,76 @@ void CAlienShip::Killed( entvars_t *pevAttacker, int iGib )
 
 	pev->deadflag = DEAD_DEAD;
 	FCheckAITrigger();
-	
+
 	pev->renderfx = kRenderFxExplode;
 	pev->rendercolor.x = 255;
 	pev->rendercolor.y = 0;
 	pev->rendercolor.z = 0;
 	StopAnimation();
 	SetThink( &CBaseEntity::SUB_Remove );
-	
-//------------------------------------------------------------
+
+	//------------------------------------------------------------
 	Vector position = GetAbsOrigin();
 	position.z += 32;
 	DroneExplosion( position, 75, 0.1, 250, 4 ); //60 + (i*20)	
-//------------------------------------------------------------	
-		Vector vecOrigin = GetAbsOrigin();
-			
-		MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, vecOrigin );
-			WRITE_BYTE( TE_BREAKMODEL);
+	//------------------------------------------------------------	
+	Vector vecOrigin = GetAbsOrigin();
 
-			// position
-			WRITE_COORD( vecOrigin.x );
-			WRITE_COORD( vecOrigin.y );
-			WRITE_COORD( vecOrigin.z + 32 );
+	MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, vecOrigin );
+	WRITE_BYTE( TE_BREAKMODEL );
 
-			// size     (this doesn't seem to change anything at all)
-			WRITE_COORD( 16 );
-			WRITE_COORD( 16 );
-			WRITE_COORD( 16 );
+	// position
+	WRITE_COORD( vecOrigin.x );
+	WRITE_COORD( vecOrigin.y );
+	WRITE_COORD( vecOrigin.z + 32 );
 
-			// velocity
-			WRITE_COORD( 0 ); 
-			WRITE_COORD( 0 );
-			WRITE_COORD( 0 );
+	// size     (this doesn't seem to change anything at all)
+	WRITE_COORD( 16 );
+	WRITE_COORD( 16 );
+	WRITE_COORD( 16 );
 
-			// randomization of the velocity
-			WRITE_BYTE( 25 ); 
+	// velocity
+	WRITE_COORD( 0 );
+	WRITE_COORD( 0 );
+	WRITE_COORD( 0 );
 
-			// Model
-			WRITE_SHORT( g_sModelIndexMetalGibs );	//model id#
+	// randomization of the velocity
+	WRITE_BYTE( 25 );
 
-			// # of shards
-			WRITE_BYTE( RANDOM_LONG(40,50) );
+	// Model
+	WRITE_SHORT( g_sModelIndexMetalGibs );	//model id#
 
-			// duration
-			WRITE_BYTE( 20 );// 3.0 seconds
+	// # of shards
+	WRITE_BYTE( RANDOM_LONG( 40, 50 ) );
 
-			// flags
+	// duration
+	WRITE_BYTE( 20 );// 3.0 seconds
 
-			WRITE_BYTE( BREAK_METAL );
-		MESSAGE_END();
+	// flags
 
-		// blast effect
+	WRITE_BYTE( BREAK_METAL );
+	MESSAGE_END();
+
+	// blast effect
 	MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, pev->origin );
-		WRITE_BYTE( TE_BEAMCYLINDER );
-		WRITE_COORD( pev->origin.x);
-		WRITE_COORD( pev->origin.y);
-		WRITE_COORD( pev->origin.z);
-		WRITE_COORD( pev->origin.x);
-		WRITE_COORD( pev->origin.y);
-		WRITE_COORD( pev->origin.z + RANDOM_LONG(400,800) ); // reach damage radius over .2 seconds
-		WRITE_SHORT( SpriteExplosion );
-		WRITE_BYTE( 0 ); // startframe
-		WRITE_BYTE( 0 ); // framerate
-		WRITE_BYTE( 4 ); // life
-		WRITE_BYTE( 12 );  // width
-		WRITE_BYTE( 0 );   // noise
-		WRITE_BYTE( 255 );   // r, g, b
-		WRITE_BYTE( 255 );   // r, g, b
-		WRITE_BYTE( 255 );   // r, g, b
-		WRITE_BYTE( 120 ); // brightness
-		WRITE_BYTE( 0 );		// speed
+	WRITE_BYTE( TE_BEAMCYLINDER );
+	WRITE_COORD( pev->origin.x );
+	WRITE_COORD( pev->origin.y );
+	WRITE_COORD( pev->origin.z );
+	WRITE_COORD( pev->origin.x );
+	WRITE_COORD( pev->origin.y );
+	WRITE_COORD( pev->origin.z + RANDOM_LONG( 400, 800 ) ); // reach damage radius over .2 seconds
+	WRITE_SHORT( SpriteExplosion );
+	WRITE_BYTE( 0 ); // startframe
+	WRITE_BYTE( 0 ); // framerate
+	WRITE_BYTE( 4 ); // life
+	WRITE_BYTE( 12 );  // width
+	WRITE_BYTE( 0 );   // noise
+	WRITE_BYTE( 255 );   // r, g, b
+	WRITE_BYTE( 255 );   // r, g, b
+	WRITE_BYTE( 255 );   // r, g, b
+	WRITE_BYTE( 120 ); // brightness
+	WRITE_BYTE( 0 );		// speed
 	MESSAGE_END();
 
 	CSquadMonster::Killed( pevAttacker, GIB_NEVER );
