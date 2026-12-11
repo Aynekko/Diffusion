@@ -31,6 +31,9 @@ public:
 
 	operator int( void );
 
+	bool operator==( int ) { return Get() == NULL; }
+	bool operator!=( int ) { return Get() != NULL; }
+
 	operator CBaseEntity *(void);
 
 	CBaseEntity *operator = ( CBaseEntity *pEntity );
