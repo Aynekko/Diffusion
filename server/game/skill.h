@@ -51,6 +51,30 @@ const int g_RoboRocketDamage[] =
 	35,
 };
 
+const float g_DroneDmg[] =
+{
+	0.0f,
+	0.8f, // easy
+	1.0f, // medium
+	1.2f // hard
+};
+
+const int g_DroneProjectileVelocity[] =
+{
+	0,
+	2000,
+	2500,
+	3000
+};
+
+const int g_DroneRocketHealth[] =
+{
+	0,
+	250,
+	325,
+	400
+};
+
 // monster_security_heavydrone ----------------------------
 const int g_DroneRocketDamage[] =
 {

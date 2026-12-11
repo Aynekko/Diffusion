@@ -17,19 +17,20 @@
 // Drone
 //=========================================================
 
-#include	"extdll.h"
-#include	"util.h"
-#include	"cbase.h"
-#include	"monsters.h"
-#include	"effects.h"
-#include	"game/schedule.h"
-#include	"weapons/weapons.h"
-#include	"squadmonster.h"
-#include	"game/gamerules.h"
+#include "extdll.h"
+#include "util.h"
+#include "cbase.h"
+#include "monsters.h"
+#include "effects.h"
+#include "game/schedule.h"
+#include "weapons/weapons.h"
+#include "squadmonster.h"
+#include "game/gamerules.h"
+#include "game/game.h"
 
 // CDrone
-#include	"entities/soundent.h"
-#include	"player.h"
+#include "entities/soundent.h"
+#include "player.h"
 
 //=========================================================
 // Monster's Anim Events Go Here
@@ -40,31 +41,77 @@
 #define CONTROLLER_AE_POWERUP_FULL	4
 #define CONTROLLER_AE_POWERUP_HALF	5
 
-const float DroneDmg[] =
-{
-	0.0f,
-	0.8f, // easy
-	1.0f, // medium
-	1.2f // hard
-};
-
-const int ProjectileVelocity[] =
-{
-	0,
-	2000,
-	2500,
-	3000
-};
-
-const int RocketDroneHealth[] =
-{
-	0,
-	250,
-	325,
-	400
-};
-
 extern void DrawRoute( entvars_t *pev, WayPoint_t *m_Route, int m_iRouteIndex, int r, int g, int b );
+
+struct DroneEvadeTuning_t
+{
+	bool bEnabled; // quick toggle to disable evasion
+	int iMaxCharges; // how many dodges in a row the drone can do
+	float flRechargeTime; // seconds to restore one charge
+	float flMinInterval; // minimum time between the starts of two dodges
+	float flDashTime; // dash duration
+	float flDashDist; // distance covered by the dash, in real world units
+	float flAimRadius; // how close the enemy's line of fire must pass to make the drone react
+	float flReactMin; // reaction delay range for the "being aimed at" trigger
+	float flReactMax;
+	float flHitChance; // chance to dodge after getting hit
+	float flAimChance; // chance to dodge when aimed at
+};
+
+static const DroneEvadeTuning_t g_DroneEvadeSecurity = { true, 3, 1.5f, 0.55f, 0.28f, 100.0f, 52.0f, 0.12f, 0.25f, 0.85f, 0.80f };
+static const DroneEvadeTuning_t g_DroneEvadeHeavy = { true, 1, 3.0f, 1.20f, 0.35f, 90.0f, 60.0f, 0.20f, 0.35f, 0.60f, 0.50f };
+static const DroneEvadeTuning_t g_DroneEvadeAlien = { true, 3, 1.3f, 0.45f, 0.22f, 130.0f, 70.0f, 0.10f, 0.20f, 0.90f, 0.85f };
+
+// chance multiplier by skill level (index = g_iSkillLevel)
+static const float g_DroneEvadeSkill[] = { 0.0f, 0.5f, 0.75f, 1.0f };
+
+static float DroneEvadeSkillFactor( void )
+{
+	return g_DroneEvadeSkill[bound( 1, g_iSkillLevel, 3 )];
+}
+
+static void DroneDebugLine( const Vector &vecStart, const Vector &vecEnd, int r, int g, int bl )
+{
+	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
+	WRITE_BYTE( TE_LINE );
+	WRITE_COORD( vecStart.x );
+	WRITE_COORD( vecStart.y );
+	WRITE_COORD( vecStart.z );
+	WRITE_COORD( vecEnd.x );
+	WRITE_COORD( vecEnd.y );
+	WRITE_COORD( vecEnd.z );
+	WRITE_SHORT( 10 ); // life, in 0.1 sec
+	WRITE_BYTE( r );
+	WRITE_BYTE( g );
+	WRITE_BYTE( bl );
+	MESSAGE_END();
+}
+
+//==========================================================================================================================
+// Tactical positioning - tuning
+//==========================================================================================================================
+struct DroneTacticalTuning_t
+{
+	float flRangeMin; // closer than this - back off
+	float flRangeMax; // farther than this - close in
+	float flOrbitMin; // angle of one orbit step around the enemy, degrees
+	float flOrbitMax;
+	float flHeightDown; // vertical offset of the new position relative to the enemy's center
+	float flHeightUp;
+	float flHoverMin; // pause between two moves
+	float flHoverMax;
+};
+
+static const DroneTacticalTuning_t g_DroneTacticalSecurity = { 300.0f, 750.0f, 30.0f, 65.0f, 48.0f, 128.0f, 0.3f, 1.0f };
+static const DroneTacticalTuning_t g_DroneTacticalHeavy = { 600.0f, 1200.0f, 20.0f, 40.0f, 32.0f, 96.0f, 0.6f, 1.6f };
+static const DroneTacticalTuning_t g_DroneTacticalAlien = { 250.0f, 550.0f, 35.0f, 75.0f, 48.0f, 160.0f, 0.2f, 0.8f };
+
+// custom tasks
+enum
+{
+	TASK_DRONE_PICK_POSITION = LAST_COMMON_TASK + 1, // choose a combat position and build a route to it
+	TASK_DRONE_HOVER, // hold the position for a moment (ends early if the enemy gets too close)
+};
 
 //==========================================================================================================================
 //================================Drone for Diffusion=======================================================================
@@ -117,8 +164,10 @@ public:
 	EHANDLE AlienEye;
 	float AlertSoundTime;
 
-	bool IsRocketDrone; // monster_security_heavydrone
+	bool IsRocketDrone; // monster_security_heavydrone (not saved, sets in precache)
 	float NextRocketAttack; // monster_security_heavydrone
+
+	bool IsAlienDrone; // monster_alien_drone (not saved, sets in precache)
 
 	float SpawnTime; // player's drone only
 
@@ -132,6 +181,49 @@ public:
 	Vector m_velocity; // not saved
 	int m_iSoundState; // not saved
 
+	// diffusion - evasive dodge. alien ship doesn't use this.
+	virtual const DroneEvadeTuning_t *GetEvadeTuning( void );
+	bool DroneEvadeEnabled( void );
+	void InitEvasion( void );
+	void ResetEvasion( void );
+	bool CanEvade( void );
+	void RunEvasion( void );
+	void CheckIncomingFire( void );
+	void OnAttacked( entvars_t *pevAttacker, const Vector &vecShotDir );
+	void QueueEvade( const Vector &vecThreatDir, float flDelay, float flChance );
+	bool BeginEvade( const Vector &vecThreatDir );
+
+	int m_iEvadeCharges;
+	float m_flEvadeRecharge; // when the next charge comes back
+	float m_flNextEvadeTime;
+	int m_iEvadeSide; // side of the last dodge, -1 left, 1 right
+
+	// everything below is not saved
+	float m_flNextAimCheck;
+	float m_flPendingEvade; // when to start the queued dodge, 0 - nothing queued
+	Vector m_vecPendingThreat;
+	float m_flEvadeStart;
+	float m_flEvadeEnd; // 0 - not dashing
+	float m_flEvadeDuration;
+	float m_flEvadeDist;
+	float m_flEvadeTravelled;
+	Vector m_vecEvadeDir;
+
+	// diffusion - tactical positioning. CAlienShip returns NULL tuning, so it keeps the classic movement.
+	virtual const DroneTacticalTuning_t *GetTacticalTuning( void );
+	bool UseTactics( void );
+	float DesperationFactor( void );
+	bool EnemyTooClose( void );
+	bool PickCombatPosition( Vector &vecOut );
+
+	// diffusion - threat detection and polish
+	bool PlayerIsFiring( CBaseEntity *pEnemy );
+	void CheckIncomingProjectiles( void );
+	void UpdateLean( float flTargetRoll );
+	float m_flNextProjCheck; // not saved
+
+	int m_iOrbitSide; // direction of the current orbit, -1 or 1
+
 	CUSTOM_SCHEDULES;
 	DECLARE_DATADESC();
 };
@@ -141,23 +233,26 @@ LINK_ENTITY_TO_CLASS( _playerdrone, CDrone );
 LINK_ENTITY_TO_CLASS( monster_security_heavydrone, CDrone );
 
 BEGIN_DATADESC( CDrone )
-DEFINE_FIELD( AlienEye, FIELD_EHANDLE ),
-DEFINE_FIELD( CriticalDamage, FIELD_BOOLEAN ),
-DEFINE_FIELD( bCanInvestigate, FIELD_BOOLEAN ),
-DEFINE_FIELD( LastSparkTime, FIELD_TIME ),
-DEFINE_FIELD( IsRocketDrone, FIELD_BOOLEAN ),
-DEFINE_FIELD( SpawnTime, FIELD_TIME ),
-DEFINE_FIELD( NextRocketAttack, FIELD_TIME ),
-DEFINE_FIELD( AlertSoundTime, FIELD_TIME ),
-DEFINE_FIELD( m_bInCombat, FIELD_BOOLEAN ),
-DEFINE_FIELD( m_flShootTime, FIELD_TIME ),
-DEFINE_FIELD( m_flShootEnd, FIELD_TIME ),
+	DEFINE_FIELD( AlienEye, FIELD_EHANDLE ),
+	DEFINE_FIELD( CriticalDamage, FIELD_BOOLEAN ),
+	DEFINE_FIELD( bCanInvestigate, FIELD_BOOLEAN ),
+	DEFINE_FIELD( LastSparkTime, FIELD_TIME ),
+	DEFINE_FIELD( SpawnTime, FIELD_TIME ),
+	DEFINE_FIELD( NextRocketAttack, FIELD_TIME ),
+	DEFINE_FIELD( AlertSoundTime, FIELD_TIME ),
+	DEFINE_FIELD( m_bInCombat, FIELD_BOOLEAN ),
+	DEFINE_FIELD( m_flShootTime, FIELD_TIME ),
+	DEFINE_FIELD( m_flShootEnd, FIELD_TIME ),
+	DEFINE_FIELD( m_iEvadeCharges, FIELD_INTEGER ),
+	DEFINE_FIELD( m_flEvadeRecharge, FIELD_TIME ),
+	DEFINE_FIELD( m_flNextEvadeTime, FIELD_TIME ),
+	DEFINE_FIELD( m_iEvadeSide, FIELD_INTEGER ),
+	DEFINE_FIELD( m_iOrbitSide, FIELD_INTEGER ),
 END_DATADESC()
 
 //=========================================================
 // AI Schedules Specific to this monster
 //=========================================================
-
 
 // Chase enemy schedule
 Task_t tlDroneChaseEnemy[] =
@@ -254,16 +349,62 @@ Schedule_t	slDroneFail[] =
 	},
 };
 
+// diffusion - tactical combat: pick a position, fly there, hover for a moment, repeat
+Task_t tlDroneCombatMove[] =
+{
+	{ TASK_DRONE_PICK_POSITION, (float)0 },
+	{ TASK_WAIT_FOR_MOVEMENT, (float)0 },
+	{ TASK_DRONE_HOVER, (float)0 },
+};
+
+Schedule_t slDroneCombatMove[] =
+{
+	{
+		tlDroneCombatMove,
+		bits_COND_NEW_ENEMY |
+		bits_COND_ENEMY_DEAD |
+		bits_COND_ENEMY_OCCLUDED,
+		0,
+		"DroneCombatMove"
+	},
+};
+
+// diffusion - tactical chase: stops as soon as the drone can shoot, then the combat movement takes over
+Task_t tlDroneChaseTactical[] =
+{
+	{ TASK_GET_PATH_TO_ENEMY, (float)300 },
+	{ TASK_WAIT_FOR_MOVEMENT, (float)0 },
+};
+
+Schedule_t slDroneChaseTactical[] =
+{
+	{
+		tlDroneChaseTactical,
+		bits_COND_NEW_ENEMY |
+		bits_COND_TASK_FAILED |
+		bits_COND_CAN_RANGE_ATTACK1,
+		0,
+		"DroneChaseTactical"
+	},
+};
+
 DEFINE_CUSTOM_SCHEDULES( CDrone )
 {
 	slDroneChaseEnemy,
-		slDroneStrafe,
-		slDroneTakeCover,
-		slDroneFail,
-		slDroneChaseOwner,
+	slDroneStrafe,
+	slDroneTakeCover,
+	slDroneFail,
+	slDroneChaseOwner,
+	slDroneCombatMove,
+	slDroneChaseTactical,
 };
 
 IMPLEMENT_CUSTOM_SCHEDULES( CDrone, CSquadMonster );
+
+bool CDrone::DroneEvadeEnabled( void )
+{
+	return GetEvadeTuning()->bEnabled;
+}
 
 int	CDrone::Classify( void )
 {
@@ -300,9 +441,6 @@ void CDrone::Spawn()
 
 	UTIL_SetSize( this, Vector( -16, -16, 0 ), Vector( 16, 16, 32 ) );
 
-	if( FClassnameIs( pev, "monster_security_heavydrone" ) )
-		IsRocketDrone = true;
-
 	if( FClassnameIs( pev, "_playerdrone" ) )
 		SetFlag( F_PLAYER_DRONE );
 
@@ -323,7 +461,7 @@ void CDrone::Spawn()
 	{
 		pev->health = 75;
 		if( IsRocketDrone )
-			pev->health = RocketDroneHealth[g_iSkillLevel];
+			pev->health = g_DroneRocketHealth[g_iSkillLevel];
 	}
 	pev->max_health = pev->health;
 	pev->view_ofs = Vector( 0, 0, 6 );// position of the eyes relative to monster's origin.
@@ -388,6 +526,8 @@ void CDrone::Spawn()
 	snd_pitch = 100;
 	AlertSoundTime = 0;
 	Remember( bits_MEMORY_FLINCHED ); // !!! don't flinch
+
+	InitEvasion();
 }
 
 //=========================================================
@@ -395,6 +535,9 @@ void CDrone::Spawn()
 //=========================================================
 void CDrone::Precache()
 {
+	if( FClassnameIs( pev, "monster_security_heavydrone" ) )
+		IsRocketDrone = true;
+
 	if( pev->model )
 		PRECACHE_MODEL( (char *)STRING( pev->model ) ); //LRC
 	else
@@ -434,7 +577,7 @@ void CDrone::Precache()
 
 	SpriteExplosion = PRECACHE_MODEL( "sprites/white.spr" );
 
-	if( FClassnameIs( pev, "monster_security_heavydrone" ) )
+	if( IsRocketDrone )
 		UTIL_PrecacheOther( "drone_rocket" );
 }
 
@@ -536,6 +679,11 @@ void CDrone::Move( float flInterval )
 		TaskFail();
 		return;
 	}
+
+	// diffusion - an evasive dash is in progress, RunEvasion() moves the drone directly.
+	// The route stays as it is, the drone continues following it from the new position after the dash.
+	if( m_flEvadeEnd > gpGlobals->time )
+		return;
 
 	// Don't move if no valid route
 	if( FRouteClear() )
@@ -811,10 +959,14 @@ Schedule_t *CDrone::GetScheduleOfType( int Type )
 	switch( Type )
 	{
 	case SCHED_CHASE_ENEMY:
+		if( UseTactics() )
+			return slDroneChaseTactical;
 		return slDroneChaseEnemy;
 	case SCHED_CHASE_OWNER:
 		return slDroneChaseOwner;
 	case SCHED_RANGE_ATTACK1:
+		if( UseTactics() )
+			return slDroneCombatMove;
 		return slDroneStrafe;
 	case SCHED_RANGE_ATTACK2:
 	case SCHED_MELEE_ATTACK1:
@@ -892,6 +1044,7 @@ void CDrone::RunAI( void )
 	if( HasFlag( F_PLAYER_CONTROL ) )
 	{
 		sndrestart = true;
+		ResetEvasion(); // AI resumes from a blank state when the player lets go of the controls
 		return;
 	}
 
@@ -913,6 +1066,10 @@ void CDrone::RunAI( void )
 		else
 			pev->velocity = g_vecZero;
 	}
+
+	CheckIncomingFire();
+	CheckIncomingProjectiles();
+	RunEvasion();
 
 	CSquadMonster::RunAI();
 }
@@ -961,6 +1118,30 @@ void CDrone::StartTask( Task_t *pTask )
 			ALERT( at_aiconsole, "GetPathToEnemy failed!!\n" );
 			TaskFail();
 		}
+		break;
+	}
+	case TASK_DRONE_PICK_POSITION:
+	{
+		// if nothing suitable is found, or the route can't be built, the drone just hovers and tries again
+		// after the pause. It must not fail here, otherwise GetSchedule would pick the same schedule every frame.
+		RouteClear();
+
+		Vector vecPos;
+		if( PickCombatPosition( vecPos ) )
+		{
+			m_vecMoveGoal = vecPos;
+			if( !BuildRoute( vecPos, bits_MF_TO_LOCATION, NULL ) )
+				RouteClear();
+		}
+
+		TaskComplete();
+		break;
+	}
+	case TASK_DRONE_HOVER:
+	{
+		const DroneTacticalTuning_t *tt = GetTacticalTuning();
+		float flHover = tt ? RANDOM_FLOAT( tt->flHoverMin, tt->flHoverMax ) : 0.5f;
+		m_flWaitFinished = gpGlobals->time + flHover * DesperationFactor();
 		break;
 	}
 	default:
@@ -1095,7 +1276,7 @@ void CDrone::RunTask( Task_t *pTask )
 				{
 					if( !HasConditions( bits_COND_ENEMY_OCCLUDED ) )
 					{
-						FireBullets( 1, vecShootOrigin, vecShootDir, VECTOR_CONE_3DEGREES, 4096, BULLET_MONSTER_MP5, 1, DroneDmg[g_iSkillLevel] );
+						FireBullets( 1, vecShootOrigin, vecShootDir, VECTOR_CONE_3DEGREES, 4096, BULLET_MONSTER_MP5, 1, g_DroneDmg[g_iSkillLevel] );
 
 						PlayClientSound( this, 253 );
 
@@ -1147,6 +1328,7 @@ void CDrone::RunTask( Task_t *pTask )
 	case TASK_WAIT:
 	case TASK_WAIT_FACE_ENEMY:
 	case TASK_WAIT_PVS:
+	case TASK_DRONE_HOVER:
 		if( m_hEnemy != NULL )
 		{
 			MakeIdealYaw( m_vecEnemyLKP );
@@ -1160,6 +1342,13 @@ void CDrone::RunTask( Task_t *pTask )
 
 		if( m_fSequenceFinished )
 			m_bInCombat = false;
+
+		// diffusion - end of the pause between two moves. Also cut it short if the enemy rushes in
+		if( pTask->iTask == TASK_DRONE_HOVER )
+		{
+			if( gpGlobals->time >= m_flWaitFinished || m_hEnemy == NULL || EnemyTooClose() )
+				TaskComplete();
+		}
 
 		CSquadMonster::RunTask( pTask );
 
@@ -1372,6 +1561,8 @@ void CDrone::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir,
 
 	UTIL_Sparks( ptr->vecEndPos );
 
+	OnAttacked( pevAttacker, vecDir );
+
 	CSquadMonster::TraceAttack( pevAttacker, flDamage, vecDir, ptr, bitsDamageType );
 }
 
@@ -1405,7 +1596,7 @@ int CDrone::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float f
 	//	vecSparkOrigin.x -= 32; 
 	//	UTIL_DoSparkNoSound( pev, vecSparkOrigin);
 	//------------------------------------------------
-	if( (m_hEnemy == NULL) && !HasFlag( F_PLAYER_CONTROL ) )
+	if( !m_hEnemy && !HasFlag( F_PLAYER_CONTROL ) )
 	{
 		if( pevAttacker )
 		{
@@ -1453,6 +1644,9 @@ int CDrone::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float f
 		if( FClassnameIs( pevInflictor, "_playerdrone" ) && pPlayer->DroneControl )
 			pPlayer->SendAchievementStatToClient( ACH_5DRONES, 1, ACHVAL_ADD );
 	}
+
+	if( IsAlive() && ret && pevAttacker )
+		OnAttacked( pevAttacker, g_vecZero );
 
 	return ret;
 }
@@ -1577,6 +1771,607 @@ void CDrone::ClearEffects( void )
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+
+//==========================================================================================================================
+// Evasive maneuvers
+//
+// A reflex dodge that works on top of the normal route following. While a dash is active CDrone::Move() does nothing and
+// RunEvasion() moves the drone directly, so it works even when the drone just hovers without any route. After the dash
+// the drone continues following its route from the new position.
+//
+// Triggers:
+//  - the drone got hit (OnAttacked, called from TraceAttack/TakeDamage)
+//  - the enemy (a player) is firing and its line of fire passes close to the drone (CheckIncomingFire)
+// Dodges are limited by charges, so sustained fire still gets through.
+//==========================================================================================================================
+const DroneEvadeTuning_t *CDrone::GetEvadeTuning( void )
+{
+	return IsRocketDrone ? &g_DroneEvadeHeavy : &g_DroneEvadeSecurity;
+}
+
+void CDrone::ResetEvasion( void )
+{
+	m_flPendingEvade = 0;
+	m_flEvadeStart = 0;
+	m_flEvadeEnd = 0;
+	m_flEvadeTravelled = 0;
+	m_flNextAimCheck = 0;
+}
+
+void CDrone::InitEvasion( void )
+{
+	m_iEvadeCharges = GetEvadeTuning()->iMaxCharges;
+	m_flEvadeRecharge = 0;
+	m_flNextEvadeTime = 0;
+	m_iEvadeSide = 0;
+	m_iOrbitSide = RANDOM_LONG( 0, 1 ) ? 1 : -1;
+	ResetEvasion();
+}
+
+bool CDrone::CanEvade( void )
+{
+	if( !DroneEvadeEnabled() )
+		return false;
+
+	if( HasFlag( F_PLAYER_CONTROL ) )
+		return false;
+
+	if( !IsAlive() || (pev->flags & FL_KILLME) )
+		return false;
+
+	if( m_MonsterState == MONSTERSTATE_SCRIPT || m_MonsterState == MONSTERSTATE_DEAD )
+		return false;
+
+	return true;
+}
+
+// queue a dodge to start after flDelay. vecThreatDir is the direction the incoming fire travels in
+void CDrone::QueueEvade( const Vector &vecThreatDir, float flDelay, float flChance )
+{
+	if( !CanEvade() )
+		return;
+
+	if( m_flPendingEvade > 0 || m_flEvadeEnd > 0 )
+		return;
+
+	if( m_iEvadeCharges <= 0 || gpGlobals->time < m_flNextEvadeTime )
+		return;
+
+	if( RANDOM_FLOAT( 0, 1 ) > flChance * DroneEvadeSkillFactor() )
+	{
+		// failed the roll. Don't try again right away, otherwise every pellet or poll would be a new attempt
+		m_flNextEvadeTime = gpGlobals->time + 0.25f;
+		return;
+	}
+
+	m_vecPendingThreat = vecThreatDir;
+	m_flPendingEvade = gpGlobals->time + flDelay;
+}
+
+void CDrone::OnAttacked( entvars_t *pevAttacker, const Vector &vecShotDir )
+{
+	if( !CanEvade() )
+		return;
+
+	Vector vecThreat = vecShotDir;
+
+	if( vecThreat.Length() < 0.1f )
+	{
+		// no shot direction (explosion, projectile), use the position of the attacker
+		if( !pevAttacker )
+			return;
+
+		vecThreat = Center() - (pevAttacker->absmin + pevAttacker->absmax) * 0.5f;
+
+		if( vecThreat.Length() < 1.0f )
+			return;
+	}
+
+	QueueEvade( vecThreat.Normalize(), RANDOM_FLOAT( 0.0f, 0.05f ), GetEvadeTuning()->flHitChance );
+}
+
+// how far a dashing drone leans into the dash, degrees. 0 - off. Flip the sign if it leans the wrong way
+#define DRONE_LEAN_ANGLE 18.0f
+
+// is the player shooting right now?
+bool CDrone::PlayerIsFiring( CBaseEntity *pEnemy )
+{
+	if( pEnemy->IsPlayer() )
+		return (pEnemy->pev->button & (IN_ATTACK | IN_ATTACK2)) != 0;
+
+	return false;
+}
+
+// is the enemy shooting at me? Polled a few times per second, only in combat
+void CDrone::CheckIncomingFire( void )
+{
+	if( gpGlobals->time < m_flNextAimCheck )
+		return;
+
+	m_flNextAimCheck = gpGlobals->time + RANDOM_FLOAT( 0.12f, 0.18f );
+
+	if( m_MonsterState != MONSTERSTATE_COMBAT || m_hEnemy == NULL )
+		return;
+
+	if( m_flPendingEvade > 0 || m_flEvadeEnd > 0 || m_iEvadeCharges <= 0 || gpGlobals->time < m_flNextEvadeTime )
+		return;
+
+	CBaseEntity *pEnemy = m_hEnemy;
+	if( !pEnemy || !PlayerIsFiring( pEnemy ) )
+		return;
+
+	const DroneEvadeTuning_t *t = GetEvadeTuning();
+
+	Vector vecEye = pEnemy->pev->origin + pEnemy->pev->view_ofs;
+	Vector vecMe = Center();
+	Vector vecToMe = vecMe - vecEye;
+	float flDist = vecToMe.Length();
+
+	if( flDist < 96.0f || flDist > 2048.0f )
+		return;
+
+	vecToMe = vecToMe * (1.0f / flDist);
+
+	const float flDeg = 0.0174532925f;
+	float flRadius = t->flAimRadius;
+	Vector vecAim;
+
+	float cp = cos( pEnemy->pev->v_angle.x * flDeg );
+	float sp = sin( pEnemy->pev->v_angle.x * flDeg );
+	float cy = cos( pEnemy->pev->v_angle.y * flDeg );
+	float sy = sin( pEnemy->pev->v_angle.y * flDeg );
+	vecAim = Vector( cp * cy, cp * sy, -sp );
+
+	float flDot = DotProduct( vecAim, vecToMe );
+	if( flDot < 0.5f )
+		return;
+
+	// how far the line of fire passes from me
+	float flSin2 = 1.0f - flDot * flDot;
+	if( flSin2 < 0 )
+		flSin2 = 0;
+
+	if( flDist * sqrt( flSin2 ) > flRadius )
+		return;
+
+	// the shot must be able to reach me
+	TraceResult tr;
+	UTIL_TraceLine( vecEye, vecMe, dont_ignore_monsters, ENT( pEnemy->pev ), &tr );
+	if( tr.flFraction < 1.0f && tr.pHit != edict() )
+		return;
+
+	QueueEvade( vecToMe, RANDOM_FLOAT( t->flReactMin, t->flReactMax ), t->flAimChance );
+}
+
+// grenades, rockets and so on that are about to hit me. Polled a few times per second, only in combat
+void CDrone::CheckIncomingProjectiles( void )
+{
+	if( gpGlobals->time < m_flNextProjCheck )
+		return;
+
+	m_flNextProjCheck = gpGlobals->time + RANDOM_FLOAT( 0.18f, 0.25f );
+
+	if( m_MonsterState != MONSTERSTATE_COMBAT )
+		return;
+
+	if( m_flPendingEvade > 0 || m_flEvadeEnd > 0 || m_iEvadeCharges <= 0 || gpGlobals->time < m_flNextEvadeTime )
+		return;
+
+	const DroneEvadeTuning_t *t = GetEvadeTuning();
+	Vector vecMe = Center();
+	int iChecked = 0;
+
+	CBaseEntity *pEnt = NULL;
+	while( (pEnt = UTIL_FindEntityInSphere( pEnt, vecMe, 900.0f )) != NULL && iChecked++ < 96 )
+	{
+		if( pEnt == this )
+			continue;
+
+		if( !pEnt->IsProjectile() )
+			continue;
+
+		// projectiles of my friends don't scare me
+		if( pEnt->pev->owner )
+		{
+			CBaseEntity *pOwner = CBaseEntity::Instance( pEnt->pev->owner );
+			if( pOwner == this || (pOwner && IRelationship( pOwner ) < R_DL) )
+				continue;
+		}
+
+		Vector vecVel = pEnt->pev->velocity;
+		float flSpeed = vecVel.Length();
+
+		if( flSpeed < 150.0f )
+			continue;
+
+		// where will it be closest to me, and how close
+		Vector vecToMe = vecMe - pEnt->pev->origin;
+		float flTime = DotProduct( vecToMe, vecVel ) / (flSpeed * flSpeed);
+
+		if( flTime < 0.0f || flTime > 0.8f )
+			continue;
+
+		Vector vecMiss = vecToMe - vecVel * flTime;
+
+		if( vecMiss.Length() > 110.0f )
+			continue;
+
+		// react before it arrives
+		float flDelay = RANDOM_FLOAT( 0.04f, 0.10f );
+		if( flDelay > flTime * 0.5f )
+			flDelay = flTime * 0.5f;
+
+		QueueEvade( vecVel.Normalize(), flDelay, t->flHitChance );
+		return;
+	}
+}
+
+// roll of the model, leaning into the dash
+void CDrone::UpdateLean( float flTargetRoll )
+{
+	if( pev->angles.z == flTargetRoll )
+		return;
+
+	pev->angles.z = UTIL_Approach( flTargetRoll, pev->angles.z, 240.0f * gpGlobals->frametime );
+}
+
+// pick a direction and start the dash. Returns false if there is no room, then no charge is spent
+bool CDrone::BeginEvade( const Vector &vecThreatDir )
+{
+	if( !CanEvade() || m_flEvadeEnd > 0 )
+		return false;
+
+	if( m_iEvadeCharges <= 0 || gpGlobals->time < m_flNextEvadeTime )
+		return false;
+
+	if( vecThreatDir.Length() < 0.01f )
+		return false;
+
+	const DroneEvadeTuning_t *t = GetEvadeTuning();
+
+	// basis perpendicular to the threat line
+	Vector vecT = vecThreatDir.Normalize();
+	Vector vecRef = (fabs( vecT.z ) > 0.95f) ? Vector( 1, 0, 0 ) : Vector( 0, 0, 1 );
+	Vector vecRight = CrossProduct( vecT, vecRef ).Normalize();
+	Vector vecUp = CrossProduct( vecRight, vecT ).Normalize();
+
+	const float flWanted = t->flDashDist;
+	Vector vecBest = g_vecZero;
+	float flBestScore = 0;
+	float flBestDist = 0;
+	float flBestSide = 0;
+
+	for( int i = 0; i < 8; i++ )
+	{
+		float flAng = i * 0.78539816f; // 45 degrees
+		float flSide = cos( flAng );
+		float flVert = sin( flAng );
+
+		// perpendicular to the threat line, with a slight push away from the shooter
+		Vector vecDir = (vecRight * flSide + vecUp * flVert + vecT * 0.15f).Normalize();
+
+		// sideways is the best, straight up or down is the worst
+		float flWeight = 1.0f - 0.4f * fabs( flVert );
+
+		// don't go to the same side all the time, it's too predictable
+		if( (m_iEvadeSide > 0 && flSide > 0.1f) || (m_iEvadeSide < 0 && flSide < -0.1f) )
+			flWeight *= 0.6f;
+
+		float flClear = 0;
+		CheckLocalMove( GetAbsOrigin(), GetAbsOrigin() + vecDir * (flWanted + 16.0f), NULL, &flClear );
+
+		if( flClear < flWanted * 0.6f )
+			continue;
+
+		float flScore = flWeight * RANDOM_FLOAT( 0.85f, 1.15f );
+		if( flClear < flWanted )
+			flScore *= flClear / flWanted;
+
+		if( flScore > flBestScore )
+		{
+			flBestScore = flScore;
+			vecBest = vecDir;
+			flBestDist = (flClear < flWanted) ? (flClear - 8.0f) : flWanted;
+			flBestSide = flSide;
+		}
+	}
+
+	if( flBestScore <= 0 )
+		return false;
+
+	m_vecEvadeDir = vecBest;
+	m_flEvadeDist = flBestDist;
+	m_flEvadeDuration = t->flDashTime * (flBestDist / flWanted); // a shorter dash keeps the same speed
+	if( m_flEvadeDuration < 0.1f )
+		m_flEvadeDuration = 0.1f;
+	m_flEvadeStart = gpGlobals->time;
+	m_flEvadeEnd = gpGlobals->time + m_flEvadeDuration;
+	m_flEvadeTravelled = 0;
+	m_flNextEvadeTime = gpGlobals->time + t->flMinInterval;
+
+	if( flBestSide > 0.1f )
+		m_iEvadeSide = 1;
+	else if( flBestSide < -0.1f )
+		m_iEvadeSide = -1;
+	else
+		m_iEvadeSide = 0;
+
+	// spending a charge from the full set starts the recharge timer
+	if( m_iEvadeCharges >= t->iMaxCharges )
+	{
+		float flSkill = DroneEvadeSkillFactor();
+		if( flSkill < 0.5f )
+			flSkill = 0.5f;
+		m_flEvadeRecharge = gpGlobals->time + t->flRechargeTime * DesperationFactor() / flSkill;
+	}
+	m_iEvadeCharges--;
+
+	if( ai_draw_route.value > 0 )
+	{
+		ALERT( at_console, "Drone %d: evade, %.0f units, %d charges left\n", ENTINDEX( edict() ), flBestDist, m_iEvadeCharges );
+		DroneDebugLine( GetAbsOrigin(), GetAbsOrigin() + vecBest * flBestDist, 255, 255, 0 );
+	}
+
+	return true;
+}
+
+// called every think from RunAI
+void CDrone::RunEvasion( void )
+{
+	if( !CanEvade() )
+	{
+		if( m_flEvadeEnd > 0 || m_flPendingEvade > 0 )
+		{
+			ResetEvasion();
+			m_velocity = g_vecZero;
+		}
+		UpdateLean( 0 );
+		return;
+	}
+
+	const DroneEvadeTuning_t *t = GetEvadeTuning();
+
+	// charges come back one by one
+	if( m_iEvadeCharges > t->iMaxCharges )
+		m_iEvadeCharges = t->iMaxCharges;
+
+	if( m_iEvadeCharges < t->iMaxCharges && gpGlobals->time >= m_flEvadeRecharge )
+	{
+		float flSkill = DroneEvadeSkillFactor();
+		if( flSkill < 0.5f )
+			flSkill = 0.5f;
+		m_iEvadeCharges++;
+		m_flEvadeRecharge = gpGlobals->time + t->flRechargeTime * DesperationFactor() / flSkill;
+	}
+
+	// a queued dodge (reaction delay) is due
+	if( m_flPendingEvade > 0 && gpGlobals->time >= m_flPendingEvade )
+	{
+		m_flPendingEvade = 0;
+		BeginEvade( m_vecPendingThreat );
+	}
+
+	if( m_flEvadeEnd <= 0 )
+	{
+		UpdateLean( 0 );
+		return;
+	}
+
+	// the dash covers flEvadeDist with a speed that falls linearly to zero: fast start, soft stop
+	float u = (gpGlobals->time - m_flEvadeStart) / m_flEvadeDuration;
+	u = bound( 0.0f, u, 1.0f );
+
+	float flStep = m_flEvadeDist * (2.0f * u - u * u) - m_flEvadeTravelled;
+	bool bFinished = (u >= 1.0f);
+
+	if( flStep > 0.01f )
+	{
+		Vector vecBefore = pev->origin;
+		UTIL_MoveToOrigin( ENT( pev ), vecBefore + m_vecEvadeDir * 64.0f, flStep, MOVE_STRAFE );
+		SetAbsOrigin( pev->origin ); // see MoveExecute
+
+		float flMoved = (pev->origin - vecBefore).Length();
+		m_flEvadeTravelled += flMoved;
+
+		if( flMoved < flStep * 0.25f )
+			bFinished = true; // something is in the way, stop
+	}
+
+	// the running sound pitch and the movement animation follow m_velocity, so the dash is audible and visible
+	m_velocity = m_vecEvadeDir * (100.0f * (1.0f - u));
+
+	if( bFinished )
+	{
+		m_flEvadeEnd = 0;
+		m_velocity = g_vecZero;
+	}
+
+	// don't update leaning for alien drone, they are orbs
+	if( IsAlienDrone )
+		return;
+
+	// lean into the dash
+	float flRoll = 0;
+	if( !bFinished )
+	{
+		float flYaw = pev->angles.y * 0.0174532925f;
+		Vector vecRightFlat( sin( flYaw ), -cos( flYaw ), 0 );
+		flRoll = DotProduct( m_vecEvadeDir, vecRightFlat ) * DRONE_LEAN_ANGLE;
+	}
+
+	UpdateLean( flRoll );
+}
+
+
+const DroneTacticalTuning_t *CDrone::GetTacticalTuning( void )
+{
+	return IsRocketDrone ? &g_DroneTacticalHeavy : &g_DroneTacticalSecurity;
+}
+
+bool CDrone::UseTactics( void )
+{
+	return GetTacticalTuning() != NULL;
+}
+
+// 1.0 normally, lower when the drone is badly damaged: shorter pauses, faster dodge recovery
+float CDrone::DesperationFactor( void )
+{
+	if( pev->max_health > 0 && pev->health <= pev->max_health * 0.4f )
+		return 0.6f;
+
+	return 1.0f;
+}
+
+bool CDrone::EnemyTooClose( void )
+{
+	const DroneTacticalTuning_t *tt = GetTacticalTuning();
+	CBaseEntity *pEnemy = m_hEnemy;
+
+	if( !tt || !pEnemy )
+		return false;
+
+	// a little hysteresis, so the drone doesn't react the moment it gets slightly below the minimum
+	return (pEnemy->Center() - Center()).Length() < tt->flRangeMin * 0.75f;
+}
+
+bool CDrone::PickCombatPosition( Vector &vecOut )
+{
+	CBaseEntity *pEnemy = m_hEnemy;
+	const DroneTacticalTuning_t *tt = GetTacticalTuning();
+
+	if( !pEnemy || !tt )
+		return false;
+
+	const float flDeg = 0.0174532925f;
+	const float flMid = (tt->flRangeMin + tt->flRangeMax) * 0.5f;
+
+	Vector vecEnemy = pEnemy->Center();
+	Vector vecTarget = pEnemy->BodyTarget( GetGunPosition() );
+	float flCenterOfs = Center().z - GetAbsOrigin().z; // origin is at the bottom of the bounding box
+
+	Vector vecFromEnemy = Center() - vecEnemy;
+	float flDist = vecFromEnemy.Length();
+	vecFromEnemy.z = 0;
+	float flBearing = (vecFromEnemy.Length() > 1.0f) ? UTIL_VecToYaw( vecFromEnemy ) : RANDOM_FLOAT( 0, 360 );
+
+	int iSide = m_iOrbitSide ? m_iOrbitSide : (RANDOM_LONG( 0, 1 ) ? 1 : -1);
+
+	// when in squad, the new position should be away from them, so the drones surround the enemy instead of piling up
+	CBaseEntity *pMates[MAX_SQUAD_MEMBERS];
+	int nMates = 0;
+
+	if( InSquad() )
+	{
+		CSquadMonster *pLeader = MySquadLeader();
+
+		for( int m = 0; pLeader && m < MAX_SQUAD_MEMBERS; m++ )
+		{
+			CSquadMonster *pMember = pLeader->MySquadMember( m );
+
+			if( pMember && pMember != this && pMember->IsAlive() && nMates < MAX_SQUAD_MEMBERS )
+				pMates[nMates++] = pMember;
+		}
+	}
+
+	Vector vecBest = g_vecZero;
+	float flBestScore = -1;
+	float flBestDist = 0;
+	int iBestSide = iSide;
+	int nFound = 0;
+
+	for( int i = 0; i < 6 && nFound < 3; i++ )
+	{
+		float flNewDist, flNewBearing;
+
+		if( flDist > tt->flRangeMax )
+		{
+			// too far - close in
+			flNewDist = RANDOM_FLOAT( flMid, tt->flRangeMax * 0.95f );
+			flNewBearing = flBearing + RANDOM_FLOAT( -20.0f, 20.0f );
+		}
+		else if( flDist < tt->flRangeMin )
+		{
+			// too close - back off
+			flNewDist = RANDOM_FLOAT( tt->flRangeMin * 1.15f, flMid );
+			flNewBearing = flBearing + iSide * RANDOM_FLOAT( 20.0f, 60.0f );
+		}
+		else
+		{
+			// normal - hover around
+			float flWant = flDist + RANDOM_FLOAT( -0.25f, 0.25f ) * (tt->flRangeMax - tt->flRangeMin);
+			flNewDist = bound( tt->flRangeMin * 1.1f, flWant, tt->flRangeMax * 0.9f );
+			flNewBearing = flBearing + iSide * RANDOM_FLOAT( tt->flOrbitMin, tt->flOrbitMax );
+		}
+
+		float flRad = flNewBearing * flDeg;
+		Vector vecPos = vecEnemy + Vector( cos( flRad ) * flNewDist, sin( flRad ) * flNewDist, 0 );
+		vecPos.z = vecEnemy.z + RANDOM_FLOAT( -tt->flHeightDown, tt->flHeightUp ) - flCenterOfs;
+
+		if( (vecPos - GetAbsOrigin()).Length() < 96.0f )
+			continue;
+
+		// keep some distance to the squadmates, the farther the better
+		float flNearest = 600.0f;
+		for( int m = 0; m < nMates; m++ )
+		{
+			float flMate = (vecPos - pMates[m]->GetAbsOrigin()).Length();
+			if( flMate < flNearest )
+				flNearest = flMate;
+		}
+
+		if( flNearest < 128.0f )
+			continue;
+
+		// the way there must be clear
+		float flClear = 0;
+		if( CheckLocalMove( GetAbsOrigin(), vecPos, NULL, &flClear ) != LOCALMOVE_VALID )
+		{
+			iSide = -iSide; // try the other way around
+			continue;
+		}
+
+		// the enemy must be visible (same check as in CheckRangeAttack1)
+		TraceResult tr;
+		UTIL_TraceLine( vecPos + Vector( 0, 0, flCenterOfs ), vecTarget, ignore_monsters, ignore_glass, ENT( pev ), &tr );
+		if( tr.flFraction < 1.0f )
+			continue;
+
+		float flScore = flNearest + RANDOM_FLOAT( 0, 60.0f );
+		nFound++;
+
+		if( flScore > flBestScore )
+		{
+			flBestScore = flScore;
+			vecBest = vecPos;
+			flBestDist = flNewDist;
+			iBestSide = iSide;
+		}
+
+		// alone - nothing to compare with, the first suitable position is ok
+		if( !nMates )
+			break;
+	}
+
+	if( flBestScore < 0 )
+		return false;
+
+	m_iOrbitSide = iBestSide;
+
+	// change the direction sometimes (prevents constant circling)
+	if( RANDOM_LONG( 0, 2 ) == 0 )
+		m_iOrbitSide = -m_iOrbitSide;
+
+	vecOut = vecBest;
+
+	if( ai_draw_route.value > 0 )
+	{
+		ALERT( at_console, "Drone %d: new position, dist %.0f (band %.0f-%.0f), %d squadmates\n", ENTINDEX( edict() ), flBestDist, tt->flRangeMin, tt->flRangeMax, nMates );
+		DroneDebugLine( Center(), vecBest + Vector( 0, 0, flCenterOfs ), 0, 255, 0 );
+	}
+
+	return true;
+}
+
 void DroneExplosion( Vector center, float randomRange, float time, int magnitude, float scale )
 {
 	KeyValueData kvd;
@@ -1635,6 +2430,9 @@ public:
 	DECLARE_DATADESC();
 
 	int ShootAttachment;
+
+	virtual const DroneEvadeTuning_t *GetEvadeTuning( void );
+	virtual const DroneTacticalTuning_t *GetTacticalTuning( void );
 };
 
 LINK_ENTITY_TO_CLASS( monster_alien_drone, CDroneAlien );
@@ -1692,6 +2490,8 @@ void CDroneAlien::Spawn()
 	snd_pitch = 100;
 	AlertSoundTime = 0;
 	Remember( bits_MEMORY_FLINCHED ); // !!! don't flinch
+
+	InitEvasion();
 }
 
 //=========================================================
@@ -1699,6 +2499,9 @@ void CDroneAlien::Spawn()
 //=========================================================
 void CDroneAlien::Precache()
 {
+	if( FClassnameIs( pev, "monster_alien_drone" ) )
+		IsAlienDrone = true;
+
 	if( pev->model )
 		PRECACHE_MODEL( (char *)STRING( pev->model ) ); //LRC
 	else
@@ -1755,7 +2558,21 @@ void CDroneAlien::RunAI( void )
 	if( AlienEye ) // diffusion - !!! the origin is not being updated, have to do this, otherwise distance culling issues
 		AlienEye->pev->origin = pev->origin;
 
+	CheckIncomingFire();
+	CheckIncomingProjectiles();
+	RunEvasion();
+
 	CBaseMonster::RunAI();
+}
+
+const DroneEvadeTuning_t *CDroneAlien::GetEvadeTuning( void )
+{
+	return &g_DroneEvadeAlien;
+}
+
+const DroneTacticalTuning_t *CDroneAlien::GetTacticalTuning( void )
+{
+	return &g_DroneTacticalAlien;
 }
 
 void CDroneAlien::RunTask( Task_t *pTask )
@@ -1822,7 +2639,7 @@ void CDroneAlien::RunTask( Task_t *pTask )
 				if( pShock )
 				{
 					pShock->pev->scale = 0.5;
-					pShock->pev->velocity = vecShootDir * ProjectileVelocity[g_iSkillLevel];
+					pShock->pev->velocity = vecShootDir * g_DroneProjectileVelocity[g_iSkillLevel];
 
 					Vector AddVelocity = g_vecZero;
 					if( g_iSkillLevel == SKILL_HARD )
@@ -1853,6 +2670,7 @@ void CDroneAlien::RunTask( Task_t *pTask )
 	case TASK_WAIT:
 	case TASK_WAIT_FACE_ENEMY:
 	case TASK_WAIT_PVS:
+	case TASK_DRONE_HOVER:
 		if( m_hEnemy != NULL )
 		{
 			MakeIdealYaw( m_vecEnemyLKP );
@@ -1867,6 +2685,13 @@ void CDroneAlien::RunTask( Task_t *pTask )
 
 		if( m_fSequenceFinished )
 			m_bInCombat = false;
+
+		// diffusion - end of the pause between two moves. Also cut it short if the enemy rushes in
+		if( pTask->iTask == TASK_DRONE_HOVER )
+		{
+			if( gpGlobals->time >= m_flWaitFinished || m_hEnemy == NULL || EnemyTooClose() )
+				TaskComplete();
+		}
 
 		CSquadMonster::RunTask( pTask );
 
@@ -2012,6 +2837,8 @@ void CDroneAlien::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector ve
 
 	UTIL_Sparks( ptr->vecEndPos );
 
+	OnAttacked( pevAttacker, vecDir );
+
 	CSquadMonster::TraceAttack( pevAttacker, flDamage, vecDir, ptr, bitsDamageType );
 }
 
@@ -2071,6 +2898,9 @@ int CDroneAlien::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, fl
 			}
 		}
 	}
+
+	if( IsAlive() && ret && pevAttacker )
+		OnAttacked( pevAttacker, g_vecZero );
 
 	return ret;
 }
@@ -2200,6 +3030,8 @@ public:
 	float NextAttackTime; // time when the ship is able to attack
 	bool ResetAttack; // yep it's getting out of hand by now
 
+	virtual const DroneTacticalTuning_t *GetTacticalTuning( void ); // NULL - the ship keeps the classic movement
+
 	DECLARE_DATADESC();
 
 	int ShootAttachment;
@@ -2207,15 +3039,20 @@ public:
 
 LINK_ENTITY_TO_CLASS( monster_alien_ship, CAlienShip );
 
+const DroneTacticalTuning_t *CAlienShip::GetTacticalTuning( void )
+{
+	return NULL;
+}
+
 BEGIN_DATADESC( CAlienShip )
-DEFINE_FIELD( SecondaryAttackTime, FIELD_TIME ),
-DEFINE_FIELD( DroneSpawnTime, FIELD_TIME ),
-DEFINE_FIELD( MaxDrones, FIELD_INTEGER ),
-DEFINE_FIELD( SpawnedDrones, FIELD_INTEGER ),
-DEFINE_FIELD( CriticalHitTime, FIELD_TIME ),
-DEFINE_FIELD( NextAttackTime, FIELD_TIME ),
-DEFINE_FIELD( ResetAttack, FIELD_BOOLEAN ),
-DEFINE_FIELD( m_bInCombat, FIELD_BOOLEAN ),
+	DEFINE_FIELD( SecondaryAttackTime, FIELD_TIME ),
+	DEFINE_FIELD( DroneSpawnTime, FIELD_TIME ),
+	DEFINE_FIELD( MaxDrones, FIELD_INTEGER ),
+	DEFINE_FIELD( SpawnedDrones, FIELD_INTEGER ),
+	DEFINE_FIELD( CriticalHitTime, FIELD_TIME ),
+	DEFINE_FIELD( NextAttackTime, FIELD_TIME ),
+	DEFINE_FIELD( ResetAttack, FIELD_BOOLEAN ),
+	DEFINE_FIELD( m_bInCombat, FIELD_BOOLEAN ),
 END_DATADESC()
 
 int	CAlienShip::Classify( void )
@@ -2761,7 +3598,6 @@ void CAlienShip::Killed( entvars_t *pevAttacker, int iGib )
 	WRITE_BYTE( 20 );// 3.0 seconds
 
 	// flags
-
 	WRITE_BYTE( BREAK_METAL );
 	MESSAGE_END();
 
@@ -2840,18 +3676,14 @@ void CAlienZapBall::Spawn( void )
 	pev->nextthink = gpGlobals->time + 0.1;
 }
 
-
 void CAlienZapBall::Precache( void )
 {
 	PRECACHE_MODEL( "sprites/xspark4.spr" );
-	// PRECACHE_SOUND("debris/zap4.wav");
-	// PRECACHE_SOUND("weapons/electro4.wav");
 	PRECACHE_SOUND( "weapons/alien_zap1.wav" );
 	PRECACHE_SOUND( "weapons/alien_zap2.wav" );
 	PRECACHE_SOUND( "weapons/alien_zap3.wav" );
 	PRECACHE_SOUND( "weapons/alien_zap4.wav" );
 }
-
 
 void CAlienZapBall::AnimateThink( void )
 {
@@ -2966,7 +3798,6 @@ void CAlienZapShotgun::Spawn( void )
 	MESSAGE_END();
 }
 
-
 void CAlienZapShotgun::Precache( void )
 {
 	PRECACHE_MODEL( "sprites/animglow01.spr" );
@@ -2978,7 +3809,6 @@ void CAlienZapShotgun::Precache( void )
 	PRECACHE_SOUND( "weapons/alien_zap4.wav" );
 	m_iTrail = PRECACHE_MODEL( "sprites/smoke.spr" );
 }
-
 
 void CAlienZapShotgun::AnimateThink( void )
 {
@@ -3054,8 +3884,6 @@ void CAlienZapShotgun::ExplodeTouch( CBaseEntity *pOther )
 //==========================================================================================================================
 // grenade launcher for alien_soldier ======================================================================================
 //==========================================================================================================================
-
-
 class CAlienSuperBall : public CBaseMonster
 {
 	DECLARE_CLASS( CAlienSuperBall, CBaseMonster );
@@ -3077,9 +3905,9 @@ class CAlienSuperBall : public CBaseMonster
 LINK_ENTITY_TO_CLASS( alien_super_ball, CAlienSuperBall );
 
 BEGIN_DATADESC( CAlienSuperBall )
-DEFINE_FUNCTION( HuntThink ),
-DEFINE_FUNCTION( DieThink ),
-DEFINE_FUNCTION( BounceTouch ),
+	DEFINE_FUNCTION( HuntThink ),
+	DEFINE_FUNCTION( DieThink ),
+	DEFINE_FUNCTION( BounceTouch ),
 END_DATADESC()
 
 void CAlienSuperBall::Spawn( void )
@@ -3113,18 +3941,17 @@ void CAlienSuperBall::Spawn( void )
 
 	// create trail
 	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
-	WRITE_BYTE( TE_BEAMFOLLOW );
-	WRITE_SHORT( entindex() );	// entity
-	WRITE_SHORT( m_iTrail );	// model
-	WRITE_BYTE( 2 ); // life
-	WRITE_BYTE( 15 );  // width
-	WRITE_BYTE( pev->rendercolor.x );   // r
-	WRITE_BYTE( pev->rendercolor.y );   // g
-	WRITE_BYTE( pev->rendercolor.z );   // b
-	WRITE_BYTE( 15 );	// brightness
+		WRITE_BYTE( TE_BEAMFOLLOW );
+		WRITE_SHORT( entindex() );	// entity
+		WRITE_SHORT( m_iTrail );	// model
+		WRITE_BYTE( 2 ); // life
+		WRITE_BYTE( 15 );  // width
+		WRITE_BYTE( pev->rendercolor.x );   // r
+		WRITE_BYTE( pev->rendercolor.y );   // g
+		WRITE_BYTE( pev->rendercolor.z );   // b
+		WRITE_BYTE( 15 );	// brightness
 	MESSAGE_END();
 }
-
 
 void CAlienSuperBall::Precache( void )
 {
@@ -3137,10 +3964,8 @@ void CAlienSuperBall::Precache( void )
 	m_iTrail = PRECACHE_MODEL( "sprites/smoke.spr" );
 }
 
-
 void CAlienSuperBall::HuntThink( void )
 {
-	//---------------------------------------------------------------------------
 	if( pev->deadflag == DEAD_NO )
 	{
 		if( m_iSoundState == 0 )
@@ -3171,7 +3996,6 @@ void CAlienSuperBall::HuntThink( void )
 			}
 		}
 	}
-	//------------------------------------------------------------------------------------------------------------------------
 
 	SetNextThink( 0.1 );
 	pev->renderamt -= 5;
@@ -3204,41 +4028,39 @@ void CAlienSuperBall::HuntThink( void )
 		}
 		// fire a lightning
 		MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
-		WRITE_BYTE( TE_BEAMENTPOINT );
-		WRITE_SHORT( entindex() );
-		WRITE_COORD( tr.vecEndPos.x );
-		WRITE_COORD( tr.vecEndPos.y );
-		WRITE_COORD( tr.vecEndPos.z );
-		WRITE_SHORT( g_sModelIndexLaser );
-		WRITE_BYTE( 0 ); // frame start
-		WRITE_BYTE( 10 ); // framerate
-		WRITE_BYTE( 3 ); // life
-		WRITE_BYTE( 10 );  // width
-		WRITE_BYTE( 150 );   // noise
-		WRITE_BYTE( 255 );   // r, g, b
-		WRITE_BYTE( 255 );   // r, g, b
-		WRITE_BYTE( 255 );   // r, g, b
-		WRITE_BYTE( 150 );	// brightness
-		WRITE_BYTE( 10 );		// speed
+			WRITE_BYTE( TE_BEAMENTPOINT );
+			WRITE_SHORT( entindex() );
+			WRITE_COORD( tr.vecEndPos.x );
+			WRITE_COORD( tr.vecEndPos.y );
+			WRITE_COORD( tr.vecEndPos.z );
+			WRITE_SHORT( g_sModelIndexLaser );
+			WRITE_BYTE( 0 ); // frame start
+			WRITE_BYTE( 10 ); // framerate
+			WRITE_BYTE( 3 ); // life
+			WRITE_BYTE( 10 );  // width
+			WRITE_BYTE( 150 );   // noise
+			WRITE_BYTE( 255 );   // r, g, b
+			WRITE_BYTE( 255 );   // r, g, b
+			WRITE_BYTE( 255 );   // r, g, b
+			WRITE_BYTE( 150 );	// brightness
+			WRITE_BYTE( 10 );		// speed
 		MESSAGE_END();
 
 		// emit a light on impact
 		MESSAGE_BEGIN( MSG_PVS, gmsgTempEnt, pev->origin );
-		WRITE_BYTE( TE_DLIGHT );
-		WRITE_COORD( pev->origin.x );	// X
-		WRITE_COORD( pev->origin.y );	// Y
-		WRITE_COORD( pev->origin.z );	// Z
-		WRITE_BYTE( 16 );		// radius * 0.1
-		WRITE_BYTE( 255 );		// r
-		WRITE_BYTE( 255 );		// g
-		WRITE_BYTE( 255 );		// b
-		WRITE_BYTE( 10 );		// time * 10
-		WRITE_BYTE( 15 );		// decay * 0.1
-		WRITE_BYTE( 100 ); // brightness
-		WRITE_BYTE( 0 ); // shadows
+			WRITE_BYTE( TE_DLIGHT );
+			WRITE_COORD( pev->origin.x );	// X
+			WRITE_COORD( pev->origin.y );	// Y
+			WRITE_COORD( pev->origin.z );	// Z
+			WRITE_BYTE( 16 );		// radius * 0.1
+			WRITE_BYTE( 255 );		// r
+			WRITE_BYTE( 255 );		// g
+			WRITE_BYTE( 255 );		// b
+			WRITE_BYTE( 10 );		// time * 10
+			WRITE_BYTE( 15 );		// decay * 0.1
+			WRITE_BYTE( 100 ); // brightness
+			WRITE_BYTE( 0 ); // shadows
 		MESSAGE_END();
-
-		//		UTIL_EmitAmbientSound( ENT(pev), tr.vecEndPos, "weapons/electro4.wav", 0.5, ATTN_NORM, 0, RANDOM_LONG( 140, 160 ) );
 
 		switch( RANDOM_LONG( 0, 3 ) )
 		{
@@ -3263,17 +4085,13 @@ void CAlienSuperBall::HuntThink( void )
 		SetThink( &CAlienSuperBall::DieThink );
 		pev->nextthink = gpGlobals->time + 0.3;
 	}
-
-	// Crawl( );
 }
-
 
 void CAlienSuperBall::DieThink( void )
 {
 	STOP_SOUND( ENT( pev ), CHAN_STATIC, "weapons/alien_superball.wav" );
 	UTIL_Remove( this );
 }
-
 
 void CAlienSuperBall::MovetoTarget( Vector vecTarget )
 {
@@ -3292,35 +4110,6 @@ void CAlienSuperBall::MovetoTarget( Vector vecTarget )
 	m_vecIdeal = m_vecIdeal + (vecTarget - GetAbsOrigin()).Normalize() * 100;
 	SetAbsVelocity( m_vecIdeal );
 }
-
-
-
-void CAlienSuperBall::Crawl( void )
-{
-
-	Vector vecAim = Vector( RANDOM_FLOAT( -1, 1 ), RANDOM_FLOAT( -1, 1 ), RANDOM_FLOAT( -1, 1 ) ).Normalize();
-	Vector vecPnt = GetAbsOrigin() + GetAbsVelocity() * 0.3 + vecAim * 64;
-
-	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
-	WRITE_BYTE( TE_BEAMENTPOINT );
-	WRITE_SHORT( entindex() );
-	WRITE_COORD( vecPnt.x );
-	WRITE_COORD( vecPnt.y );
-	WRITE_COORD( vecPnt.z );
-	WRITE_SHORT( g_sModelIndexLaser );
-	WRITE_BYTE( 0 ); // frame start
-	WRITE_BYTE( 10 ); // framerate
-	WRITE_BYTE( 3 ); // life
-	WRITE_BYTE( 20 );  // width
-	WRITE_BYTE( 0 );   // noise
-	WRITE_BYTE( 255 );   // r, g, b
-	WRITE_BYTE( 255 );   // r, g, b
-	WRITE_BYTE( 255 );   // r, g, b
-	WRITE_BYTE( 255 );	// brightness
-	WRITE_BYTE( 10 );		// speed
-	MESSAGE_END();
-}
-
 
 void CAlienSuperBall::BounceTouch( CBaseEntity *pOther )
 {
