@@ -70,7 +70,7 @@ void CRenderFxFader::Spawn(void)
 
 void CRenderFxFader::FadeThink(void)
 {
-	if (m_hTarget == NULL)
+	if( !m_hTarget )
 	{
 		SUB_Remove();
 		return;

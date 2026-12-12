@@ -447,7 +447,7 @@ void CScientist :: Scream( void )
 
 Activity CScientist::GetStoppedActivity( void )
 { 
-	if ( m_hEnemy != NULL ) 
+	if( m_hEnemy )
 		return ACT_EXCITED;
 	return CTalkMonster::GetStoppedActivity();
 }
@@ -564,7 +564,7 @@ void CScientist :: RunTask( Task_t *pTask )
 			if ( RANDOM_LONG(0,63)< 8 )
 				Scream();
 
-			if ( m_hEnemy == NULL )
+			if( !m_hEnemy )
 			{
 				TaskFail();
 			}
@@ -1107,7 +1107,7 @@ MONSTERSTATE CScientist :: GetIdealState ( void )
 					return m_IdealMonsterState;
 				}
 				// Follow if only scared a little
-				if ( m_hTargetEnt != NULL )
+				if( m_hTargetEnt )
 				{
 					m_IdealMonsterState = MONSTERSTATE_ALERT;
 					return m_IdealMonsterState;
@@ -1131,7 +1131,7 @@ MONSTERSTATE CScientist :: GetIdealState ( void )
 
 BOOL CScientist::CanHeal( void )
 { 
-	if ( (m_healTime > gpGlobals->time) || (m_hTargetEnt == NULL) || (m_hTargetEnt->pev->health > (m_hTargetEnt->pev->max_health * 0.5)) )
+	if ( (m_healTime > gpGlobals->time) || !m_hTargetEnt || (m_hTargetEnt->pev->health > (m_hTargetEnt->pev->max_health * 0.5)) )
 		return FALSE;
 
 	return TRUE;

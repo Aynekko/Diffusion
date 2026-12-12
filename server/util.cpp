@@ -666,7 +666,7 @@ void UTIL_ParentToWorldSpace( CBaseEntity *pEntity, Vector &vecPosition, Vector 
 	// concatenate with our parent's transform
 	matrix4x4 matResult, matParentToWorld;
 	
-	if( pEntity->m_hParent != NULL )
+	if( pEntity->m_hParent )
 	{
 		matParentToWorld = pEntity->GetParentToWorldTransform();
 	}

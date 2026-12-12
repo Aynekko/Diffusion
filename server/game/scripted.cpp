@@ -1252,7 +1252,7 @@ BOOL CScriptedSentence :: AcceptableSpeaker( CBaseMonster *pMonster )
 	{
 		if ( pev->spawnflags & SF_SENTENCE_FOLLOWERS )
 		{
-			if ( pMonster->m_hTargetEnt == NULL || !pMonster->m_hTargetEnt->IsPlayer() )
+			if( !pMonster->m_hTargetEnt || !pMonster->m_hTargetEnt->IsPlayer() )
 				return FALSE;
 		}
 		BOOL override;

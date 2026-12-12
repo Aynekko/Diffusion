@@ -483,7 +483,7 @@ void CPlayerCustomize::Affect( CBasePlayer *pPlayer )
 	if( !FStringNull( DroneTarget_OnDeploy) )
 	{
 		if( FStrEq( STRING( DroneTarget_OnDeploy ), "_666" ) ) // this clears target
-			pPlayer->DroneTarget_OnDeploy = NULL;
+			pPlayer->DroneTarget_OnDeploy = iStringNull;
 		else
 			pPlayer->DroneTarget_OnDeploy = DroneTarget_OnDeploy;
 	}
@@ -491,7 +491,7 @@ void CPlayerCustomize::Affect( CBasePlayer *pPlayer )
 	if( !FStringNull( DroneTarget_OnReturn ) )
 	{
 		if( FStrEq( STRING( DroneTarget_OnReturn ), "_666" ) ) // this clears target
-			pPlayer->DroneTarget_OnReturn = NULL;
+			pPlayer->DroneTarget_OnReturn = iStringNull;
 		else
 			pPlayer->DroneTarget_OnReturn = DroneTarget_OnReturn;
 	}
@@ -499,7 +499,7 @@ void CPlayerCustomize::Affect( CBasePlayer *pPlayer )
 	if( !FStringNull( DroneTarget_OnEnteringFirstPerson ) )
 	{
 		if( FStrEq( STRING( DroneTarget_OnEnteringFirstPerson ), "_666" ) ) // this clears target
-			pPlayer->DroneTarget_OnEnteringFirstPerson = NULL;
+			pPlayer->DroneTarget_OnEnteringFirstPerson = iStringNull;
 		else
 			pPlayer->DroneTarget_OnEnteringFirstPerson = DroneTarget_OnEnteringFirstPerson;
 	}
@@ -507,7 +507,7 @@ void CPlayerCustomize::Affect( CBasePlayer *pPlayer )
 	if( !FStringNull( DroneTarget_OnLeavingFirstPerson ) )
 	{
 		if( FStrEq( STRING( DroneTarget_OnLeavingFirstPerson ), "_666" ) ) // this clears target
-			pPlayer->DroneTarget_OnLeavingFirstPerson = NULL;
+			pPlayer->DroneTarget_OnLeavingFirstPerson = iStringNull;
 		else
 			pPlayer->DroneTarget_OnLeavingFirstPerson = DroneTarget_OnLeavingFirstPerson;
 	}

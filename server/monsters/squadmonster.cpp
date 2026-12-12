@@ -178,7 +178,7 @@ BOOL CSquadMonster :: SquadAdd( CSquadMonster *pAdd )
 
 	for (int i = 0; i < MAX_SQUAD_MEMBERS-1; i++)
 	{
-		if (m_hSquadMember[i] == NULL)
+		if( !m_hSquadMember[i] )
 		{
 			m_hSquadMember[i] = pAdd;
 			pAdd->m_hSquadLeader = this;
@@ -667,7 +667,7 @@ BOOL CSquadMonster :: SquadEnemySplit ( void )
 	for (int i = 0; i < MAX_SQUAD_MEMBERS; i++)
 	{
 		CSquadMonster *pMember = pSquadLeader->MySquadMember(i);
-		if (pMember != NULL && pMember->m_hEnemy != NULL && pMember->m_hEnemy != pEnemy)
+		if (pMember != NULL && pMember->m_hEnemy && pMember->m_hEnemy != pEnemy)
 			return TRUE;
 	}
 

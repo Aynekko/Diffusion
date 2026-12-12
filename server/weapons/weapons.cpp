@@ -794,7 +794,7 @@ void CBasePlayerItem::DefaultTouch( CBaseEntity *pOther )
 		if( gEvilImpulse101 || HasFlag( F_FROM_AMMOBOX ) )
 		{
 			// notify the crate that player didn't receive any ammo
-			if( HasFlag( F_FROM_AMMOBOX ) && m_hOwner != NULL )
+			if( HasFlag( F_FROM_AMMOBOX ) && m_hOwner )
 			{
 				m_hOwner->m_iCounter++;
 				m_hOwner = NULL;
@@ -1357,7 +1357,7 @@ void CBasePlayerAmmo :: DefaultTouch( CBaseEntity *pOther )
 	else if( HasFlag( F_FROM_AMMOBOX ) )
 	{
 		// notify the crate that player didn't receive any ammo
-		if( m_hOwner != NULL )
+		if( m_hOwner )
 		{
 			m_hOwner->m_iCounter++;
 			m_hOwner = NULL;

@@ -672,7 +672,7 @@ int CBaseButton :: TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, 
 	else
 		m_hActivator = NULL;
 
-	if( m_hActivator == NULL )
+	if( !m_hActivator )
 		return 0;
 
 	if( code == BUTTON_RETURN )

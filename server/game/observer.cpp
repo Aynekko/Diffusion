@@ -44,7 +44,7 @@ void CBasePlayer::StartObserver(void)
 		m_pActiveItem->Holster();
 
 	// Let go of tanks
-	if (m_pTank != NULL)
+	if( m_pTank )
 		m_pTank->Use(this, this, USE_OFF, 0);
 
 	// Remove all the player's stuff
@@ -364,11 +364,11 @@ void CBasePlayer::Observer_CheckTarget()
 		return;
 
 	// try to find a traget if we have no current one
-	if (m_hObserverTarget == NULL)
+	if( !m_hObserverTarget )
 	{
 		Observer_FindNextPlayer(false);
 
-		if (m_hObserverTarget == NULL)
+		if( !m_hObserverTarget )
 		{
 			// no target found at all 
 			int lastMode = pev->iuser1;
@@ -401,7 +401,7 @@ void CBasePlayer::Observer_CheckTarget()
 void CBasePlayer::Observer_CheckProperties()
 {
 	// try to find a traget if we have no current one
-	if (pev->iuser1 == OBS_IN_EYE && m_hObserverTarget != NULL)
+	if( pev->iuser1 == OBS_IN_EYE && m_hObserverTarget )
 	{
 		CBasePlayer* target = (CBasePlayer*)(UTIL_PlayerByIndex(ENTINDEX(m_hObserverTarget->edict())));
 

@@ -177,7 +177,7 @@ void CISlave :: CallForHelp( const char *szClassname, float flDist, EHANDLE hEne
 //=========================================================
 void CISlave :: AlertSound( void )
 {
-	if ( m_hEnemy != NULL )
+	if( m_hEnemy )
 	{
 		if( !(pev->spawnflags & SF_MONSTER_GAG) )
 			SENTENCEG_PlayRndSz(ENT(pev), "SLV_ALERT", 0.85, ATTN_NORM, 0, m_voicePitch);
@@ -373,7 +373,7 @@ void CISlave :: HandleAnimEvent( MonsterEvent_t *pEvent )
 				MESSAGE_END( );
 
 			}
-			if (m_hDead != NULL)
+			if( m_hDead )
 			{
 				WackBeam( -1, m_hDead );
 				WackBeam( 1, m_hDead );
@@ -394,7 +394,7 @@ void CISlave :: HandleAnimEvent( MonsterEvent_t *pEvent )
 		{
 			ClearEffects( );
 
-			if (m_hDead != NULL)
+			if( m_hDead )
 			{
 				Vector vecDest = m_hDead->GetAbsOrigin() + Vector( 0, 0, 38 );
 				TraceResult trace;
@@ -492,7 +492,7 @@ BOOL CISlave :: CheckRangeAttack2 ( float flDot, float flDist )
 			}
 		}
 	}
-	if (m_hDead != NULL)
+	if( m_hDead )
 		return TRUE;
 	else
 		return FALSE;

@@ -257,7 +257,7 @@ void CRope :: Think( void )
 	float delta = (1.0f / 100.0f) * 2.0f;
 	subSteps = bound( 2, subSteps, 10 );
 
-	if( m_hParent != NULL )
+	if( m_hParent )
 	{
 		// get move origin from parent class
 		CRopeSegment* pSegment = m_pSegments[0];

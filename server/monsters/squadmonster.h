@@ -90,7 +90,7 @@ public:
 		else
 			return (CSquadMonster *)((CBaseEntity *)m_hSquadMember[i]); 
 	}
-	bool InSquad ( void ) { return m_hSquadLeader != NULL; }
+	bool InSquad ( void ) { return m_hSquadLeader.Get() != NULL; }
 	bool IsLeader ( void ) { return m_hSquadLeader == this; }
 	int SquadJoin ( int searchRadius );
 	int SquadRecruit ( int searchRadius, int maxMembers );

@@ -211,7 +211,7 @@ void CBoat::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType
 		return;
 	}
 
-	if( (hDriver == NULL && ( pev->flags & FL_ONGROUND )) || (PushVelocity.Length() > 0) )
+	if( (!hDriver && (pev->flags & FL_ONGROUND)) || (PushVelocity.Length() > 0) )
 	{
 		UTIL_MakeVectors( pPlayer->pev->v_angle );
 		PushVelocity = gpGlobals->v_forward * 200;
@@ -220,7 +220,7 @@ void CBoat::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType
 		return;
 	}
 
-	if( hDriver != NULL )
+	if( hDriver )
 	{
 		if( hDriver != pPlayer )
 		{
@@ -278,7 +278,7 @@ void CBoat::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType
 	}
 	else if( pPlayer->pCar == NULL || useType == USE_ON ) // player not in car, enter this car
 	{
-		if( pPlayer->m_pHoldableItem != NULL )
+		if( pPlayer->m_pHoldableItem )
 			return;
 
 		if( fabs( CarSpeed ) > 300 )
@@ -291,7 +291,7 @@ void CBoat::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType
 		pPlayer->m_flFOV = CAR_FOV;
 		LastViewEnt = NULL;
 
-		if( hDriver == NULL )
+		if( !hDriver )
 		{
 			hDriver = pPlayer;
 			pev->owner = pPlayer->edict();
@@ -583,7 +583,7 @@ void CBoat::GetCollision( const float AbsCarSpeed, const int Forward, Vector *Co
 
 void CBoat::Drive( void )
 {
-	if( hDriver == NULL )
+	if( !hDriver )
 	{
 		SetThink( &CBoat::Idle );
 		SetNextThink( 0 );
@@ -1089,7 +1089,7 @@ void CBoat::Drive( void )
 			Use( this, this, USE_OFF, 0 );
 	}
 
-	if( hDriver == NULL )
+	if( !hDriver )
 		return;
 
 	//----------------------------
@@ -1469,7 +1469,7 @@ void CBoat::Idle( void )
 void CBoat::OnRemove( void )
 {
 	// if car is somehow deleted during drive, we need to remove the driver to prevent game crash
-	if( hDriver != NULL )
+	if( hDriver )
 		Use( hDriver, hDriver, USE_OFF, 0 );
 }
 

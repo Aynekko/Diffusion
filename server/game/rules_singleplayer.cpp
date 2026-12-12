@@ -247,7 +247,7 @@ void CHalfLifeRules :: PlayerKilled( CBasePlayer *pVictim, entvars_t *pKiller, e
 		bool bUseDronePrompt = false;
 		// show prompt about drone 30% of the time, but only if it's appropriate
 		// f.e. if the player is already using the drone, it certainly is not...
-		if( pVictim->CanUseDrone && pVictim->HasWeapon( WEAPON_DRONE ) && (pVictim->m_hDrone == NULL) && (RANDOM_LONG( 0, 100 ) > 65) )
+		if( pVictim->CanUseDrone && pVictim->HasWeapon( WEAPON_DRONE ) && !pVictim->m_hDrone && (RANDOM_LONG( 0, 100 ) > 65) )
 			bUseDronePrompt = true;
 
 		if( bUseDronePrompt )

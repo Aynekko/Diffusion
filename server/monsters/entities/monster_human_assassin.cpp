@@ -607,7 +607,7 @@ void CHAssassin :: SetYawSpeed ( void )
 //=========================================================
 void CHAssassin :: Shoot ( void )
 {
-	if (m_hEnemy == NULL)
+	if( !m_hEnemy )
 		return;
 
 	Vector vecShootOrigin = GetGunPosition();
@@ -899,7 +899,7 @@ void CHAssassin :: SetActivity ( Activity NewActivity )
 //=========================================================
 BOOL CHAssassin :: CheckMeleeAttack1 ( float flDot, float flDist )
 {
-	if ( m_flNextJump < gpGlobals->time && (flDist <= 128 || HasMemory( bits_MEMORY_BADJUMP )) && m_hEnemy != NULL )
+	if( m_hEnemy && m_flNextJump < gpGlobals->time && (flDist <= 128 || HasMemory( bits_MEMORY_BADJUMP )) )
 	{
 		TraceResult	tr;
 
@@ -949,7 +949,7 @@ BOOL CHAssassin::CheckMeleeAttack2( float flDot, float flDist )
 {
 	CBaseMonster *pEnemy = NULL;
 
-	if( m_hEnemy != NULL )
+	if( m_hEnemy )
 		pEnemy = m_hEnemy->MyMonsterPointer();
 
 	if( !pEnemy || pEnemy->pev->movetype == MOVETYPE_FLY )
@@ -1036,7 +1036,7 @@ void CHAssassin :: RunAI( void )
 		if( g_iSkillLevel > SKILL_EASY )
 		{
 			// always visible if moving
-			if( m_hEnemy == NULL || pev->deadflag != DEAD_NO || m_Activity == ACT_RUN || m_Activity == ACT_WALK || !(pev->flags & FL_ONGROUND) )
+			if( !m_hEnemy || pev->deadflag != DEAD_NO || m_Activity == ACT_RUN || m_Activity == ACT_WALK || !(pev->flags & FL_ONGROUND) )
 				m_iTargetRanderamt = 255;
 			else
 				m_iTargetRanderamt = 40;
@@ -1817,7 +1817,7 @@ void SecAssAlien :: HandleAnimEvent( MonsterEvent_t *pEvent )
 
 void SecAssAlien :: Shoot ( void )
 {
-	if (m_hEnemy == NULL)
+	if( !m_hEnemy )
 		return;
 
 	Vector vecShootOrigin = GetGunPosition();

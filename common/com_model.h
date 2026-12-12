@@ -460,6 +460,7 @@ typedef struct
 #define MAX_INFO_STRING	256
 
 #include "custom.h"
+#include "sprite.h"
 
 typedef struct player_info_s
 {
@@ -491,8 +492,6 @@ typedef struct player_info_s
 //
 // sprite representation in memory
 //
-typedef enum { SPR_SINGLE = 0, SPR_GROUP, SPR_ANGLED } spriteframetype_t;
-
 typedef struct mspriteframe_s
 {
 	int		width;
@@ -510,7 +509,7 @@ typedef struct
 
 typedef struct
 {
-	spriteframetype_t	type;
+	frametype_t	type;
 	mspriteframe_t	*frameptr;
 } mspriteframedesc_t;
 

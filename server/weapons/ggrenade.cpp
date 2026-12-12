@@ -270,7 +270,7 @@ void CGrenade::ClearEffects( void )
 	// clear sound channel (alien grunt throws beeping grenade)
 	EMIT_SOUND( ENT( pev ), CHAN_WEAPON, "common/null.wav", 0.2, 3.0 );
 
-	if( m_hSprite != NULL )
+	if( m_hSprite )
 	{
 		UTIL_Remove( m_hSprite );
 		m_hSprite = NULL;

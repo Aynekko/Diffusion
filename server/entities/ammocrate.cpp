@@ -172,7 +172,7 @@ void CAmmoCrate::CrateEquip(void)
 	CBaseEntity* pActivator;
 	CBasePlayer* pPlayer;
 
-	if (m_hActivator == NULL)
+	if( !m_hActivator )
 		Equipped = 1;
 	else
 	{

@@ -544,7 +544,7 @@ void CBaseTank :: KeyValue( KeyValueData *pkvd )
 
 BOOL CBaseTank :: StartControl( CBasePlayer *pController, CFuncTankControls *pControls )
 {
-	if ( m_hControls != NULL )
+	if( m_hControls )
 		return FALSE;
 
 	if( MonsterIsControlling )
@@ -657,7 +657,7 @@ CBaseEntity *CBaseTank :: FindTarget( void )
 			return NULL;
 
 		CBaseEntity *pClientTarget = CBaseEntity::Instance( FIND_CLIENT_IN_PVS( edict() ) );
-		if( m_hParent != NULL ) // OOPS! Parent object can rotate so I can't use spawn angles...
+		if( m_hParent ) // OOPS! Parent object can rotate so I can't use spawn angles...
 			return pClientTarget;
 		if( pClientTarget )
 		{
@@ -750,7 +750,7 @@ CBaseEntity *CBaseTank :: FindTarget( void )
 	if( pReturn != NULL && InRange( flNearest ))
 	{
 //		ALERT( at_console, "Found %s\n", pReturn->GetClassname( ));
-		if( m_hParent != NULL ) // OOPS! Parent object can rotate so I can't use spawn angles...
+		if( m_hParent ) // OOPS! Parent object can rotate so I can't use spawn angles...
 			return pReturn;
 		// check view cone
 		UTIL_MakeVectors( CachedAngles );
@@ -849,7 +849,7 @@ void CBaseTank::CheckMonster(void)
 {
 	if( !FStringNull( MonsterName ) )
 	{
-		if( m_hMonster == NULL )
+		if( !m_hMonster )
 		{
 			CBaseEntity *pMonster = NULL;
 			pMonster = UTIL_FindEntityByTargetname( pMonster, STRING( MonsterName ) );
@@ -860,11 +860,11 @@ void CBaseTank::CheckMonster(void)
 					m_hMonster = pMonster;
 			}
 
-			if( m_hMonster == NULL ) // the specified monster wasn't found, likely mapper's error
+			if( !m_hMonster ) // the specified monster wasn't found, likely mapper's error
 			{
 				ALERT( at_warning, "Tank \"%s\" can't find specified monster!\n", STRING( pev->targetname ) );
 				MonsterIsControlling = false;
-				MonsterName = NULL; // no monster, no more checking for him
+				MonsterName = iStringNull; // no monster, no more checking for him
 				TankDeactivate();
 				if( m_hBeam )
 					m_hBeam->pev->renderamt = 0;
@@ -876,7 +876,7 @@ void CBaseTank::CheckMonster(void)
 			{
 				// the monster's PRISONER flag was removed by env_customize or something else, or he died
 				MonsterIsControlling = false;
-				MonsterName = NULL; // no monster, no more checking for him
+				MonsterName = iStringNull; // no monster, no more checking for him
 				m_hMonster = NULL;
 				if( !m_hControls ) // in case the check was performed when player took controls
 				{
@@ -926,7 +926,7 @@ void CBaseTank::LaserGuide(void)
 			else
 			{
 				ALERT( at_warning, "Tank \"%s\" can't find specified laser guide point!\n", STRING( pev->targetname ) );
-				LaserPoint = NULL; // don't bother checking again
+				LaserPoint = iStringNull; // don't bother checking again
 			}
 		}
 		else // no laser point specified - use tank's origin
@@ -997,7 +997,7 @@ void CBaseTank :: Think( void )
 		else
 		{
 			ALERT( at_warning, "Tank \"%s\" can't find specified fire point!\n", STRING( pev->targetname ) );
-			FirePoint = NULL; // don't bother checking again
+			FirePoint = iStringNull; // don't bother checking again
 		}
 	}
 
@@ -1145,7 +1145,7 @@ void CBaseTank :: TrackTarget( void )
 
 	// HACKHACK: get the range center as sum of two angles
 	// it's not fully proper but it works
-	if( m_hParent != NULL && FClassnameIs( m_hParent->pev, "func_tracktrain" ))
+	if( m_hParent && FClassnameIs( m_hParent->pev, "func_tracktrain" ))
 	{
 		flYawCenter += m_hParent->GetAbsAngles().y;
 		flPitchCenter += m_hParent->GetAbsAngles().x;
@@ -1952,7 +1952,7 @@ void CFuncTankControls :: KeyValue( KeyValueData *pkvd )
 
 BOOL CFuncTankControls :: OnControls( CBaseEntity *pTest )
 {
-	if( m_hParent != NULL && FClassnameIs( m_hParent->pev, "func_tracktrain" ))
+	if( m_hParent && FClassnameIs( m_hParent->pev, "func_tracktrain" ))
 	{
 		// transform local controller pos through tankcontrols pos
 		Vector vecTransformedControlerUsePos = EntityToWorldTransform().VectorTransform( m_vecControllerUsePos );
@@ -1987,7 +1987,7 @@ void CFuncTankControls :: Use( CBaseEntity *pActivator, CBaseEntity *pCaller, US
 		if( !pActivator || !( pActivator->IsPlayer( )))
 			return;
 
-		if( m_iState != STATE_OFF || ((CBasePlayer *)pActivator)->m_pTank != NULL )
+		if( m_iState != STATE_OFF || ((CBasePlayer *)pActivator)->m_pTank )
 			return;
 
 		// find all specified tanks
@@ -2013,7 +2013,7 @@ void CFuncTankControls :: Use( CBaseEntity *pActivator, CBaseEntity *pCaller, US
 			pController->HideWeapons( TRUE );
 
 			// remember where the player's standing, so we can tell when he walks away
-			if( m_hParent != NULL && FClassnameIs( m_hParent->pev, "func_tracktrain" ))
+			if( m_hParent && FClassnameIs( m_hParent->pev, "func_tracktrain" ))
 			{
 				// transform controller pos into local space because parent can be moving
 				m_vecControllerUsePos = EntityToWorldTransform().VectorITransform( pController->GetAbsOrigin() );

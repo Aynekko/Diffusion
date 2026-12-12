@@ -162,7 +162,7 @@ int CBaseMonster::Restore( CRestore &restore )
 	m_Activity = ACT_RESET;
 
 	// If we don't have an enemy, clear conditions like see enemy, etc.
-	if ( m_hEnemy == NULL )
+	if( !m_hEnemy )
 		m_afConditions = 0;
 
 	return status;
@@ -740,7 +740,7 @@ BOOL CBaseMonster :: FRefreshRoute ( void )
 			break;
 
 		case MOVEGOAL_TARGETENT:
-			if (m_hTargetEnt != NULL)
+			if( m_hTargetEnt )
 				returnCode = BuildRoute( m_hTargetEnt->GetAbsOrigin(), bits_MF_TO_TARGETENT, m_hTargetEnt );
 			break;
 
@@ -1019,7 +1019,7 @@ BOOL CBaseMonster :: CheckRangeAttack2 ( float flDot, float flDist )
 BOOL CBaseMonster :: CheckMeleeAttack1 ( float flDot, float flDist )
 {
 	// Decent fix to keep folks from kicking/punching hornets and snarks is to check the onground flag(sjb)
-	if ( flDist <= 64 && flDot >= 0.7 && m_hEnemy != NULL && FBitSet ( m_hEnemy->pev->flags, FL_ONGROUND ) )
+	if( flDist <= 64 && flDot >= 0.7 && m_hEnemy && FBitSet( m_hEnemy->pev->flags, FL_ONGROUND ) )
 		return TRUE;
 
 	return FALSE;
@@ -1327,7 +1327,7 @@ BOOL CBaseMonster :: PopEnemy( )
 	// UNDONE: blah, this is bad, we should use a stack but I'm too lazy to code one.
 	for (int i = MAX_OLD_ENEMIES - 1; i >= 0; i--)
 	{
-		if (m_hOldEnemy[i] != NULL)
+		if( m_hOldEnemy[i] )
 		{
 			if (m_hOldEnemy[i]->IsAlive( )) // cheat and know when they die
 			{
@@ -3336,7 +3336,7 @@ void CBaseMonster::ReportAIState( void )
 	else
 		ALERT( level, "No Schedule, " );
 
-	if ( m_hEnemy != NULL )
+	if( m_hEnemy )
 		ALERT( level, "\nEnemy is %s", STRING(m_hEnemy->pev->classname) );
 	else
 		ALERT( level, "No enemy" );
@@ -3494,7 +3494,7 @@ BOOL CBaseMonster :: FCheckAITrigger ( void )
 	switch ( m_iTriggerCondition )
 	{
 	case AITRIGGER_SEEPLAYER_ANGRY_AT_PLAYER:
-		if ( m_hEnemy != NULL && m_hEnemy->IsPlayer() && HasConditions ( bits_COND_SEE_ENEMY ) )
+		if( m_hEnemy && m_hEnemy->IsPlayer() && HasConditions( bits_COND_SEE_ENEMY ) )
 		{
 			bFireTarget = true;
 		}
@@ -3566,7 +3566,7 @@ BOOL CBaseMonster :: FCheckAITrigger ( void )
 	switch ( m_iTriggerCondition2 )
 	{
 	case AITRIGGER_SEEPLAYER_ANGRY_AT_PLAYER:
-		if ( m_hEnemy != NULL && m_hEnemy->IsPlayer() && HasConditions ( bits_COND_SEE_ENEMY ) )
+		if( m_hEnemy && m_hEnemy->IsPlayer() && HasConditions( bits_COND_SEE_ENEMY ) )
 		{
 			bFireTarget2 = true;
 		}
@@ -3627,7 +3627,7 @@ BOOL CBaseMonster :: FCheckAITrigger ( void )
 	switch ( m_iTriggerCondition3 )
 	{
 	case AITRIGGER_SEEPLAYER_ANGRY_AT_PLAYER:
-		if ( m_hEnemy != NULL && m_hEnemy->IsPlayer() && HasConditions ( bits_COND_SEE_ENEMY ) )
+		if( m_hEnemy && m_hEnemy->IsPlayer() && HasConditions( bits_COND_SEE_ENEMY ) )
 		{
 			bFireTarget3 = true;
 		}
@@ -4095,7 +4095,7 @@ BOOL CBaseMonster :: GetEnemy ( void )
 	}
 
 	// remember old enemies
-	if (m_hEnemy == NULL && PopEnemy( ))
+	if( !m_hEnemy && PopEnemy() )
 	{
 		if ( m_pSchedule )
 		{
@@ -4104,7 +4104,7 @@ BOOL CBaseMonster :: GetEnemy ( void )
 		}
 	}
 
-	if ( m_hEnemy != NULL ) // monster has an enemy.
+	if( m_hEnemy ) // monster has an enemy.
 		return TRUE;
 
 	return FALSE;// monster has no enemy

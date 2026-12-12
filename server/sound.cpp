@@ -203,7 +203,7 @@ void CAmbientGeneric :: Spawn( void )
 	pev->movetype = MOVETYPE_NONE;
 
 	// if we have a parent...
-	if( m_hParent != NULL )
+	if( m_hParent )
 	{
 		SetNullModel(); // set the model to send entity to the client
 		pev->effects |= EF_SKIPPVS;
@@ -250,7 +250,7 @@ void CAmbientGeneric :: Precache( void )
 
 	if( m_fActive )
 	{
-		if( m_hParent != NULL )
+		if( m_hParent )
 			SetThink( &CAmbientGeneric::StartDynamicSound );
 		else
 		{
@@ -330,7 +330,7 @@ void CAmbientGeneric :: RampThink( void )
 			pitch = m_dpv.pitchstart;
 			m_dpv.spindown = 0;				// done with ramp down
 
-			if( m_hParent != NULL )
+			if( m_hParent )
 			{
 				EMIT_SOUND_DYN( edict(), CHAN_ITEM, szSoundFile,	0, 0, SND_STOP, 0 );
 			}
@@ -378,7 +378,7 @@ void CAmbientGeneric :: RampThink( void )
 			vol = m_dpv.volstart;
 			m_dpv.fadeout = 0;				// done with ramp down
 
-			if( m_hParent != NULL )
+			if( m_hParent )
 				EMIT_SOUND_DYN( edict(), CHAN_ITEM, szSoundFile,	0, 0, SND_STOP, 0 );
 			else
 				// shut sound off
@@ -482,7 +482,7 @@ void CAmbientGeneric :: RampThink( void )
 		if (pitch == PITCH_NORM)
 			pitch = PITCH_NORM + 1; // don't send 'no pitch' !
 
-		if( m_hParent != NULL )
+		if( m_hParent )
 		{
 			EMIT_SOUND_DYN( edict(), CHAN_ITEM, szSoundFile,	(vol * 0.01), m_flAttenuation, flags, pitch );
 		}
@@ -607,7 +607,7 @@ void CAmbientGeneric :: ToggleUse ( CBaseEntity *pActivator, CBaseEntity *pCalle
 
 		m_dpv.pitch = fraction * 255;
 
-		if( m_hParent != NULL )
+		if( m_hParent )
 			EMIT_SOUND_DYN( edict(), CHAN_ITEM, szSoundFile, 0, 0, SND_CHANGE_PITCH, m_dpv.pitch );
 		else
 			UTIL_EmitAmbientSound( edict(), GetAbsOrigin(), szSoundFile, 0, 0, SND_CHANGE_PITCH, m_dpv.pitch );
@@ -667,7 +667,7 @@ void CAmbientGeneric :: ToggleUse ( CBaseEntity *pActivator, CBaseEntity *pCalle
 			}
 			else
 			{
-				if( m_hParent != NULL )
+				if( m_hParent )
 					EMIT_SOUND_DYN( edict(), CHAN_ITEM, szSoundFile,	0, 0, SND_STOP, 0 );
 				else
 					// shut sound off
@@ -691,7 +691,7 @@ void CAmbientGeneric :: ToggleUse ( CBaseEntity *pActivator, CBaseEntity *pCalle
 		else
 		{
 			// shut sound off now - may be interrupting a long non-looping sound
-			if( m_hParent != NULL )
+			if( m_hParent )
 				EMIT_SOUND_DYN( edict(), CHAN_ITEM, szSoundFile,	0, 0, SND_STOP, 0 );
 			else
 				// shut sound off
@@ -701,7 +701,7 @@ void CAmbientGeneric :: ToggleUse ( CBaseEntity *pActivator, CBaseEntity *pCalle
 		// init all ramp params for startup
 		InitModulationParms();
 
-		if( m_hParent != NULL )
+		if( m_hParent )
 			EMIT_SOUND_DYN( edict(), CHAN_ITEM, szSoundFile, (m_dpv.vol * 0.01), m_flAttenuation, 0, m_dpv.pitch );
 		else
 			UTIL_EmitAmbientSound( edict(), GetAbsOrigin(), szSoundFile, (m_dpv.vol * 0.01), m_flAttenuation, 0, m_dpv.pitch );
@@ -1194,7 +1194,7 @@ int USENTENCEG_PickSequential(int isentenceg, char *szfound, int ipick, int fres
 	if (ipick >= count)
 		ipick = count-1;
 
-	sprintf( szfound, "!%s%d", szgroupname, ipick );
+	Q_snprintf( szfound, 64, "!%s%d", szgroupname, ipick );
 	
 	if (ipick >= count)
 	{
@@ -1218,7 +1218,7 @@ int USENTENCEG_PickSequential(int isentenceg, char *szfound, int ipick, int fres
 // actually the size of the list.  Returns ipick, the ordinal
 // of the picked sentence within the group.
 
-int USENTENCEG_Pick(int isentenceg, char *szfound)
+int USENTENCEG_Pick( int isentenceg, char *szfound )
 {
 	const char *szgroupname;
 	unsigned char *plru;
@@ -1252,7 +1252,7 @@ int USENTENCEG_Pick(int isentenceg, char *szfound)
 			USENTENCEG_InitLRU(plru, count);
 		else
 		{
-			sprintf( szfound, "!%s%d", szgroupname, ipick );
+			Q_snprintf( szfound, 64, "!%s%d", szgroupname, ipick );
 			return ipick;
 		}
 	}

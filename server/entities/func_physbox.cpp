@@ -696,7 +696,7 @@ void CPhysBoxMaker :: MakePhysBox( void )
 		return;
 	}
 
-	if ( !m_flGround || m_hParent != NULL )
+	if ( !m_flGround || m_hParent )
 	{
 		// set altitude. Now that I'm activated, any breakables, etc should be out from under me. 
 		TraceResult tr;

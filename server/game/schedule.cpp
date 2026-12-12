@@ -226,7 +226,7 @@ void CBaseMonster :: MaintainSchedule ( void )
 			{
 				if (	(m_afConditions && !HasConditions(bits_COND_SCHEDULE_DONE)) ||
 						(m_pSchedule && (m_pSchedule->iInterruptMask & bits_COND_SCHEDULE_DONE)) ||
-						((m_MonsterState == MONSTERSTATE_COMBAT) && (m_hEnemy == NULL))	)
+						((m_MonsterState == MONSTERSTATE_COMBAT) && !m_hEnemy)	)
 				{
 					GetIdealState();
 				}
@@ -300,7 +300,7 @@ void CBaseMonster :: RunTask ( Task_t *pTask )
 			if ( FacingIdeal() )
 				TaskComplete();
 
-			if( m_flTalkTime > gpGlobals->time && m_hTalkTarget != NULL )
+			if( m_hTalkTarget && m_flTalkTime > gpGlobals->time )
 			{
 				IdleHeadTurn( m_hTalkTarget );
 			}
@@ -356,7 +356,7 @@ void CBaseMonster :: RunTask ( Task_t *pTask )
 		{
 			ChangeYaw( pev->yaw_speed );
 
-			if( m_flTalkTime > gpGlobals->time && m_hTalkTarget != NULL )
+			if( m_hTalkTarget && m_flTalkTime > gpGlobals->time )
 			{
 				IdleHeadTurn( m_hTalkTarget );
 			}
@@ -383,7 +383,7 @@ void CBaseMonster :: RunTask ( Task_t *pTask )
 	case TASK_WAIT:
 	case TASK_WAIT_RANDOM:
 		{
-			if( !IsMoving() && m_flTalkTime > gpGlobals->time && m_hTalkTarget != NULL )
+			if( m_hTalkTarget && !IsMoving() && m_flTalkTime > gpGlobals->time )
 			{
 				// ALERT( at_console, "waiting %f\n", m_flTalkTime - gpGlobals->time );
 
@@ -426,7 +426,7 @@ void CBaseMonster :: RunTask ( Task_t *pTask )
 		{
 			float distance;
 
-			if ( m_hTargetEnt == NULL )
+			if( !m_hTargetEnt )
 				TaskFail();
 			else
 			{
@@ -452,7 +452,7 @@ void CBaseMonster :: RunTask ( Task_t *pTask )
 				else if ( distance >= 270 && m_movementActivity != ACT_RUN )
 					m_movementActivity = ACT_RUN;
 
-				if( m_flTalkTime > gpGlobals->time && m_hTalkTarget != NULL )
+				if( m_hTalkTarget && m_flTalkTime > gpGlobals->time )
 				{
 					IdleHeadTurn( m_hTalkTarget );
 				}
@@ -471,7 +471,7 @@ void CBaseMonster :: RunTask ( Task_t *pTask )
 				TaskComplete();
 				RouteClear();		// Stop moving
 			}
-			if( m_flTalkTime > gpGlobals->time && m_hTalkTarget != NULL )
+			if( m_hTalkTarget && m_flTalkTime > gpGlobals->time )
 			{
 				IdleHeadTurn( m_hTalkTarget );
 			}
@@ -541,11 +541,11 @@ void CBaseMonster :: RunTask ( Task_t *pTask )
 	case TASK_SPECIAL_ATTACK2:
 	case TASK_RELOAD:
 		{
-			if( m_flTalkTime > gpGlobals->time && m_hTalkTarget != NULL )
+			if( m_hTalkTarget && m_flTalkTime > gpGlobals->time )
 			{
 				IdleHeadTurn( m_hTalkTarget );
 			}
-			else if( m_hEnemy != NULL )
+			else if( m_hEnemy )
 			{
 				IdleHeadTurn( m_hEnemy );
 			}
@@ -574,7 +574,7 @@ void CBaseMonster :: RunTask ( Task_t *pTask )
 		{
 			// diffusion - turn head when talking in script idle state
 			// look at who I'm talking to
-			if( m_flTalkTime > gpGlobals->time && m_hTalkTarget != NULL )
+			if( m_hTalkTarget && m_flTalkTime > gpGlobals->time )
 				IdleHeadTurn( m_hTalkTarget );
 			else
 			{
@@ -595,7 +595,7 @@ void CBaseMonster :: RunTask ( Task_t *pTask )
 		}
 	case TASK_PLAY_SCRIPT:
 		{
-			if( m_flTalkTime > gpGlobals->time && m_hTalkTarget != NULL )
+			if( m_hTalkTarget && m_flTalkTime > gpGlobals->time )
 			{
 				IdleHeadTurn( m_hTalkTarget );
 			}
@@ -610,7 +610,7 @@ void CBaseMonster :: RunTask ( Task_t *pTask )
 			break;
 		}
 	default:
-		if( m_flTalkTime > gpGlobals->time && m_hTalkTarget != NULL )
+		if( m_hTalkTarget && m_flTalkTime > gpGlobals->time )
 		{
 			IdleHeadTurn( m_hTalkTarget );
 		}
@@ -756,7 +756,7 @@ void CBaseMonster :: StartTask ( Task_t *pTask )
 		}
 	case TASK_FIND_NEAR_NODE_COVER_FROM_ENEMY:
 		{
-			if ( m_hEnemy == NULL )
+			if( !m_hEnemy )
 			{
 				TaskFail();
 				return;
@@ -780,7 +780,7 @@ void CBaseMonster :: StartTask ( Task_t *pTask )
 		}
 	case TASK_FIND_FAR_NODE_COVER_FROM_ENEMY:
 		{
-			if ( m_hEnemy == NULL )
+			if( !m_hEnemy )
 			{
 				TaskFail();
 				return;
@@ -804,7 +804,7 @@ void CBaseMonster :: StartTask ( Task_t *pTask )
 		}
 	case TASK_FIND_NODE_COVER_FROM_ENEMY:
 		{
-			if ( m_hEnemy == NULL )
+			if( !m_hEnemy )
 			{
 				TaskFail();
 				return;
@@ -830,7 +830,7 @@ void CBaseMonster :: StartTask ( Task_t *pTask )
 		{
 			CBaseEntity *pCover;
 
-			if ( m_hEnemy == NULL )
+			if( !m_hEnemy )
 			{
 				// Find cover from self if no enemy available
 				pCover = this;
@@ -925,7 +925,7 @@ void CBaseMonster :: StartTask ( Task_t *pTask )
 		break;
 
 	case TASK_FACE_TARGET:
-		if ( m_hTargetEnt != NULL )
+		if( m_hTargetEnt )
 		{
 			MakeIdealYaw ( m_hTargetEnt->GetAbsOrigin() );
 			SetTurnActivity(); 
@@ -977,7 +977,7 @@ void CBaseMonster :: StartTask ( Task_t *pTask )
 		}
 	case TASK_MOVE_TO_TARGET_RANGE:
 		{
-			if( m_hTargetEnt == NULL )
+			if( !m_hTargetEnt )
 			{
 				TaskFail();
 				break;
@@ -1000,7 +1000,7 @@ void CBaseMonster :: StartTask ( Task_t *pTask )
 		{
 			Activity newActivity;
 
-			if( m_hTargetEnt == NULL )
+			if( !m_hTargetEnt )
 			{
 				TaskFail();
 				break;
@@ -1021,7 +1021,7 @@ void CBaseMonster :: StartTask ( Task_t *pTask )
 					TaskComplete();
 				else 
 				{
-					if ( m_hTargetEnt == NULL || !MoveToTarget( newActivity, 2 ) )
+					if( !m_hTargetEnt || !MoveToTarget( newActivity, 2 ) )
 					{
 						TaskFail();
 						ALERT( at_aiconsole, "%s \"%s\" failed to reach target!!!\n", GetClassname(), GetTargetname() );
@@ -1161,7 +1161,7 @@ void CBaseMonster :: StartTask ( Task_t *pTask )
 	case TASK_GET_PATH_TO_TARGET:
 		{
 			RouteClear();
-			if ( m_hTargetEnt != NULL && MoveToTarget( m_movementActivity, 1 ) )
+			if( m_hTargetEnt && MoveToTarget( m_movementActivity, 1 ) )
 			{
 				TaskComplete();
 			}
@@ -1414,7 +1414,7 @@ case TASK_GET_PATH_TO_BESTSCENT:
 		}
 	case TASK_PLANT_ON_SCRIPT:
 		{
-			if ( m_hTargetEnt != NULL )
+			if( m_hTargetEnt )
 			{
 				SetLocalOrigin( m_hTargetEnt->GetAbsOrigin() ); // Plant on target
 			}
@@ -1424,7 +1424,7 @@ case TASK_GET_PATH_TO_BESTSCENT:
 		}
 	case TASK_FACE_SCRIPT:
 		{
-			if ( m_hTargetEnt != NULL )
+			if( m_hTargetEnt )
 			{
 				pev->ideal_yaw = UTIL_AngleMod( m_hTargetEnt->GetLocalAngles().y );
 			}

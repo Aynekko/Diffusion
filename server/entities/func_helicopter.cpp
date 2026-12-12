@@ -215,7 +215,7 @@ void CHelicopter::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE u
 		return;
 	}
 
-	if( hDriver != NULL )
+	if( hDriver )
 	{
 		if( hDriver != pPlayer )
 		{
@@ -271,7 +271,7 @@ void CHelicopter::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE u
 	}
 	else if( pPlayer->pCar == NULL || useType == USE_ON ) // player not in car, enter this car
 	{
-		if( pPlayer->m_pHoldableItem != NULL )
+		if( pPlayer->m_pHoldableItem )
 			return;
 
 		if( fabs( CarSpeed ) > 300 )
@@ -284,7 +284,7 @@ void CHelicopter::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE u
 		pPlayer->m_flFOV = CAR_FOV;
 		LastViewEnt = NULL;
 
-		if( hDriver == NULL )
+		if( !hDriver )
 		{
 			hDriver = pPlayer;
 			pev->owner = pPlayer->edict();
@@ -507,7 +507,7 @@ void CHelicopter::Setup( void )
 
 void CHelicopter::Drive( void )
 {
-	if( hDriver == NULL )
+	if( !hDriver )
 	{
 		SetThink( &CHelicopter::Idle );
 		SetNextThink( 0 );
@@ -1054,7 +1054,7 @@ void CHelicopter::Drive( void )
 			// can kill yourself with bullets...facepalm.
 			// FireBullets -> TakeDamage -> Killed -> hDriver becomes NULL because he leaves the vehicle -> CRASH
 			// Maybe I need to disable this damage, but whatever, let's leave it for now
-			if( hDriver == NULL )
+			if( !hDriver )
 				return;
 			
 			LastShootTime = gpGlobals->time;
@@ -1125,7 +1125,7 @@ void CHelicopter::Drive( void )
 		hDriver->TakeDamage( pev, pev, DriverDamage, DMG_CRUSH ); // hDriver can become NULL after this, if player dies
 	}
 
-	if( hDriver == NULL )
+	if( !hDriver )
 		return;
 
 	SetNextThink( 0 );
@@ -1475,14 +1475,14 @@ void CHelicopter::CarExplode(void)
 	}
 	if( pBlade )
 	{
-		if( pBlade->m_hChild != NULL )
+		if( pBlade->m_hChild )
 			UTIL_Remove( pBlade->m_hChild );
 
 		UTIL_Remove( pBlade );
 	}
 	if( pBlade2 )
 	{
-		if( pBlade2->m_hChild != NULL )
+		if( pBlade2->m_hChild )
 			UTIL_Remove( pBlade2->m_hChild );
 
 		UTIL_Remove( pBlade2 );
@@ -1565,7 +1565,7 @@ void CHelicopter::CarExplode(void)
 
 	UTIL_ScreenShake( GetAbsOrigin(), 10.0, 150.0, 1.0, 1200, true );
 
-	if( hDriver != NULL ) // driver survived?!
+	if( hDriver ) // driver survived?!
 		Use( hDriver, hDriver, USE_OFF, 0 );
 }
 
@@ -1677,7 +1677,7 @@ bool CHelicopter::ExitCar( CBaseEntity *pPlayer )
 void CHelicopter::OnRemove( void )
 {
 	// if car is somehow deleted during drive, we need to remove the driver to prevent game crash
-	if( hDriver != NULL )
+	if( hDriver )
 		Use( hDriver, hDriver, USE_OFF, 0 );
 }
 

@@ -863,7 +863,7 @@ void CHalfLifeMultiplay :: ClientDisconnected( edict_t *pClient )
 		}
 
 		// BugFixedHL - occasional crash after player leaved server while using tank.
-		if (pPlayer->m_pTank != NULL)
+		if( pPlayer->m_pTank )
 			pPlayer->m_pTank->Use(pPlayer, pPlayer, USE_OFF, 0); // Stop controlling the tank
 
 		if( pPlayer->pCar != NULL )

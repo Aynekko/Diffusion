@@ -103,11 +103,11 @@ mspriteframe_t *CSpriteModelRenderer :: GetSpriteFrame( int frame, float yaw )
 		frame = m_pSpriteHeader->numframes - 1;
 	}
 
-	if( m_pSpriteHeader->frames[frame].type == SPR_SINGLE )
+	if( m_pSpriteHeader->frames[frame].type == FRAME_SINGLE )
 	{
 		pspriteframe = (mspriteframe_t *)m_pSpriteHeader->frames[frame].frameptr;
 	}
-	else if( m_pSpriteHeader->frames[frame].type == SPR_GROUP ) 
+	else if( m_pSpriteHeader->frames[frame].type == FRAME_GROUP ) 
 	{
 		pspritegroup = (mspritegroup_t *)m_pSpriteHeader->frames[frame].frameptr;
 

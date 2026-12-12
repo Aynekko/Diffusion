@@ -210,12 +210,12 @@ void CSpiderMine::StandbyThink( void )
 	pev->movetype = MOVETYPE_TOSS;
 	m_iState = STATE_ON;
 
-	if( m_hEnemy != NULL ) // might be a leftover from previous think state - lose it
+	if( m_hEnemy ) // might be a leftover from previous think state - lose it
 		SetEnemy( NULL );
 
 	SetEnemy( AcquireTarget() );
 
-	if( m_hEnemy != NULL )
+	if( m_hEnemy )
 	{
 		// check enemy's height. If he's too much above, there's no reason to chase
 		if( m_hEnemy->GetAbsOrigin().z > GetAbsOrigin().z + 300.0f )

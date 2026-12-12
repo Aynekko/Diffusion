@@ -111,7 +111,7 @@ LINK_ENTITY_TO_CLASS( func_car, CCar );
 
 bool CCar::bBack(void)
 {
-	if( hDriver == NULL )
+	if( !hDriver )
 		return false;
 
 	if( hDriver->pev->button & IN_BACK )
@@ -122,7 +122,7 @@ bool CCar::bBack(void)
 
 bool CCar::bForward( void )
 {
-	if( hDriver == NULL )
+	if( !hDriver )
 		return false;
 
 	if( hDriver->pev->button & IN_FORWARD )
@@ -133,7 +133,7 @@ bool CCar::bForward( void )
 
 bool CCar::bLeft( void )
 {
-	if( hDriver == NULL )
+	if( !hDriver )
 		return false;
 
 	if( hDriver->pev->button & IN_MOVELEFT )
@@ -144,7 +144,7 @@ bool CCar::bLeft( void )
 
 bool CCar::bRight( void )
 {
-	if( hDriver == NULL )
+	if( !hDriver )
 		return false;
 
 	if( hDriver->pev->button & IN_MOVERIGHT )
@@ -155,7 +155,7 @@ bool CCar::bRight( void )
 
 bool CCar::bUp( void )
 {
-	if( hDriver == NULL )
+	if( !hDriver )
 		return false;
 
 	if( hDriver->pev->button & IN_JUMP )
@@ -166,7 +166,7 @@ bool CCar::bUp( void )
 
 bool CCar::bDown( void )
 {
-	if( hDriver == NULL )
+	if( !hDriver )
 		return false;
 
 	if( hDriver->pev->button & IN_DUCK )
@@ -600,7 +600,7 @@ void CCar::ActivateSelfdrive( void )
 	if( pCarHurt )
 		pCarHurt->pev->frags = 1;
 
-	if( hDriver == NULL ) // the car could be already on by previous script
+	if( !hDriver ) // the car could be already on by previous script
 	{
 		if( HasSpawnFlags( SF_CAR_ELECTRIC ) )
 		{
@@ -761,7 +761,7 @@ void CCar::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType,
 		return;
 	}
 
-	if( hDriver != NULL )
+	if( hDriver )
 	{
 		if( hDriver != pPlayer )
 		{
@@ -876,7 +876,7 @@ void CCar::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType,
 	}
 	else if( pPlayer->pCar == NULL || useType == USE_ON ) // player not in car, enter this car
 	{
-		if( pPlayer->m_pHoldableItem != NULL )
+		if( pPlayer->m_pHoldableItem )
 			return;
 
 		if( fabs( CarSpeed ) > 300 )
@@ -892,7 +892,7 @@ void CCar::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType,
 		if( StartSilent )
 			StartSilent = false;
 
-		if( hDriver == NULL )
+		if( !hDriver )
 		{
 			hDriver = pPlayer;
 			pev->owner = pPlayer->edict();
@@ -1668,7 +1668,7 @@ void CCar::SetupTireSoundAtSurface( int wheelnum, float AbsCarSpeed, float *Chas
 
 void CCar::Drive( void )
 {
-	if( hDriver == NULL )
+	if( !hDriver )
 	{
 		SetThink( &CCar::Idle );
 		SetNextThink( 0 );
@@ -2744,7 +2744,7 @@ void CCar::Drive( void )
 		TakeDamage( pev, pev, DriverDamage, DMG_CRUSH ); // hDriver can become NULL after this, if player dies
 	}
 
-	if( hDriver == NULL )
+	if( !hDriver )
 		return;
 
 	// trail effects when driving on water
@@ -3563,7 +3563,7 @@ void CCar::ClearEffects( void )
 void CCar::OnRemove(void)
 {
 	// if car is somehow deleted during drive, we need to remove the driver to prevent game crash
-	if( hDriver != NULL && hDriver->IsPlayer() )
+	if( hDriver && hDriver->IsPlayer() )
 		Use( hDriver, hDriver, USE_OFF, 0 );
 }
 
@@ -3703,7 +3703,7 @@ int CCar::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flD
 	if( pev->deadflag == DEAD_DEAD )
 		return 0;
 	
-	if( hDriver != NULL )
+	if( hDriver )
 	{
 		hDriver->PlayerCarDmgOverride = true;
 		hDriver->TakeDamage( pevInflictor, pevAttacker, flDamage * DamageMult, bitsDamageType );
@@ -3750,22 +3750,22 @@ void CCar::CarExplode( void )
 	{
 		// diffusion - we can't remove the actual wheels, because they are used in the Idle code
 		// so just remove the wheel models, which are attached to wheels
-		if( pWheel1->m_hChild != NULL )
+		if( pWheel1->m_hChild )
 			UTIL_Remove( pWheel1->m_hChild );
 	}
 	if( pWheel2 )
 	{
-		if( pWheel2->m_hChild != NULL )
+		if( pWheel2->m_hChild )
 			UTIL_Remove( pWheel2->m_hChild );
 	}
 	if( pWheel3 )
 	{
-		if( pWheel3->m_hChild != NULL )
+		if( pWheel3->m_hChild )
 			UTIL_Remove( pWheel3->m_hChild );
 	}
 	if( pWheel4 )
 	{
-		if( pWheel4->m_hChild != NULL )
+		if( pWheel4->m_hChild )
 			UTIL_Remove( pWheel4->m_hChild );
 	}
 	
@@ -3821,7 +3821,7 @@ void CCar::CarExplode( void )
 
 	RadiusDamage( vecOrigin, pev, pev, 150, 300, CLASS_NONE, DMG_BLAST );
 
-	if( hDriver != NULL ) // driver survived?!
+	if( hDriver ) // driver survived?!
 		Use( hDriver, hDriver, USE_OFF, 0 );
 
 	UTIL_ScreenShake( GetAbsOrigin(), 10.0, 150.0, 1.0, 1200, true );
@@ -4037,7 +4037,7 @@ void CFuncCarSelfdrive::FindCar( void )
 
 void CFuncCarSelfdrive::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
-	if( hCar == NULL )
+	if( !hCar )
 		return;
 
 	if( IsLockedByMaster() )
@@ -4059,7 +4059,7 @@ void CFuncCarSelfdrive::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_
 		if( !FStringNull( hRouteTarget->pev->netname ) )
 			hRouteNextTarget = UTIL_FindEntityByTargetname( NULL, STRING( hRouteTarget->pev->netname ) );
 
-		if( pCar->hDriver != NULL && pCar->hDriver->IsPlayer() )
+		if( pCar->hDriver && pCar->hDriver->IsPlayer() )
 		{
 			ALERT( at_warning, "trigger_car_selfdrive \"%s\" can't possess the car for it is occupied by player!\n", STRING( pev->targetname ) );
 			return;

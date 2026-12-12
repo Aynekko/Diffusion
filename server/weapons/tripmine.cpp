@@ -106,13 +106,13 @@ void CTripmineGrenade :: Spawn( void )
 
 	Disarmed = false;
 
-	if( m_hOwner == NULL )
+	if( !m_hOwner )
 	{
 		// find an owner
 		edict_t *oldowner = pev->owner;
 		pev->owner = NULL;
 
-		if( m_hParent != NULL )
+		if( m_hParent )
 			m_hOwner = m_hParent; // g-cont. my owner is parent!
 		else
 			m_hOwner = g_pWorld;
@@ -236,7 +236,7 @@ void CTripmineGrenade :: TransferReset( void )
 	SetAbsOrigin( origin );
 
 	// changelevel issues
-	if ( m_hParent == NULL && m_hOwner == NULL )
+	if ( !m_hParent && !m_hOwner )
 	{
 		TraceResult tr;
 
@@ -382,7 +382,7 @@ void CTripmineGrenade :: BeamBreakThink( void  )
 		MakeBeam();
 		if( m_hParent )
 			m_hOwner = m_hParent;// reset owner too
-		else if( m_hOwner == NULL )
+		else if( !m_hOwner )
 			m_hOwner = g_pWorld;// world-placed mine
 	}
 
@@ -416,7 +416,7 @@ void CTripmineGrenade :: BeamBreakThink( void  )
 		bBlowup = true;
 	else
 	{
-		if (m_hOwner == NULL)
+		if( !m_hOwner )
 			bBlowup = true;
 	}
 

@@ -925,7 +925,7 @@ void CBasePlayer::PackDeadPlayerItems( void )
 	int iPW = 0;// index into packweapons array
 	int iPA = 0;// index into packammo array
 
-	memset(rgpPackWeapons, NULL, sizeof(rgpPackWeapons) );
+	memset( rgpPackWeapons, 0, sizeof( rgpPackWeapons ) );
 	memset(iPackAmmo, -1, sizeof(iPackAmmo) );
 
 	// get the game rules 
@@ -1123,7 +1123,7 @@ void CBasePlayer::RemoveAllItems( BOOL removeSuit, BOOL removeCycler )
 	// diffusion - clear all drone info and delete it
 	DroneHealth = 0;
 	DroneAmmo = 0;
-	if( m_hDrone != NULL )
+	if( m_hDrone )
 	{
 		UTIL_Remove( m_hDrone );
 		m_hDrone = NULL;
@@ -1272,13 +1272,13 @@ void CBasePlayer::Killed( entvars_t *pevAttacker, int iGib )
 	BlastChargesReady = 0;
 	ShieldOn = false;
 
-	if ( m_pTank != NULL )
+	if( m_pTank )
 	{
 		m_pTank->Use( this, this, USE_OFF, 0 );
 		m_pTank = NULL;
 	}
 
-	if (m_pMonitor != NULL )
+	if( m_pMonitor )
 	{
 		m_pMonitor->Use( this, this, USE_RESET, 0 );
 		m_pMonitor = NULL;
@@ -1287,7 +1287,7 @@ void CBasePlayer::Killed( entvars_t *pevAttacker, int iGib )
 	if( FlashlightIsOn() )
 		FlashlightTurnOff();
 
-	if( m_pHoldableItem != NULL )
+	if( m_pHoldableItem )
 		DropHoldableItem( 0 );
 
 	if( pCar != NULL )
@@ -1306,7 +1306,8 @@ void CBasePlayer::Killed( entvars_t *pevAttacker, int iGib )
 	for( int i = 0; i < 4; i++ )
 	{
 		m_ragdollController[i] = pev->controller[i];
-		m_ragdollBlending[i] = pev->blending[i];
+		if( i < 2 )
+			m_ragdollBlending[i] = pev->blending[i];
 	}
 
 	SetAnimation( PLAYER_DIE );
@@ -1887,7 +1888,7 @@ BOOL CBasePlayer::IsOnLadder( void )
 void CBasePlayer::PlayerDeathThink(void)
 {
 	float flForward;
-	if( m_hRagdollCorpse != NULL && !( m_afPhysicsFlags & PFLAG_OBSERVER ))
+	if( m_hRagdollCorpse && !( m_afPhysicsFlags & PFLAG_OBSERVER ))
 	{
 		pev->solid = SOLID_NOT;
 		pev->movetype = MOVETYPE_NONE;
@@ -1937,7 +1938,7 @@ void CBasePlayer::PlayerDeathThink(void)
 	StopAnimation();
 
 	// let the client interpolate the origin the death cam trails
-	if( m_hRagdollCorpse != NULL )
+	if( m_hRagdollCorpse )
 		pev->effects &= ~EF_NOINTERP;
 	else
 		pev->effects |= EF_NOINTERP;
@@ -1967,7 +1968,7 @@ void CBasePlayer::PlayerDeathThink(void)
 // choose to respawn.
 	if( g_pGameRules->IsMultiplayer() )
 	{
-		if( mp_killercamera.value > 0 && m_hKiller != NULL )
+		if( mp_killercamera.value > 0 && m_hKiller )
 		{
 			if( !m_hKiller->IsAlive() )
 			{
@@ -2168,7 +2169,7 @@ void CBasePlayer::PlayerUse ( void )
 
 		m_flUseReleaseTime = gpGlobals->time;
 		
-		if ( m_pTank != NULL )
+		if( m_pTank )
 		{
 			// Stop controlling the tank
 			// TODO: Send HUD Update
@@ -2176,13 +2177,13 @@ void CBasePlayer::PlayerUse ( void )
 			m_pTank = NULL;
 			return;
 		}
-		else if (m_pMonitor != NULL )
+		else if( m_pMonitor )
 		{
 			m_pMonitor->Use( this, this, USE_RESET, 0 );
 			m_pMonitor = NULL;
 			return;
 		}
-		else if (m_pHoldableItem != NULL )
+		else if( m_pHoldableItem )
 		{
 			DropHoldableItem ( 0 );
 			return;
@@ -2974,7 +2975,7 @@ void CBasePlayer::PreThink( void )
 
 	for( int i = 0; i < m_iNumKeyCatchers && (pev->button || buttonsChanged); i++ )
 	{
-		if( m_hKeyCatchers[i] != NULL )
+		if( m_hKeyCatchers[i] )
 		{
 			CPlayerKeyCatcher *pCatch = (CPlayerKeyCatcher *)(CBaseEntity *)m_hKeyCatchers[i];
 			if( pCatch ) pCatch->CatchButton( this, pev->button, m_afButtonPressed, m_afButtonReleased );
@@ -3206,7 +3207,7 @@ void CBasePlayer::PreThink( void )
 	if ( m_afPhysicsFlags & PFLAG_ONBARNACLE )
 		SetAbsVelocity( g_vecZero );
 
-	if (m_pHoldableItem != NULL)
+	if( m_pHoldableItem )
 		UpdateHoldableItem ();
 #if 0
 	if ( !g_pGameRules->IsMultiplayer() && (m_flStaminaValue > 20) && !pCar ) //DiffusionSprint
@@ -3347,7 +3348,7 @@ void CBasePlayer::PreThink( void )
 	}
 
 	// diffusion - can drop items with force now :)
-	if( m_pHoldableItem != NULL )
+	if( m_pHoldableItem )
 	{
 		// start counting
 		if (pev->button & IN_ATTACK)
@@ -3383,7 +3384,7 @@ void CBasePlayer::ManageDrone( void )
 {
 	if( DroneDeployed )
 	{
-		if( m_hDrone == NULL )
+		if( !m_hDrone )
 		{
 			// the drone was deployed, search and grab a pointer
 			CBaseEntity *pDrone = NULL;
@@ -4555,7 +4556,7 @@ void CBasePlayer::PostThink()
 	WorldPhysic->MoveCharacter( this );
 	
 	// Handle Tank controlling
-	if ( m_pTank != NULL )
+	if( m_pTank )
 	{
 		if ( m_pTank->OnControls( this ) && !pev->weaponmodel )
 		{
@@ -4567,7 +4568,7 @@ void CBasePlayer::PostThink()
 		}
 	}
 
-	if ( m_pMonitor != NULL )
+	if( m_pMonitor )
 	{
 		if ( !m_pMonitor->OnControls( this ))
 		{	
@@ -4601,7 +4602,7 @@ void CBasePlayer::PostThink()
 	}
 	// ------------------------------------------------------------------------------------------------
 
-	if( m_hDrone == NULL )
+	if( !m_hDrone )
 	{
 		// regenerate drone hp and ammo when it's not active
 		if( DroneHealth < DRONE_MAX_HEALTH )
@@ -4726,7 +4727,7 @@ void CBasePlayer::PostThink()
 	Dash();
 	
 	// something bad happened
-	if( HasFlag( F_PLAYER_HASITEM ) && (m_pHoldableItem == NULL) )
+	if( HasFlag( F_PLAYER_HASITEM ) && !m_pHoldableItem )
 	{
 		m_iHideHUD &= ~HIDEHUD_WPNS_HOLDABLEITEM;
 		HideWeapons( FALSE );
@@ -5602,7 +5603,7 @@ void CBasePlayer::RenewItems(void)
 
 void CBasePlayer::UpdateHoldableItem( void )
 {
-	if( m_pHoldableItem == NULL )
+	if( !m_pHoldableItem )
 		return;
 
 	// diffusion - without this, it is possible to "prop-fly" on a holdable item, standing on top of it and jumping
@@ -5644,7 +5645,7 @@ void CBasePlayer::UpdateHoldableItem( void )
 
 	UTIL_SetOrigin( m_pHoldableItem, newOrigin );
 
-	if( m_pHoldableItem == NULL )
+	if( !m_pHoldableItem )
 	{
 		// LOOK INTO THIS! Must check entity pointer after SetOrigin?
 		// otherwise game crashes if holdable turret dies via trigger_hurt
@@ -5717,7 +5718,7 @@ void CBasePlayer::UpdateHoldableItem( void )
 
 void CBasePlayer::PickHoldableItem( CBaseEntity *pObject )
 {
-	if (pObject->m_fPicked || pObject->m_hParent != NULL)
+	if( pObject->m_fPicked || pObject->m_hParent )
 	{
 		// item is already picked by another player, play use sound and return
 		EMIT_SOUND( ENT(pev), CHAN_ITEM, "common/use.wav", 0.4, ATTN_NORM);
@@ -6773,12 +6774,7 @@ void CBasePlayer::ItemPostFrame()
 	ImpulseCommands();
 
 	// check if the player is using a tank
-	if( m_pTank != NULL )
-		return;
-
-	// diffusion - https://github.com/ValveSoftware/halflife/issues/3345
-	// check again if the player is using a tank if they started using it in PlayerUse
-	if( m_pTank != NULL )
+	if( m_pTank )
 		return;
 
 	if( !m_pActiveItem )

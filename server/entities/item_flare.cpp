@@ -136,7 +136,7 @@ void CFlare::ToggleUse(CBaseEntity* pActivator, CBaseEntity* pCaller, USE_TYPE u
 	if (HasSpawnFlags(SF_FLARE_THROW))
 	{
 		SetUse(NULL);
-		pev->targetname = NULL;
+		pev->targetname = iStringNull;
 		pev->rendermode = kRenderNormal;
 		pev->renderamt = 255;
 		UTIL_MakeVectors(GetAbsAngles());

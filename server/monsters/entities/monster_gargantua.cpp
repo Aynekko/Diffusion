@@ -432,7 +432,7 @@ void CGargantua :: RunAI( void )
 		}
 	}
 
-	if( m_hEnemy != NULL )
+	if( m_hEnemy )
 	{
 		// turn to face the desired enemy at all times
 		Vector ang = GetAbsAngles();
@@ -527,7 +527,7 @@ void CGargantua::FireBullet( void )
 
 void CGargantua :: ShootBullets ( void )
 {
-	if( m_hEnemy == NULL )
+	if( !m_hEnemy )
 		return;
 
 	if( !IsShooting )
@@ -548,7 +548,7 @@ void CGargantua :: ShootBullets ( void )
 
 void CGargantua::RocketAttack(void)
 {
-	if( m_hEnemy == NULL )
+	if( !m_hEnemy )
 		return;
 
 	MakeIdealYaw( m_hEnemy->GetAbsOrigin() );
@@ -875,7 +875,7 @@ void CGargantua::HandleAnimEvent(MonsterEvent_t *pEvent)
 
 	case GARG_AE_ROCKET:
 	{
-		if( m_hEnemy != NULL )
+		if( m_hEnemy )
 		{
 			RocketAttack();
 			m_nextrocketattack = gpGlobals->time + 5;
@@ -954,7 +954,7 @@ Schedule_t *CGargantua::GetScheduleOfType( int Type )
 		case SCHED_MELEE_ATTACK1:
 			return slGargSwipe;
 		case SCHED_CHASE_ENEMY_FAILED:
-			if( m_hEnemy == NULL )
+			if( !m_hEnemy )
 				break;
 			TraceResult	tr;
 			Vector vecSrc = EyePosition();
@@ -984,7 +984,7 @@ void CGargantua::StartTask( Task_t *pTask )
 	case TASK_RUN_PATH:
 	{
 		// diffusion - switch activity according to the distance
-		if( m_hEnemy != NULL )
+		if( m_hEnemy )
 		{
 			if( (m_hEnemy->GetAbsOrigin() - GetAbsOrigin()).Length() > 1000 )
 				m_movementActivity = ACT_RUN;

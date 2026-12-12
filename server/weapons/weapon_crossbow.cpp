@@ -137,7 +137,7 @@ void CCrossbowBolt :: TransferReset( void )
 	SetAbsOrigin( origin );
 
 	// changelevel issues
-	if ( m_hParent == NULL )
+	if ( !m_hParent )
 	{
 		TraceResult tr;
 

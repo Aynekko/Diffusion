@@ -42,7 +42,7 @@ void CBaseMonster :: SetState ( MONSTERSTATE State )
 	// Drop enemy pointers when going to idle
 	case MONSTERSTATE_IDLE:
 
-		if ( m_hEnemy != NULL )
+		if( m_hEnemy )
 		{
 			m_hEnemy = NULL;// not allowed to have an enemy anymore.
 			ALERT ( at_aiconsole, "SetState: m_hEnemy stripped\n" );
@@ -110,7 +110,7 @@ void CBaseMonster :: RunAI ( void )
 			}
 
 			// do these calculations if monster has an enemy.
-			if( m_hEnemy != NULL )
+			if( m_hEnemy )
 				CheckEnemy( m_hEnemy );
 
 			CheckAmmo();
@@ -269,7 +269,7 @@ MONSTERSTATE CBaseMonster :: GetIdealState ( void )
 		COMBAT goes to ALERT upon death of enemy
 		*/
 		{
-			if ( m_hEnemy == NULL )
+			if( !m_hEnemy )
 			{
 				m_IdealMonsterState = MONSTERSTATE_ALERT;
 				// pev->effects = EF_BRIGHTFIELD;

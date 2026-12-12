@@ -80,7 +80,7 @@ int CWpnDrone::SecondaryAmmoIndex( void )
 
 void CWpnDrone::ClearEffects( void )
 {
-	if( m_hTestModel != NULL )
+	if( m_hTestModel )
 	{
 		UTIL_Remove( m_hTestModel );
 		m_hTestModel = NULL;
@@ -288,7 +288,7 @@ BOOL CWpnDrone::Deploy( void )
 
 void CWpnDrone::Holster(void)
 {
-	if( m_hTestModel != NULL )
+	if( m_hTestModel )
 		m_hTestModel->pev->effects |= EF_NODRAW;
 
 	BaseClass::Holster();
@@ -344,7 +344,7 @@ void CWpnDrone::PrimaryAttack( void )
 		anglesAim.x *= 0.8;
 		UTIL_MakeVectors( anglesAim );
 		Vector SpawnPos = m_pPlayer->GetAbsOrigin() + gpGlobals->v_forward * 50 + gpGlobals->v_up * 20;
-		Vector SpawnAng = (m_hTestModel != NULL) ? m_hTestModel->GetAbsAngles() : g_vecZero;
+		Vector SpawnAng = m_hTestModel ? m_hTestModel->GetAbsAngles() : g_vecZero;
 		CBaseMonster *pDrone = (CBaseMonster*)Create( "_playerdrone", SpawnPos, SpawnAng, m_pPlayer->edict() );
 		if( pDrone )
 		{
@@ -381,7 +381,7 @@ void CWpnDrone::PrimaryAttack( void )
 	{
 		if( !m_pPlayer->DroneControl )
 		{
-			if( m_pPlayer->m_hDrone != NULL )
+			if( m_pPlayer->m_hDrone )
 			{
 				CBaseMonster *pDrone = m_pPlayer->m_hDrone->MyMonsterPointer();
 				if( pDrone && pDrone->IsAlive() )
@@ -426,7 +426,7 @@ void CWpnDrone::SecondaryAttack( void )
 	if( !m_pPlayer->DroneDeployed )
 		return;
 
-	if( !m_pPlayer->DroneControl && m_pPlayer->m_hDrone == NULL )
+	if( !m_pPlayer->DroneControl && !m_pPlayer->m_hDrone )
 		return;
 
 	m_flNextSecondaryAttack = gpGlobals->time + 2;

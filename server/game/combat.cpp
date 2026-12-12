@@ -1017,7 +1017,7 @@ int CBaseMonster::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, f
 	}
 
 	// npc has no enemy and is being attacked by the player...
-	if( pevAttacker && (pevAttacker->flags & FL_CLIENT) && IsMonster() && (m_hEnemy == NULL || m_MonsterState != MONSTERSTATE_COMBAT) )
+	if( pevAttacker && (pevAttacker->flags & FL_CLIENT) && IsMonster() && (!m_hEnemy || m_MonsterState != MONSTERSTATE_COMBAT) )
 	{
 		CBasePlayer *pPlayer = (CBasePlayer *)CBaseEntity::Instance( pevAttacker );
 		if( pPlayer )
@@ -1076,7 +1076,7 @@ int CBaseMonster::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, f
 			{
 				if ( pPlayer )
 				{
-					if( pPlayer->m_pTank != NULL )
+					if( pPlayer->m_pTank )
 					{
 						if( FClassnameIs( pevInflictor, "shootball" ) )
 							pPlayer->SendAchievementStatToClient( ACH_KILLENEMIESBALLS, 1, ACHVAL_ADD );
@@ -1160,7 +1160,7 @@ int CBaseMonster::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, f
 			else if (m_iPlayerReact == 3)
 			{
 				// try to decide whether it was deliberate... if I have an enemy, assume it was just crossfire.
-				if ( m_hEnemy == NULL )
+				if( !m_hEnemy )
 				{
 					if ( (m_afMemory & bits_MEMORY_SUSPICIOUS) || UTIL_IsFacing( pevAttacker, pev->origin ) )
 						Remember( bits_MEMORY_PROVOKED );
@@ -1176,7 +1176,7 @@ int CBaseMonster::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, f
 			// enemy's last known position is somewhere down the vector that the attack came from.
 			if (pevInflictor)
 			{
-				if (m_hEnemy == NULL || pevInflictor == m_hEnemy->pev || !HasConditions(bits_COND_SEE_ENEMY))
+				if( !m_hEnemy || pevInflictor == m_hEnemy->pev || !HasConditions( bits_COND_SEE_ENEMY ) )
 					m_vecEnemyLKP = pevInflictor->origin;
 			}
 			else

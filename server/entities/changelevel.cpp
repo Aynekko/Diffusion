@@ -21,7 +21,7 @@ void CTriggerVolume::Spawn(void)
 	pev->solid = SOLID_NOT;
 	pev->movetype = MOVETYPE_NONE;
 	SET_MODEL(ENT(pev), STRING(pev->model));    // set size and link into world
-	pev->model = NULL;
+	pev->model = iStringNull;
 	pev->modelindex = 0;
 }
 
@@ -257,7 +257,7 @@ void CChangeLevel::ChangeLevelNow(CBaseEntity* pActivator)
 	{
 		pPlayerx->DroneHealth = 0;
 		pPlayerx->DroneAmmo = DRONE_MAX_AMMO;
-		if( pPlayerx->m_hDrone != NULL )
+		if( pPlayerx->m_hDrone )
 		{
 			UTIL_Remove( pPlayerx->m_hDrone );
 			pPlayerx->GiveAmmo( 1, g_WpnAmmo[WEAPON_DRONE], 1 );

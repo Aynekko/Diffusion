@@ -117,7 +117,7 @@ BOOL CWpnSentry::Deploy( )
 
 void CWpnSentry::Holster(void)
 {
-	if( m_hTestModel != NULL )
+	if( m_hTestModel )
 		m_hTestModel->pev->effects |= EF_NODRAW;
 
 	if( m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 )
@@ -132,7 +132,7 @@ void CWpnSentry::Holster(void)
 
 void CWpnSentry::ClearEffects( void )
 {
-	if( m_hTestModel != NULL )
+	if( m_hTestModel )
 	{
 		UTIL_Remove( m_hTestModel );
 		m_hTestModel = NULL;
@@ -231,7 +231,7 @@ void CWpnSentry::PrimaryAttack()
 	anglesAim.x *= 0.75;
 	UTIL_MakeVectors( anglesAim );
 	Vector SpawnPos = m_pPlayer->GetAbsOrigin() + gpGlobals->v_forward * 50 - gpGlobals->v_up * 10;
-	Vector SpawnAng = (m_hTestModel != NULL) ? m_hTestModel->GetAbsAngles() : g_vecZero;
+	Vector SpawnAng = m_hTestModel ? m_hTestModel->GetAbsAngles() : g_vecZero;
 	CBaseMonster *pSentry = (CBaseMonster*)Create( "_playersentry", SpawnPos, SpawnAng, m_pPlayer->edict() );
 	if( !pSentry )
 		return;
@@ -242,7 +242,7 @@ void CWpnSentry::PrimaryAttack()
 	pSentry->pev->health = g_pGameRules->IsMultiplayer() ? 150 : 300;
 	pSentry->pev->max_health = pSentry->pev->health;
 
-	if( m_hTestModel != NULL )
+	if( m_hTestModel )
 		m_hTestModel->pev->effects |= EF_NODRAW;
 
 	// player "shoot" animation
@@ -277,10 +277,10 @@ BOOL CWpnSentry::IsUseable( void )
 	// show test model
 	if( m_pPlayer->CanShoot )
 	{
-		if( m_hTestModel == NULL )
+		if( !m_hTestModel )
 		{
 			m_hTestModel = CBaseEntity::Create( "info_target", m_pPlayer->GetAbsOrigin(), g_vecZero, 0 );
-			if( m_hTestModel != NULL )
+			if( m_hTestModel )
 			{
 				SET_MODEL( m_hTestModel->edict(), "models/sentry.mdl" );
 				m_hTestModel->pev->rendermode = kRenderTransColor;
@@ -314,7 +314,7 @@ BOOL CWpnSentry::IsUseable( void )
 	}
 	else
 	{
-		if( m_hTestModel != NULL )
+		if( m_hTestModel )
 			m_hTestModel->pev->rendercolor = Vector( 255, 50, 50 );
 
 		if( m_pPlayer->WeaponLowered )

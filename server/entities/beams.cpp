@@ -83,7 +83,7 @@ const Vector &CBeam::GetEndPos( void )
 
 void CBeam::SetAbsStartPos( const Vector &pos )
 {
-	if( m_hParent == NULL )
+	if( !m_hParent )
 	{
 		SetStartPos( pos );
 		return;
@@ -97,7 +97,7 @@ void CBeam::SetAbsStartPos( const Vector &pos )
 
 void CBeam::SetAbsEndPos( const Vector &pos )
 {
-	if( m_hParent == NULL )
+	if( !m_hParent )
 	{
 		SetEndPos( pos );
 		return;
@@ -135,7 +135,7 @@ const Vector &CBeam::GetAbsEndPos( void ) const
 			return pEntity->GetAbsOrigin();
 	}
 
-	if( const_cast<CBeam*>(this)->m_hParent == NULL )
+	if( !const_cast<CBeam*>(this)->m_hParent )
 		return m_vecEndPos;
 
 	matrix4x4	beamToWorld = EntityToWorldTransform();
@@ -535,7 +535,7 @@ void CLightning::StrikeUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_T
 
 int IsPointEntity( CBaseEntity *pEnt )
 {
-	if ( pEnt->m_hParent != NULL )
+	if( pEnt->m_hParent )
 		return 0;
 
 	//LRC- follow (almost) any entity that has a model

@@ -117,7 +117,7 @@ void CGenerator::Think(void)
 		// if counter enabled
 		if (m_iFireCount == m_iMaxFireCount)
 		{
-			m_iFireCount = NULL;
+			m_iFireCount = 0;
 			m_iState = STATE_OFF;
 			DontThink();
 			return;

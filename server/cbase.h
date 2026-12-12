@@ -519,7 +519,7 @@ public:
 			(this->*m_pfnTouch)( pOther );
 
 		// forward the blocked event to our parent, if any.
-		if( m_hParent != NULL && !m_isChaining )
+		if( m_hParent && !m_isChaining )
 			m_hParent->Touch( pOther );
 	}
 
@@ -533,7 +533,7 @@ public:
 			(this->*m_pfnBlocked)( pOther );
 
 		// forward the blocked event to our parent, if any.
-		if( m_hParent != NULL )
+		if( m_hParent )
 			m_hParent->Blocked( pOther );
 	}
 
@@ -732,7 +732,7 @@ public:
 
 	void MakeTempParent( CBaseEntity *pParent )
 	{
-		if(( m_hParent != NULL ) || FBitSet( m_iFlags, MF_TEMP_PARENT ))
+		if( m_hParent || FBitSet( m_iFlags, MF_TEMP_PARENT ))
 			return;
 
 		SetBits( m_iFlags, MF_TEMP_PARENT );

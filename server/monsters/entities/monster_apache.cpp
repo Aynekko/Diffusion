@@ -495,7 +495,7 @@ void CApache :: HuntThink( void )
 		m_hEnemy = BestVisibleEnemy( );
 
 	// if i have an enemy i'm in combat, otherwise i'm patrolling.
-	if( m_hEnemy != NULL )
+	if( m_hEnemy )
 		m_MonsterState = MONSTERSTATE_COMBAT;
 	else
 		m_MonsterState = MONSTERSTATE_ALERT;
@@ -506,7 +506,7 @@ void CApache :: HuntThink( void )
 	if (m_flGoalSpeed < 800)
 		m_flGoalSpeed += 5;
 
-	if (m_hEnemy != NULL)
+	if( m_hEnemy )
 	{
 		// ALERT( at_console, "%s\n", STRING( m_hEnemy->pev->classname ) );
 		if (FVisible( m_hEnemy ))
@@ -600,7 +600,7 @@ void CApache :: HuntThink( void )
 	{
 		if (m_flLastSeen + 60 > gpGlobals->time)
 		{
-			if (m_hEnemy != NULL)
+			if( m_hEnemy )
 			{
 				// make sure it's a good shot
 				if (DotProduct( m_vecTarget, vecEst) > .965)

@@ -171,7 +171,7 @@ void CTriggerCamera::Use(CBaseEntity* pActivator, CBaseEntity* pCaller, USE_TYPE
 
 	// Nothing to look at!
 	// diffusion - camera will be looking using angles, if target was not specified
-	if (m_hTarget == NULL)
+	if( !m_hTarget )
 	{
 	//	ALERT(at_console, "%s couldn't find target %s\n", GetClassname(), GetTarget());
 	//	return;
@@ -215,7 +215,7 @@ void CTriggerCamera::Use(CBaseEntity* pActivator, CBaseEntity* pCaller, USE_TYPE
 	{
 		m_hViewEntity = UTIL_FindEntityByTargetname(NULL, STRING(m_iszViewEntity));
 
-		if ( m_hViewEntity != NULL )
+		if ( m_hViewEntity )
 			SET_VIEW(pActivator->edict(), m_hViewEntity->edict());
 		else
 		{
@@ -231,7 +231,7 @@ void CTriggerCamera::Use(CBaseEntity* pActivator, CBaseEntity* pCaller, USE_TYPE
 	}
 
 	// now copy the name to player who's using us
-	if( pev->targetname != NULL )
+	if( pev->targetname )
 	{
 		Q_strncpy( ((CBasePlayer *)((CBaseEntity *)m_hPlayer))->CameraEntity, GetTargetname(), 128 );
 		if(HasSpawnFlags(SF_CAMERA_CINEMATICBORDER))
@@ -251,7 +251,7 @@ void CTriggerCamera::Use(CBaseEntity* pActivator, CBaseEntity* pCaller, USE_TYPE
 
 void CTriggerCamera::FollowTarget(void)
 {
-	if (m_hPlayer == NULL)
+	if( !m_hPlayer )
 		return;
 
 	// player's camera has changed, switch off
@@ -269,7 +269,7 @@ void CTriggerCamera::FollowTarget(void)
 	}
 
 	// update this to player
-	if( m_hViewEntity != NULL )
+	if( m_hViewEntity )
 	{
 		((CBasePlayer *)((CBaseEntity *)m_hPlayer))->CameraOrigin = m_hViewEntity->GetAbsOrigin();
 		((CBasePlayer *)((CBaseEntity *)m_hPlayer))->CameraAngles = m_hViewEntity->GetAbsAngles();
@@ -284,7 +284,7 @@ void CTriggerCamera::FollowTarget(void)
 	if (!HasSpawnFlags(SF_CAMERA_PLAYER_TARGET)) // without this check the game will crash upon using camera
 		m_hTarget = GetNextTarget();
 
-	if( m_hTarget != NULL )
+	if( m_hTarget )
 	{
 		if( (m_hTarget->IsMonster() && !m_hTarget->IsAlive())
 			|| !m_hPlayer->IsAlive() || (m_flWait != -1 && m_flReturnTime < gpGlobals->time) )
@@ -352,7 +352,7 @@ void CTriggerCamera::FollowTarget(void)
 
 void CTriggerCamera::Stop(void)
 {
-	if (m_hPlayer != NULL)
+	if( m_hPlayer )
 	{
 		SET_VIEW(m_hPlayer->edict(), m_hPlayer->edict());
 		((CBasePlayer*)((CBaseEntity*)m_hPlayer))->EnableControl(TRUE);

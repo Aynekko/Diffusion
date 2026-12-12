@@ -317,7 +317,7 @@ void CFuncMonitor :: Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYP
 					pController->m_pMonitor = this;
 
 					// remember where the player's standing, so we can tell when he walks away
-					if( m_hParent != NULL && FClassnameIs( m_hParent->pev, "func_tracktrain" ))
+					if( m_hParent && FClassnameIs( m_hParent->pev, "func_tracktrain" ))
 					{
 						// transform controller pos into local space because parent can be moving
 						m_vecControllerUsePos = pController->EntityToWorldTransform().VectorITransform( pController->GetAbsOrigin() );
@@ -357,7 +357,7 @@ void CFuncMonitor :: Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYP
 
 BOOL CFuncMonitor :: OnControls( CBaseEntity *pTest )
 {
-	if( m_hParent != NULL && FClassnameIs( m_hParent->pev, "func_tracktrain" ))
+	if( m_hParent && FClassnameIs( m_hParent->pev, "func_tracktrain" ))
 	{
 		// transform local controller pos through tankcontrols pos
 		Vector vecTransformedControlerUsePos = EntityToWorldTransform().VectorTransform( m_vecControllerUsePos );

@@ -1101,7 +1101,7 @@ bool CHGrunt::CanFlankEnemy( void )
 	if( gpGlobals->time < m_flNextFlankTime )
 		return false;
 
-	if( m_hEnemy == NULL || m_hEnemy->pev->movetype == MOVETYPE_FLY )
+	if( !m_hEnemy || m_hEnemy->pev->movetype == MOVETYPE_FLY )
 		return false;
 
 	if( !( m_hEnemy->IsPlayer() || ( m_hEnemy->IsMonster() && !FClassnameIs( m_hEnemy, "monster_target" ) ) ) )
@@ -1123,7 +1123,7 @@ bool CHGrunt::CanFlankEnemy( void )
 //=========================================================
 bool CHGrunt::FindFlankPosition( Vector &vecOut )
 {
-	if( m_hEnemy == NULL )
+	if( !m_hEnemy )
 		return false;
 
 	if( !WorldGraph.m_fGraphPresent || !WorldGraph.m_fGraphPointersSet || WorldGraph.m_cNodes <= 0 )
@@ -1226,7 +1226,7 @@ bool CHGrunt::FindFlankPosition( Vector &vecOut )
 //==============================================================================
 bool CHGrunt::FindSidestepPosition( Vector &vecOut, bool bRequireLOS )
 {
-	if( m_hEnemy == NULL )
+	if( !m_hEnemy )
 		return false;
 
 	Vector vecToEnemy = m_hEnemy->GetAbsOrigin() - GetAbsOrigin();
@@ -1312,7 +1312,7 @@ Schedule_t *CHGrunt::FlinchSchedule( void )
 //=========================================================
 Schedule_t *CHGrunt::GetNoShotSchedule( void )
 {
-	if( m_hEnemy != NULL && HasConditions( bits_COND_SEE_ENEMY ) && !HasConditions( bits_COND_ENEMY_OCCLUDED ) )
+	if( m_hEnemy && HasConditions( bits_COND_SEE_ENEMY ) && !HasConditions( bits_COND_ENEMY_OCCLUDED ) )
 	{
 		// a friendly is in the way - step aside to a spot with a clear line, or wait for him to move
 		if( !NoFriendlyFire() )
@@ -1518,7 +1518,7 @@ void CHGrunt :: JustSpoke( void )
 void CHGrunt :: PrescheduleThink ( void )
 {
 	// remember when this grunt last had a clear view of his enemy, and when the current engagement started
-	if( m_hEnemy != NULL && HasConditions( bits_COND_SEE_ENEMY ) )
+	if( m_hEnemy && HasConditions( bits_COND_SEE_ENEMY ) )
 	{
 		if( gpGlobals->time - m_flEnemySeenTime > GRUNT_REACT_FRESH_TIME )
 			m_flEngageStartTime = gpGlobals->time;
@@ -1540,7 +1540,7 @@ void CHGrunt :: PrescheduleThink ( void )
 		m_flLastCanShootTime = gpGlobals->time;
 	}
 
-	if ( InSquad() && m_hEnemy != NULL )
+	if ( InSquad() && m_hEnemy )
 	{
 		if ( HasConditions ( bits_COND_SEE_ENEMY ) )
 			MySquadLeader()->m_flLastEnemySightTime = gpGlobals->time; // update the squad's last enemy sighting time.
@@ -1580,7 +1580,7 @@ BOOL CHGrunt::CheckMeleeAttack1( float flDot, float flDist )
 {
 	CBaseMonster *pEnemy = NULL;
 
-	if( m_hEnemy != NULL )
+	if( m_hEnemy )
 		pEnemy = m_hEnemy->MyMonsterPointer();
 
 	if( !pEnemy || pEnemy->pev->movetype == MOVETYPE_FLY )
@@ -2084,7 +2084,7 @@ Vector CHGrunt :: GetGunPosition( )
 //=========================================================
 void CHGrunt :: Shoot ( void )
 {
-	if (m_hEnemy == NULL)
+	if( !m_hEnemy )
 		return;
 
 	Vector vecShootOrigin = GetGunPosition();
@@ -2115,7 +2115,7 @@ void CHGrunt :: Shoot ( void )
 //=========================================================
 void CHGrunt :: Shotgun ( void )
 {
-	if (m_hEnemy == NULL)
+	if( !m_hEnemy )
 		return;
 
 	Vector vecShootOrigin = GetGunPosition();
@@ -2261,7 +2261,7 @@ void CHGrunt :: HandleAnimEvent( MonsterEvent_t *pEvent )
 						// make the drone aware of the enemy which grunt was angry at
 						// even if the drone didn't see him at the moment of spawn.
 
-						if( m_hEnemy != NULL )
+						if( m_hEnemy )
 						{
 							pDrone->SetEnemy( m_hEnemy );
 							pDrone->SetConditions( bits_COND_NEW_ENEMY );
@@ -2352,7 +2352,7 @@ void CHGrunt :: HandleAnimEvent( MonsterEvent_t *pEvent )
 					break;
 				if( !HasConditions(bits_COND_CAN_RANGE_ATTACK1) )
 					break;
-				if( m_hEnemy == NULL )
+				if( !m_hEnemy )
 					break;
 				// force client event
 				MESSAGE_BEGIN( MSG_PVS, gmsgTempEnt, pev->origin );
@@ -2393,7 +2393,7 @@ void CHGrunt :: HandleAnimEvent( MonsterEvent_t *pEvent )
 					break;
 				if( !HasConditions( bits_COND_CAN_RANGE_ATTACK1 ) )
 					break;
-				if( m_hEnemy == NULL )
+				if( !m_hEnemy )
 					break;
 				// force client event
 				MESSAGE_BEGIN( MSG_PVS, gmsgTempEnt, pev->origin );
@@ -2702,7 +2702,7 @@ void CHGrunt :: StartTask ( Task_t *pTask )
 	case TASK_GRUNT_FIND_FLANK_POS:
 	{
 		Vector vecFlank;
-		if( m_hEnemy != NULL && FindFlankPosition( vecFlank ) && MoveToLocation( ACT_RUN, 0, vecFlank ) )
+		if( m_hEnemy && FindFlankPosition( vecFlank ) && MoveToLocation( ACT_RUN, 0, vecFlank ) )
 		{
 			m_flNextFlankTime = gpGlobals->time + RANDOM_FLOAT( 10.0f, 16.0f );
 			TaskComplete();
@@ -2818,7 +2818,7 @@ void CHGrunt :: RunTask ( Task_t *pTask )
 	case TASK_WAIT_FOR_MOVEMENT:
 	{
 		// stop after a few seconds, or when close enough to an enemy in plain view
-		if( ShouldRunShoot() && m_hEnemy != NULL )
+		if( ShouldRunShoot() && m_hEnemy )
 		{
 			const float flElapsed = gpGlobals->time - m_flRunFireStart;
 			bool bStop = false;
@@ -3108,7 +3108,7 @@ Schedule_t *CHGrunt::GetSchedule( void )
 				if( g_bGruntAlert && ( gpGlobals->time > g_flGruntAlertTime + 10.0f || gpGlobals->time < g_flGruntAlertTime ) )
 					g_bGruntAlert = false;
 
-				if( !g_bGruntAlert && (m_hEnemy != NULL) )
+				if( !g_bGruntAlert && m_hEnemy )
 				{
 					if( m_hEnemy->IsPlayer() ) // player
 					{
@@ -3245,7 +3245,7 @@ Schedule_t *CHGrunt::GetSchedule( void )
 			if( OccupySlot( bits_SLOTS_HGRUNT_ENGAGE ) )
 			{
 				// try to take an available ENGAGE slot
-				if( m_hEnemy != NULL )
+				if( m_hEnemy )
 				{
 					const float flEnemyDist = ( m_hEnemy->GetAbsOrigin() - GetAbsOrigin() ).Length();
 					const bool bTargetOK = ( m_hEnemy->pev->movetype != MOVETYPE_FLY )
@@ -3455,7 +3455,7 @@ Schedule_t *CHGrunt::GetScheduleOfType( int Type )
 			return GetScheduleOfType( SCHED_RANGE_ATTACK1 );
 
 		// Can't get to a position that allows an attack and can't attack from here. Hold position for a moment
-		if( m_hEnemy != NULL )
+		if( m_hEnemy )
 			return GetScheduleOfType( SCHED_STANDOFF );
 
 		return GetScheduleOfType( SCHED_FAIL );
@@ -3554,7 +3554,7 @@ Schedule_t *CHGrunt::GetScheduleOfType( int Type )
 	}
 	case SCHED_FAIL:
 	{
-		if( m_hEnemy != NULL )
+		if( m_hEnemy )
 		{
 			// grunt has an enemy, so pick a different default fail schedule most likely to help recover.
 			return &slGruntCombatFail[0];
@@ -4426,7 +4426,7 @@ Schedule_t *CHGruntAlien :: GetSchedule( void )
 
 					if (FOkToSpeak())// && RANDOM_LONG(0,1))
 					{
-						if (m_hEnemy != NULL)
+						if( m_hEnemy )
 							SENTENCEG_PlayRndSz( ENT(pev), "AG_ALERT", HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch);
 
 						JustSpoke();
@@ -4547,7 +4547,7 @@ Schedule_t *CHGruntAlien :: GetSchedule( void )
 				if( OccupySlot( bits_SLOTS_HGRUNT_ENGAGE ) )
 				{
 					// try to take an available ENGAGE slot
-					if( m_hEnemy != NULL )
+					if( m_hEnemy )
 					{
 						const float flEnemyDist = ( m_hEnemy->GetAbsOrigin() - GetAbsOrigin() ).Length();
 						const bool bTargetOK = ( m_hEnemy->pev->movetype != MOVETYPE_FLY )
@@ -4742,7 +4742,7 @@ Schedule_t* CHGruntAlien :: GetScheduleOfType ( int Type )
 
 		// enemy in view, but no shot and no better position (a friendly in the way and the sidestep failed, for instance):
 		// hold position for a moment. Standoff is interrupted as soon as an attack becomes possible.
-		if( m_hEnemy != NULL && HasConditions( bits_COND_SEE_ENEMY ) && !HasConditions( bits_COND_ENEMY_OCCLUDED ) )
+		if( m_hEnemy && HasConditions( bits_COND_SEE_ENEMY ) && !HasConditions( bits_COND_ENEMY_OCCLUDED ) )
 			return GetScheduleOfType( SCHED_STANDOFF );
 
 		return GetScheduleOfType( SCHED_MOVE_TO_ENEMY_LKPRUN ); // can't see enemy. try to reposition
@@ -4840,7 +4840,7 @@ Schedule_t* CHGruntAlien :: GetScheduleOfType ( int Type )
 		}
 	case SCHED_FAIL:
 		{
-			if ( m_hEnemy != NULL )
+			if( m_hEnemy )
 			{
 				// grunt has an enemy, so pick a different default fail schedule most likely to help recover.
 				return &slGruntCombatFail[ 0 ];
@@ -4960,7 +4960,7 @@ void CHGruntAlien :: HandleAnimEvent( MonsterEvent_t *pEvent )
 				{
 					EMIT_SOUND( ENT( pev ), CHAN_WEAPON, "comball/spawn.wav", 1, ATTN_NORM );
 					Vector AddVelocity = g_vecZero;
-					if( m_hEnemy != NULL )
+					if( m_hEnemy )
 					{
 						if( g_iSkillLevel == SKILL_HARD )
 							AddVelocity = m_hEnemy->pev->velocity + m_hEnemy->pev->basevelocity;
@@ -4978,7 +4978,7 @@ void CHGruntAlien :: HandleAnimEvent( MonsterEvent_t *pEvent )
 				{
 					PlayClientSound( this, 240, 0, 0, vecShootOrigin );
 					pBall->SetAbsVelocity( ShootAtEnemy( vecStart ) * 100 );
-					if( m_hEnemy != NULL )
+					if( m_hEnemy )
 						pBall->m_hEnemy = m_hEnemy;
 				}
 			}
@@ -5012,7 +5012,7 @@ void CHGruntAlien :: HandleAnimEvent( MonsterEvent_t *pEvent )
 					break;
 				if( !HasConditions( bits_COND_CAN_RANGE_ATTACK1 ) )
 					break;
-				if( m_hEnemy == NULL )
+				if( !m_hEnemy )
 					break;
 				// force client event
 				MESSAGE_BEGIN( MSG_PVS, gmsgTempEnt, pev->origin );
@@ -5042,7 +5042,7 @@ void CHGruntAlien :: HandleAnimEvent( MonsterEvent_t *pEvent )
 					break;
 				if( !HasConditions( bits_COND_CAN_RANGE_ATTACK1 ) )
 					break;
-				if( m_hEnemy == NULL )
+				if( !m_hEnemy )
 					break;
 				// force client event
 				MESSAGE_BEGIN( MSG_PVS, gmsgTempEnt, pev->origin );
@@ -5093,7 +5093,7 @@ void CHGruntAlien :: HandleAnimEvent( MonsterEvent_t *pEvent )
 
 void CHGruntAlien :: Shoot ( void )
 {
-	if (m_hEnemy == NULL)
+	if( !m_hEnemy )
 		return;
 
 	Vector LightOrg = GetAbsOrigin() + Vector(0,0,40);
@@ -5122,7 +5122,7 @@ void CHGruntAlien :: Shoot ( void )
 		if( pShock )
 		{
 			Vector AddVelocity = g_vecZero;
-			if( m_hEnemy != NULL )
+			if( m_hEnemy )
 			{
 				if( g_iSkillLevel == SKILL_HARD )
 				{
@@ -5184,7 +5184,7 @@ void CHGruntAlien :: Shoot ( void )
 		{
 			pBall->pev->scale = 1;
 			Vector AddVelocity = g_vecZero;
-			if( m_hEnemy != NULL )
+			if( m_hEnemy )
 			{
 				if( g_iSkillLevel == SKILL_HARD )
 					AddVelocity = m_hEnemy->pev->velocity + m_hEnemy->pev->basevelocity;
@@ -5219,7 +5219,7 @@ void CHGruntAlien :: Shoot ( void )
 
 void CHGruntAlien :: Shotgun ( void )
 {
-	if (m_hEnemy == NULL)
+	if( !m_hEnemy )
 		return;
 
 	Vector vecStart, angleGun;
@@ -5253,7 +5253,7 @@ void CHGruntAlien :: Shotgun ( void )
 		pBall->pev->rendercolor.y = 0;
 		pBall->pev->rendercolor.z = 60;
 		Vector AddVelocity = g_vecZero;
-		if( m_hEnemy != NULL )
+		if( m_hEnemy )
 		{
 			if( g_iSkillLevel == SKILL_HARD )
 				AddVelocity = m_hEnemy->pev->velocity + m_hEnemy->pev->basevelocity;
@@ -5697,7 +5697,7 @@ void CHGruntSecurityGeneral::SetActivity(Activity NewActivity)
 
 void CHGruntSecurityGeneral::Shoot(void)
 {
-	if (m_hEnemy == NULL)
+	if( !m_hEnemy )
 		return;
 
 	Vector vecShootOrigin = GetGunPosition();
@@ -5817,7 +5817,7 @@ void CHGruntSecurityGeneral::HandleAnimEvent(MonsterEvent_t* pEvent)
 					pDrone->m_iClass = m_iClass; // do not shoot at the owner!!!
 					// make the drone aware of the enemy which grunt was angry at
 					// even if the drone didn't see him at the moment of spawn.
-					if( m_hEnemy != NULL )
+					if( m_hEnemy )
 					{
 						pDrone->SetEnemy( m_hEnemy );
 						pDrone->SetConditions( bits_COND_NEW_ENEMY );
@@ -6017,7 +6017,7 @@ Schedule_t* CHGruntSecurityGeneral::GetSchedule(void)
 		// new enemy
 		if( HasConditions( bits_COND_NEW_ENEMY ) )
 		{
-			if( !g_bGruntAlert && (m_hEnemy != NULL) )// && RANDOM_LONG(0,1))
+			if( !g_bGruntAlert && m_hEnemy )// && RANDOM_LONG(0,1))
 			{
 				if( m_hEnemy->IsPlayer() )
 				{
@@ -6321,7 +6321,7 @@ Schedule_t* CHGruntSecurityGeneral::GetScheduleOfType(int Type)
 	}
 	case SCHED_FAIL:
 	{
-		if (m_hEnemy != NULL)
+		if( m_hEnemy )
 		{
 			// grunt has an enemy, so pick a different default fail schedule most likely to help recover.
 			return &slGruntCombatFail[0];
@@ -6902,7 +6902,7 @@ void CAndrewGrunt::SetActivity( Activity NewActivity )
 
 void CAndrewGrunt::Shoot( void )
 {
-	if( m_hEnemy == NULL )
+	if( !m_hEnemy )
 		return;
 
 	Vector vecShootOrigin = GetGunPosition();
@@ -7077,7 +7077,7 @@ void CAndrewGrunt::RunAI( void )
 			// fire the rockets
 			if( FireRocketTime > 0.0f && gpGlobals->time > FireRocketTime )
 			{
-				if( m_hEnemy == NULL || !m_hEnemy->IsPlayer() ) // to avoid the crash - player's drone dies and it crashes when Andrew attempts to fire rockets at it
+				if( !m_hEnemy || !m_hEnemy->IsPlayer() ) // to avoid the crash - player's drone dies and it crashes when Andrew attempts to fire rockets at it
 					m_hEnemy = UTIL_PlayerByIndex( 1 );
 
 				Vector vecTarget = m_hEnemy->GetAbsOrigin() + m_hEnemy->pev->velocity + m_hEnemy->pev->basevelocity;
@@ -7367,10 +7367,10 @@ Schedule_t *CAndrewGrunt::GetSchedule( void )
 		{
 			if( FOkToSpeak() )
 			{
-				if( (m_hEnemy != NULL) && m_hEnemy->IsPlayer() )
+				if( m_hEnemy && m_hEnemy->IsPlayer() )
 					// player
 					SENTENCEG_PlayRndSz( ENT( pev ), "HG_ALERT", HGRUNT_SENTENCE_VOLUME, GRUNT_ATTN, 0, m_voicePitch );
-				else if( (m_hEnemy != NULL) &&
+				else if( m_hEnemy &&
 					(m_hEnemy->Classify() != CLASS_PLAYER_ALLY) &&
 					(m_hEnemy->Classify() != CLASS_HUMAN_PASSIVE) &&
 					(m_hEnemy->Classify() != CLASS_MACHINE) )
@@ -7647,7 +7647,7 @@ Schedule_t *CAndrewGrunt::GetScheduleOfType( int Type )
 	}
 	case SCHED_FAIL:
 	{
-		if( m_hEnemy != NULL )
+		if( m_hEnemy )
 		{
 			// grunt has an enemy, so pick a different default fail schedule most likely to help recover.
 			return &slGruntCombatFail[0];

@@ -402,7 +402,7 @@ void CBarney :: RunTask( Task_t *pTask )
 	switch ( pTask->iTask )
 	{
 	case TASK_RANGE_ATTACK1:
-		if (m_hEnemy != NULL && (m_hEnemy->IsPlayer()))
+		if( m_hEnemy && (m_hEnemy->IsPlayer()) )
 		{
 			pev->framerate = 1.5;
 		}
@@ -446,7 +446,7 @@ int	CBarney :: Classify ( void )
 //=========================================================
 void CBarney :: AlertSound( void )
 {
-	if ( m_hEnemy != NULL )
+	if( m_hEnemy )
 	{
 		if ( FOkToSpeak() )
 			PlaySentence( "BA_ATTACK", RANDOM_FLOAT(2.8, 3.2), VOL_NORM, ATTN_IDLE );
@@ -759,7 +759,7 @@ int CBarney :: TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, floa
 
 		// This is a heurstic to determine if the player intended to harm me
 		// If I have an enemy, we can't establish intent (may just be crossfire)
-		if ( m_hEnemy == NULL )
+		if( !m_hEnemy )
 		{
 			// If the player was facing directly at me, or I'm already suspicious, get mad
 			if( (m_afMemory & bits_MEMORY_SUSPICIOUS) || UTIL_IsFacing( pevAttacker, GetAbsOrigin() ))
@@ -915,7 +915,7 @@ Schedule_t* CBarney :: GetScheduleOfType ( int Type )
 	switch( Type )
 	{
 	case SCHED_ARM_WEAPON:
-		if ( m_hEnemy != NULL )
+		if( m_hEnemy )
 		{
 			// face enemy, then draw.
 			return slBarneyEnemyDraw;
@@ -950,7 +950,7 @@ Schedule_t* CBarney :: GetScheduleOfType ( int Type )
 			return psched;	
 
 	case SCHED_BARNEY_HOLSTER:
-		if ( m_hEnemy == NULL )
+		if( !m_hEnemy )
 			return slBarneyHolster;
 		break;
 
@@ -1021,10 +1021,10 @@ Schedule_t *CBarney :: GetSchedule ( void )
 			return GetScheduleOfType( SCHED_SMALL_FLINCH );
 		}
 
-		if ( m_fGunDrawn && m_hEnemy == NULL && m_flNextHolsterTime < gpGlobals->time )
+		if( m_fGunDrawn && !m_hEnemy && m_flNextHolsterTime < gpGlobals->time )
 				return GetScheduleOfType( SCHED_BARNEY_HOLSTER);
 	
-		if ( m_hEnemy == NULL && IsFollowing() )
+		if( !m_hEnemy && IsFollowing() )
 		{
 			if ( !m_hTargetEnt->IsAlive() )
 			{
@@ -1316,7 +1316,7 @@ void CAlice::AliceSetFollowing( void )
 			return;
 		}
 
-		if( m_hEnemy != NULL )
+		if( m_hEnemy )
 			m_IdealMonsterState = MONSTERSTATE_ALERT;
 
 		m_hTargetEnt = pPlayer;
@@ -1330,7 +1330,7 @@ void CAlice::AliceSetFollowing( void )
 			RouteClear(); // Stop him from walking toward the player
 		m_hTargetEnt = NULL;
 		// ClearSchedule();
-		if( m_hEnemy != NULL )
+		if( m_hEnemy )
 			m_IdealMonsterState = MONSTERSTATE_COMBAT;
 	}
 
@@ -1532,7 +1532,7 @@ Activity CAlice::GetSmallFlinchActivity( void )
 	}
 
 	// do we have a sequence for the ideal activity?
-	const bool bPistolPose = (m_fGunDrawn && m_hEnemy != NULL);
+	const bool bPistolPose = (m_fGunDrawn && m_hEnemy.Get() != NULL);
 	int iSequence = ACTIVITY_NOT_AVAILABLE;
 	switch( flinchActivity )
 	{
@@ -1748,7 +1748,7 @@ Schedule_t *CAlice :: GetSchedule ( void )
 				}
 			}
 
-			if ( m_fGunDrawn && (m_hEnemy == NULL) )
+			if( m_fGunDrawn && !m_hEnemy )
 			{
 				if (m_flIdleReloadTime < gpGlobals->time)
 				{
@@ -1759,7 +1759,7 @@ Schedule_t *CAlice :: GetSchedule ( void )
 				}
 			}
 
-			if ( m_hEnemy == NULL && IsFollowing() )
+			if( !m_hEnemy && IsFollowing() )
 			{
 				if ( !m_hTargetEnt->IsAlive() )
 				{
@@ -1802,7 +1802,7 @@ Schedule_t* CAlice :: GetScheduleOfType ( int Type )
 	switch( Type )
 	{
 	case SCHED_ARM_WEAPON:
-		if ( m_hEnemy != NULL )
+		if( m_hEnemy )
 			// face enemy, then draw.
 			return slBarneyEnemyDraw;
 		break;
@@ -1904,7 +1904,7 @@ void CAlice :: TalkInit()
 //=========================================================
 void CAlice :: AlertSound( void )
 {
-	if ( m_hEnemy != NULL )
+	if( m_hEnemy )
 	{
 		if ( NewEnemySentenceTime + 5 < gpGlobals->time )
 		{
@@ -1949,7 +1949,7 @@ void CAlice::Killed( entvars_t *pevAttacker, int iGib )
 void CAlice::SetActivity( Activity NewActivity )
 {
 	int	iSequence = ACTIVITY_NOT_AVAILABLE;
-	const bool bPistolPose = (m_fGunDrawn && m_hEnemy != NULL);
+	const bool bPistolPose = (m_fGunDrawn && m_hEnemy.Get() != NULL);
 
 	switch( NewActivity )
 	{

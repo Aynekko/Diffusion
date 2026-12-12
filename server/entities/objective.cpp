@@ -85,10 +85,10 @@ void CObjectiveChanger::Use(CBaseEntity* pActivator, CBaseEntity* pCaller, USE_T
 	}
 
 	if( HasSpawnFlags(SF_OBJECTIVE_CLEAR1) )
-		pPlayer->Objective = NULL;
+		pPlayer->Objective = iStringNull;
 
 	if( HasSpawnFlags( SF_OBJECTIVE_CLEAR2 ) )
-		pPlayer->Objective2 = NULL;
+		pPlayer->Objective2 = iStringNull;
 
 	if( !(HasSpawnFlags(SF_OBJECTIVE_NOSOUND)) )
 	{

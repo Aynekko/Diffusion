@@ -601,7 +601,7 @@ void CBaseDoor::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE use
 			if( m_iState == STATE_OFF )
 			{
 				// door should open
-				if( m_hActivator != NULL && m_hActivator->IsPlayer( ))
+				if( m_hActivator && m_hActivator->IsPlayer() )
 					m_hActivator->TakeHealth( m_bHealthValue, DMG_GENERIC );
 
 		 		PlayLockSounds( pev, &m_ls, FALSE, FALSE );
@@ -668,7 +668,7 @@ BOOL CBaseDoor::DoorActivate( void )
 	else
 	{
 		// door should open
-		if( m_hActivator != NULL && m_hActivator->IsPlayer( ))
+		if( m_hActivator && m_hActivator->IsPlayer() )
 			m_hActivator->TakeHealth( m_bHealthValue, DMG_GENERIC );
 
 		// play door unlock sounds
@@ -706,7 +706,7 @@ void CBaseDoor::DoorGoUp( void )
 		float sign = 1.0;
 
 		// !!! BUGBUG Triggered doors don't work with this yet
-		if( m_hActivator != NULL && m_bDoorTouched )
+		if( m_hActivator && m_bDoorTouched )
 		{
 			pevActivator = m_hActivator->pev;
 

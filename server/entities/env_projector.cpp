@@ -174,7 +174,7 @@ void CEnvProjector::Spawn(void)
 				ALERT( at_error, "env_projector \"%s\": unsupported texture extension!\n", GetTargetname() );
 		}
 		else
-;			pev->iuser1 |= CF_MOVIE;
+			pev->iuser1 |= CF_MOVIE;
 	}
 
 	Precache();

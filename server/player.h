@@ -669,7 +669,7 @@ public:
 	int m_iRagdollSequence;
 	float m_flRagdollFrame;
 	byte m_ragdollController[4];
-	byte m_ragdollBlending[4];
+	byte m_ragdollBlending[2];
 
 	bool bShowZoomHint;
 	bool bShowPuzzleTutorial;

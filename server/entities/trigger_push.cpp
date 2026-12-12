@@ -90,7 +90,7 @@ void CTriggerPush::Touch(CBaseEntity* pOther)
 	}
 
 	// FIXME: If something is hierarchically attached, should we try to push the parent?
-	if (pOther->m_hParent != NULL)
+	if( pOther->m_hParent )
 		return;
 
 	if( m_hGoalEnt )

@@ -122,7 +122,7 @@ void CEnvCable::Spawn( void )
 
 void CEnvCable::CalcBox( void )
 {
-	if( m_hTarget != NULL )
+	if( m_hTarget )
 		pev->vuser1 = m_hTarget->GetAbsOrigin();
 
 	// find points
@@ -166,7 +166,7 @@ void CEnvCable::CalcBoxThink( void )
 {
 	SetNextThink( 0.2f );
 
-	if( m_hTarget != NULL )
+	if( m_hTarget )
 	{
 		if( pev->origin == pev->oldorigin && m_hTarget->GetAbsOrigin() == pev->vuser1 )
 			return;
@@ -186,7 +186,7 @@ void CEnvCable::CollectTarget(void)
 {
 	m_hTarget = UTIL_FindEntityByTargetname( NULL, GetTarget() );
 
-	if( m_hTarget == NULL )
+	if( !m_hTarget )
 	{
 		ALERT( at_error, "env_cable at position (%f %f %f) without ending position! Removed.\n", pev->origin.x, pev->origin.y, pev->origin.z );
 		UTIL_Remove( this );

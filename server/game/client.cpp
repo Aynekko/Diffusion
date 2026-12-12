@@ -2060,7 +2060,7 @@ int AddToFullPack( struct entity_state_s *state, int e, edict_t *ent, edict_t *h
 		if( player )
 		{
 			CBasePlayer *pDead = (CBasePlayer *)GET_PRIVATE( ent );
-			if( pDead && pDead->m_hRagdollCorpse != NULL && !( pDead->m_afPhysicsFlags & PFLAG_OBSERVER ))
+			if( pDead && pDead->m_hRagdollCorpse && !( pDead->m_afPhysicsFlags & PFLAG_OBSERVER ))
 				followRagdoll = true;
 		}
 
@@ -2218,7 +2218,7 @@ int AddToFullPack( struct entity_state_s *state, int e, edict_t *ent, edict_t *h
 	// This non-player entity is being moved by the game .dll and not the physics simulation system
 	//  make sure that we interpolate it's position on the client if it moves
 	// diffusion - added check for player control. When the drone is stationary, it messes up the mouse movement.
-	if( !player && !pEntity->HasFlag( F_PLAYER_CONTROL ) && ent->v.animtime && ent->v.velocity == g_vecZero && pEntity->m_hParent == NULL )
+	if( !player && !pEntity->HasFlag( F_PLAYER_CONTROL ) && ent->v.animtime && ent->v.velocity == g_vecZero && !pEntity->m_hParent )
 		state->eflags |= EFLAG_SLERP;
 
 	if( FClassnameIs( &ent->v, "info_intermission" ))

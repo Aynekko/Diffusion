@@ -358,7 +358,7 @@ void CEnvBallEntity::Precache( void )
 
 void CEnvBallEntity::AnimateThink( void )
 {
-	if( m_hOwner == NULL )
+	if( !m_hOwner )
 		pev->owner = NULL;
 
 	if( (pev->fuser1 > 0) && (gpGlobals->time - pev->dmgtime > pev->fuser1) )
@@ -540,7 +540,7 @@ void CEnvBallEntity::ClearEffects( void )
 	STOP_SOUND( ENT( pev ), CHAN_BODY, "comball/fly_loop.wav" );
 
 	// notify our owner env_ball that we died
-	if( m_hOwner != NULL && FClassnameIs( m_hOwner, "env_ball" ) )
+	if( m_hOwner && FClassnameIs( m_hOwner, "env_ball" ) )
 		m_hOwner->m_iCounter--;
 }
 
@@ -649,7 +649,7 @@ END_DATADESC()
 
 void CEnvBallEntitySoldier::AnimateThink( void )
 {
-	if( m_hOwner == NULL )
+	if( !m_hOwner )
 		pev->owner = NULL;
 	else
 	{
@@ -913,7 +913,7 @@ END_DATADESC()
 
 void CEnvBallEntityPlayer::AnimateThink( void )
 {
-	if( m_hOwner == NULL )
+	if( !m_hOwner )
 		pev->owner = NULL;
 
 	SetNextThink( 0 );
@@ -1098,7 +1098,7 @@ bool CEnvBallEntityPlayer::IsAttractiveTarget( CBaseEntity *pEntity )
 
 	if( !g_pGameRules->IsMultiplayer() ) // singleplayer
 	{
-		if( m_hOwner != NULL )
+		if( m_hOwner )
 		{
 			// Things we check if this ball has an owner that's not an NPC.
 			if( m_hOwner->IsPlayer() )

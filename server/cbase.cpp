@@ -831,7 +831,7 @@ void CBaseEntity :: SetModel( const char *model )
 
 void CBaseEntity::UnlinkFromParent( void )
 {
-	if( m_hParent == NULL )
+	if( !m_hParent )
 		return;
 
 	if( m_hParent->IsPlayer( ))
@@ -1317,7 +1317,7 @@ void CBaseEntity :: ReportInfo( void )
 
 	Msg( "\n" );
 
-	if( m_hParent != NULL )
+	if( m_hParent )
 	{
 		Msg( "Parent: " );
 		m_hParent->ReportInfo();
@@ -1535,7 +1535,7 @@ int CBaseEntity::Restore( CRestore &restore )
 	{
 		Vector parentSpaceOffset = restore.modelSpaceOffset;
 
-		if( m_hParent == NULL )
+		if( !m_hParent )
 		{
 			// parent is the world, so parent space is worldspace
 			// so update with the worldspace leveltransition transform

@@ -601,7 +601,7 @@ void CDrone::HandleAnimEvent( MonsterEvent_t *pEvent )
 
 void CDrone::PrescheduleThink( void )
 {
-	if( InSquad() && m_hEnemy != NULL )
+	if( InSquad() && m_hEnemy )
 	{
 		if( HasConditions( bits_COND_SEE_ENEMY ) )
 			MySquadLeader()->m_flLastEnemySightTime = gpGlobals->time; // update the squad's last enemy sighting time.
@@ -1164,7 +1164,7 @@ void CDrone::RunTask( Task_t *pTask )
 	{
 		while( m_flShootTime < m_flShootEnd && m_flShootTime < gpGlobals->time )
 		{
-			if( m_hEnemy != NULL && m_hEnemy->IsAlive() )
+			if( m_hEnemy && m_hEnemy->IsAlive() )
 			{
 				Vector vecShootOrigin = GetGunPosition();
 				Vector vecShootDir = ShootAtEnemy( vecShootOrigin );
@@ -1329,12 +1329,12 @@ void CDrone::RunTask( Task_t *pTask )
 	case TASK_WAIT_FACE_ENEMY:
 	case TASK_WAIT_PVS:
 	case TASK_DRONE_HOVER:
-		if( m_hEnemy != NULL )
+		if( m_hEnemy )
 		{
 			MakeIdealYaw( m_vecEnemyLKP );
 			ChangeYaw( pev->yaw_speed );
 		}
-		else if( m_hTargetEnt != NULL ) // diffusion - look to my scripted_sequence
+		else if( m_hTargetEnt ) // diffusion - look to my scripted_sequence
 		{
 			MakeIdealYaw( m_hTargetEnt->GetAbsOrigin() );
 			ChangeYaw( 20 );// pev->yaw_speed // turn slowly. !!!this must be a editable value.
@@ -1346,7 +1346,7 @@ void CDrone::RunTask( Task_t *pTask )
 		// diffusion - end of the pause between two moves. Also cut it short if the enemy rushes in
 		if( pTask->iTask == TASK_DRONE_HOVER )
 		{
-			if( gpGlobals->time >= m_flWaitFinished || m_hEnemy == NULL || EnemyTooClose() )
+			if( gpGlobals->time >= m_flWaitFinished || !m_hEnemy || EnemyTooClose() )
 				TaskComplete();
 		}
 
@@ -1388,7 +1388,7 @@ void CDrone::RunTask( Task_t *pTask )
 			break;
 		}
 
-		if( m_hTargetEnt == NULL )
+		if( !m_hTargetEnt )
 			TaskFail();
 		else
 		{
@@ -1409,7 +1409,7 @@ void CDrone::RunTask( Task_t *pTask )
 			}
 			else
 			{
-				if( m_hEnemy != NULL )
+				if( m_hEnemy )
 				{
 					MakeIdealYaw( m_hEnemy->GetAbsOrigin() );
 					ChangeYaw( 50 );
@@ -1890,7 +1890,7 @@ void CDrone::CheckIncomingFire( void )
 
 	m_flNextAimCheck = gpGlobals->time + RANDOM_FLOAT( 0.12f, 0.18f );
 
-	if( m_MonsterState != MONSTERSTATE_COMBAT || m_hEnemy == NULL )
+	if( m_MonsterState != MONSTERSTATE_COMBAT || !m_hEnemy )
 		return;
 
 	if( m_flPendingEvade > 0 || m_flEvadeEnd > 0 || m_iEvadeCharges <= 0 || gpGlobals->time < m_flNextEvadeTime )
@@ -2600,7 +2600,7 @@ void CDroneAlien::RunTask( Task_t *pTask )
 	{
 		while( m_flShootTime < m_flShootEnd && m_flShootTime < gpGlobals->time )
 		{
-			if( m_hEnemy != NULL && m_hEnemy->IsAlive() )
+			if( m_hEnemy && m_hEnemy->IsAlive() )
 			{
 				Vector	vecGunPos;
 				Vector	vecGunAngles;
@@ -2671,13 +2671,13 @@ void CDroneAlien::RunTask( Task_t *pTask )
 	case TASK_WAIT_FACE_ENEMY:
 	case TASK_WAIT_PVS:
 	case TASK_DRONE_HOVER:
-		if( m_hEnemy != NULL )
+		if( m_hEnemy )
 		{
 			MakeIdealYaw( m_vecEnemyLKP );
 			ChangeYaw( pev->yaw_speed );
 		}
 
-		if( m_hTargetEnt != NULL ) // diffusion - look to my scripted_sequence
+		if( m_hTargetEnt ) // diffusion - look to my scripted_sequence
 		{
 			MakeIdealYaw( m_hTargetEnt->GetAbsOrigin() );
 			ChangeYaw( 20 );// pev->yaw_speed // turn slowly. !!!this must be a editable value.
@@ -2689,7 +2689,7 @@ void CDroneAlien::RunTask( Task_t *pTask )
 		// diffusion - end of the pause between two moves. Also cut it short if the enemy rushes in
 		if( pTask->iTask == TASK_DRONE_HOVER )
 		{
-			if( gpGlobals->time >= m_flWaitFinished || m_hEnemy == NULL || EnemyTooClose() )
+			if( gpGlobals->time >= m_flWaitFinished || !m_hEnemy || EnemyTooClose() )
 				TaskComplete();
 		}
 
@@ -2862,7 +2862,7 @@ int CDroneAlien::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, fl
 	//	vecSparkOrigin.x -= 32; 
 	//	UTIL_DoSparkNoSound( pev, vecSparkOrigin);
 	//------------------------------------------------
-	if( m_hEnemy == NULL )
+	if( !m_hEnemy )
 	{
 		if( pevAttacker )
 		{
@@ -3184,7 +3184,7 @@ void CAlienShip::RunTask( Task_t *pTask )
 	case TASK_WAIT_FACE_ENEMY:
 	case TASK_WAIT_PVS:
 	{
-		if( m_hTargetEnt != NULL ) // diffusion - look to my scripted_sequence
+		if( m_hTargetEnt ) // diffusion - look at my scripted_sequence
 		{
 			MakeIdealYaw( m_hTargetEnt->GetAbsOrigin() );
 			ChangeYaw( 20 );// pev->yaw_speed // turn slowly. !!!this must be a editable value.
@@ -3247,7 +3247,7 @@ void CAlienShip::RunAI( void )
 	{
 		if( m_flShootTime < m_flShootEnd && m_flShootTime < gpGlobals->time )
 		{
-			if( m_hEnemy != NULL && m_hEnemy->IsAlive() && FInViewCone( m_hEnemy, 0.5 ) ) // ship has full field of view, so we must do another check for shooting
+			if( m_hEnemy && m_hEnemy->IsAlive() && FInViewCone( m_hEnemy, 0.5 ) ) // ship has full field of view, so we must do another check for shooting
 			{
 				Vector	vecGunPos;
 				Vector	vecGunAngles;
@@ -3339,7 +3339,7 @@ void CAlienShip::RunAI( void )
 						pDrone->m_iClass = m_iClass; // do not shoot at the owner!!!
 						// make the drone aware of the enemy which alien ship was angry at
 						// even if the drone didn't see him at the moment of spawn.
-						if( m_hEnemy != NULL )
+						if( m_hEnemy )
 						{
 							pDrone->SetEnemy( m_hEnemy );
 							pDrone->SetConditions( bits_COND_NEW_ENEMY );
@@ -3379,7 +3379,7 @@ void CAlienShip::RunAI( void )
 		}
 	}
 
-	if( m_hEnemy != NULL )
+	if( m_hEnemy )
 	{
 		MakeIdealYaw( m_vecEnemyLKP );
 		ChangeYaw( pev->yaw_speed );
@@ -3387,7 +3387,7 @@ void CAlienShip::RunAI( void )
 
 	if( !m_bInCombat && (gpGlobals->time > NextAttackTime) && HasConditions( bits_COND_CAN_RANGE_ATTACK1 ) )
 	{
-		if( ResetAttack && (m_hEnemy != NULL) )
+		if( ResetAttack && m_hEnemy )
 		{
 			m_flShootTime = gpGlobals->time;
 			m_flShootEnd = m_flShootTime + 4;
@@ -3705,7 +3705,7 @@ void CAlienZapBall::ExplodeTouch( CBaseEntity *pOther )
 	if( pOther->pev->takedamage )
 	{
 		entvars_t *pevOwner;
-		if( m_hOwner != NULL )
+		if( m_hOwner )
 			pevOwner = m_hOwner->pev;
 		else
 			pevOwner = pev;
@@ -3830,7 +3830,7 @@ void CAlienZapShotgun::ExplodeTouch( CBaseEntity *pOther )
 	if( pOther->pev->takedamage )
 	{
 		entvars_t *pevOwner;
-		if( m_hOwner != NULL )
+		if( m_hOwner )
 		{
 			pevOwner = m_hOwner->pev;
 		}
@@ -4002,7 +4002,7 @@ void CAlienSuperBall::HuntThink( void )
 	Vector vecOrigin = GetAbsOrigin();
 
 	// check world boundaries
-	if( gpGlobals->time - pev->dmgtime > 5 || pev->renderamt < 64 || m_hEnemy == NULL || m_hOwner == NULL || !IsInWorld( FALSE ) )
+	if( gpGlobals->time - pev->dmgtime > 5 || pev->renderamt < 64 || !m_hEnemy || !m_hOwner || !IsInWorld( FALSE ) )
 	{
 		SetTouch( NULL );
 		STOP_SOUND( ENT( pev ), CHAN_STATIC, "weapons/alien_superball.wav" );

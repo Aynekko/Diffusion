@@ -177,7 +177,7 @@ void CTriggerMultikiller::KillEntity( CBaseEntity *pKillEnt, string_t KillTarget
 			while( pChild )
 			{
 				CBaseEntity *pNext = pChild->m_hNextChild;
-				KillEntity( pChild, NULL, true );
+				KillEntity( pChild, iStringNull, true );
 				pChild = pNext;
 			}
 		}

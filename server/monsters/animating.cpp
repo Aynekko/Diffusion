@@ -429,7 +429,7 @@ void CBaseAnimating :: GetAttachment ( int iAttachment, Vector &origin, Vector &
 {
 	GET_ATTACHMENT( ENT(pev), iAttachment, origin, angles );
 
-	if( m_hParent != NULL )
+	if( m_hParent )
 	{
 		matrix4x4 parentSpace = GetParentToWorldTransform();
 		origin = parentSpace.VectorITransform( origin );
@@ -446,7 +446,7 @@ int CBaseAnimating :: GetAttachment ( const char *pszAttachment, Vector &origin,
 
 	GET_ATTACHMENT( edict(), nAttachment, origin, angles );
 
-	if( m_hParent != NULL )
+	if( m_hParent )
 	{
 		matrix4x4 parentSpace = GetParentToWorldTransform();
 		origin = parentSpace.VectorITransform( origin );

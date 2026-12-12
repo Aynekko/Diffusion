@@ -58,7 +58,7 @@ void CFuncWall::Spawn(void)
 	else if (m_iStyle <= -32)
 		LIGHT_STYLE(-m_iStyle, "z");
 
-	if (m_hParent != NULL || FClassnameIs(pev, "func_wall_toggle"))
+	if( m_hParent || FClassnameIs( pev, "func_wall_toggle" ) )
 		m_pUserData = WorldPhysic->CreateKinematicBodyFromEntity(this);
 	else
 		m_pUserData = WorldPhysic->CreateStaticBodyFromEntity(this);

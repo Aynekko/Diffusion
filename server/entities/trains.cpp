@@ -918,7 +918,7 @@ void CFuncTrain :: Next( void )
 
 	m_flWait = pTarg->GetDelay();
 
-	if( m_hCurrentTarget != NULL && m_hCurrentTarget->pev->speed != 0 )
+	if( m_hCurrentTarget && m_hCurrentTarget->pev->speed != 0 )
 	{
 		// don't copy speed from target if it is 0 (uninitialized)
 		pev->speed = m_hCurrentTarget->pev->speed;
@@ -3272,7 +3272,7 @@ void CGunTarget::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE us
 	{
 		pev->takedamage = DAMAGE_AIM;
 		m_hTargetEnt = GetNextTarget();
-		if ( m_hTargetEnt == NULL )
+		if( !m_hTargetEnt )
 			return;
 		pev->health = pev->max_health;
 		Next();

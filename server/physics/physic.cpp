@@ -1059,7 +1059,7 @@ void SV_UpdateBaseVelocity( CBaseEntity *pEntity )
 			{
 				Vector	new_basevel, m_vecPushDir;
 
-				if( pGround->m_hParent != NULL )
+				if( pGround->m_hParent )
 					m_vecPushDir = pGround->EntityToWorldTransform().VectorRotate( pGround->pev->movedir );
 				else m_vecPushDir = pGround->pev->movedir;
 
@@ -2131,7 +2131,7 @@ void SV_Physics_Step( CBaseEntity *pEntity )
 	float game_friction = CVAR_GET_FLOAT( "sv_friction" );
 	float game_stopspeed = CVAR_GET_FLOAT( "sv_stopspeed" );
 
-	if( pEntity->pev->flags & FL_FLOAT && pEntity->pev->waterlevel > 0 && pEntity->m_hParent == NULL )
+	if( pEntity->pev->flags & FL_FLOAT && pEntity->pev->waterlevel > 0 && !pEntity->m_hParent )
 	{
 		float buoyancy = SV_Submerged( pEntity ) * pEntity->pev->skin * gpGlobals->frametime;
 
@@ -2146,11 +2146,11 @@ void SV_Physics_Step( CBaseEntity *pEntity )
 	if( !wasonground && !( pEntity->pev->flags & FL_FLY ) && (!( pEntity->pev->flags & FL_SWIM ) || pEntity->pev->waterlevel <= 0 ))
 	{
 		// compound link, so we ignore gravity here
-		if( !inwater && pEntity->m_hParent == NULL )
+		if( !inwater && !pEntity->m_hParent )
 			SV_AddGravity( pEntity );
 	}
 
-	if( pEntity->m_hParent != NULL )
+	if( pEntity->m_hParent )
 		pEntity->SetAbsVelocity( g_vecZero );
 
 	CBaseEntity *pGround = pEntity->GetGroundEntity();

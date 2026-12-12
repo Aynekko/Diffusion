@@ -399,7 +399,7 @@ void CTalkMonster :: StartTask( Task_t *pTask )
 		break;
 
 	case TASK_TLK_IDEALYAW:
-		if (m_hTalkTarget != NULL)
+		if( m_hTalkTarget )
 		{
 			pev->yaw_speed = 60;
 			float yaw = VecToYaw(m_hTalkTarget->GetAbsOrigin() - GetAbsOrigin()) - GetAbsAngles().y;
@@ -471,7 +471,7 @@ void CTalkMonster :: StartTask( Task_t *pTask )
 		break;
 
 	case TASK_ALICE_FACE_FOLLOW:
-		if( m_hTargetEnt != NULL )
+		if( m_hTargetEnt )
 			MakeIdealYaw( m_hTargetEnt->GetAbsOrigin() );
 		else
 			TaskFail();
@@ -547,7 +547,7 @@ void CTalkMonster :: RunTask( Task_t *pTask )
 		break;
 
 	case TASK_ALICE_FACE_FOLLOW:
-		if( m_hTargetEnt != NULL )
+		if( m_hTargetEnt )
 		{
 			MakeIdealYaw( m_hTargetEnt->GetAbsOrigin() );
 			float diff = fabs( FlYawDiff() );
@@ -571,7 +571,7 @@ void CTalkMonster :: RunTask( Task_t *pTask )
 		break;
 
 	case TASK_TLK_EYECONTACT:
-		if (!IsMoving() && IsTalking() && m_hTalkTarget != NULL)
+		if( m_hTalkTarget && !IsMoving() && IsTalking() )
 		{
 			// ALERT( at_console, "waiting %f\n", m_flTalkTime - gpGlobals->time );
 			MakeIdealYaw( m_hTalkTarget->GetAbsOrigin() );
@@ -610,7 +610,7 @@ void CTalkMonster :: RunTask( Task_t *pTask )
 				RouteClear();		// Stop moving
 			}
 
-			if( m_flTalkTime > gpGlobals->time && m_hTalkTarget != NULL )
+			if( m_hTalkTarget && m_flTalkTime > gpGlobals->time )
 			{
 				IdleHeadTurn( m_hTalkTarget );
 			}
@@ -621,7 +621,7 @@ void CTalkMonster :: RunTask( Task_t *pTask )
 		}
 		break;
 	case TASK_WAIT_FOR_MOVEMENT:
-		if (IsTalking() && m_hTalkTarget != NULL)
+		if( m_hTalkTarget && IsTalking() )
 		{
 			// ALERT(at_console, "walking, talking\n");
 			IdleHeadTurn( m_hTalkTarget );
@@ -638,7 +638,7 @@ void CTalkMonster :: RunTask( Task_t *pTask )
 		}
 
 		CBaseMonster::RunTask( pTask );
-		if( TaskIsComplete() && !( IsTalking() && m_hTalkTarget != NULL ) )
+		if( TaskIsComplete() && !( IsTalking() && m_hTalkTarget ) )
 		{
 			ResetHeadTurn();
 		}
@@ -775,7 +775,7 @@ void CTalkMonster::LimitFollowers( CBaseEntity *pPlayer, int maxFollowers )
 float CTalkMonster::TargetDistance( void )
 {
 	// If we lose the player, or he dies, return a really large distance
-	if ( m_hTargetEnt == NULL || !m_hTargetEnt->IsAlive() )
+	if ( !m_hTargetEnt || !m_hTargetEnt->IsAlive() )
 		return 1e6;
 
 	return (m_hTargetEnt->GetAbsOrigin() - GetAbsOrigin()).Length();
@@ -1019,7 +1019,7 @@ int CTalkMonster :: FOkToSpeak( void )
 		return FALSE;
 
 	// don't talk if you're in combat
-	if (m_hEnemy != NULL && FVisible( m_hEnemy ))
+	if( m_hEnemy && FVisible( m_hEnemy ) )
 		return FALSE;
 
 	return TRUE;
@@ -1442,7 +1442,7 @@ void CTalkMonster::StopFollowing( BOOL clearSchedule )
 		m_hTargetEnt = NULL;
 		if ( clearSchedule )
 			ClearSchedule();
-		if ( m_hEnemy != NULL )
+		if ( m_hEnemy )
 			m_IdealMonsterState = MONSTERSTATE_COMBAT;
 	}
 }
@@ -1453,7 +1453,7 @@ void CTalkMonster::StartFollowing( CBaseEntity *pLeader )
 	if ( m_pCine )
 		m_pCine->CancelScript();
 
-	if ( m_hEnemy != NULL )
+	if ( m_hEnemy )
 		m_IdealMonsterState = MONSTERSTATE_ALERT;
 
 	m_hTargetEnt = pLeader;

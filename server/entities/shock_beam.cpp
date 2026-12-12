@@ -76,7 +76,7 @@ void CShock::Precache()
 void CShock::FlyThink()
 {
 	// without this it can crash the game.
-	if( m_hOwner == NULL )
+	if( !m_hOwner )
 		pev->owner = NULL;
 	else
 	{
