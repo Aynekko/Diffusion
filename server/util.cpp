@@ -874,7 +874,7 @@ CBaseEntity* UTIL_FindEntityByClassname(CBaseEntity* pStartEntity, const char* s
 	{
 		if (pEdict->free)	// Not in use
 			continue;
-		if (pEdict->v.classname == NULL)
+		if( pEdict->v.classname == iStringNull )
 			continue;
 		const char* name = STRING(pEdict->v.classname);
 		if (strcmp(szName, name))
@@ -889,7 +889,7 @@ CBaseEntity* UTIL_FindEntityByClassname(CBaseEntity* pStartEntity, const char* s
 		{
 			if (pEdict->free)	// Not in use
 				continue;
-			if (pEdict->v.classname == NULL)
+			if( pEdict->v.classname == iStringNull )
 				continue;
 			const char* name = STRING(pEdict->v.classname);
 			if (strcmp(szName, name))

@@ -825,7 +825,7 @@ void CBasePlayerWeapon::ItemPostFrame( void )
 {
 	// this can happen if we had nothing but one grenade, we threw it out, and viewmodel disappeared
 	// when we get another nade make it re-deploy
-	if( m_pPlayer->pev->viewmodel == NULL && iMaxClip() == -1 && m_pPlayer->m_rgAmmo[PrimaryAmmoIndex()] > 0 )
+	if( m_pPlayer->pev->viewmodel == iStringNull && iMaxClip() == -1 && m_pPlayer->m_rgAmmo[PrimaryAmmoIndex()] > 0 )
 		Deploy();
 	
 	if( m_pPlayer->m_afButtonPressed & IN_RELOAD )

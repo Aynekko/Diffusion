@@ -41,7 +41,7 @@
 #define	BARNEY_BODY_GUNDRAWN	1
 #define	BARNEY_BODY_GUNGONE		2
 
-typedef enum
+enum
 {
   SCHED_BARNEY_HOLSTER = LAST_TALKMONSTER_SCHEDULE + 1,
   SCHED_BARNEY_COVER_AND_RELOAD, // diffusion - grunt code
@@ -51,7 +51,7 @@ typedef enum
   SCHED_ALICE_GETBACKTOPLAYER
 };
  
-typedef enum
+enum
 {
   TASK_BARNEY_HOLSTER = LAST_TALKMONSTER_TASK + 1,
 };

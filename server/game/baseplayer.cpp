@@ -1234,7 +1234,8 @@ bool CBasePlayer::SpawnRagdollCorpse( void )
 	for( int i = 0; i < 4; i++ )
 	{
 		pCorpse->pev->controller[i] = m_ragdollController[i];
-		pCorpse->pev->blending[i] = m_ragdollBlending[i];
+		if( i < 2 )
+			pCorpse->pev->blending[i] = m_ragdollBlending[i];
 	}
 
 	pCorpse->SetAbsVelocity( GetAbsVelocity( ));

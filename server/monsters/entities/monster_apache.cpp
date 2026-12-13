@@ -465,7 +465,7 @@ void CApache :: HuntThink( void )
 
 	ShowDamage( );
 
-	if ( m_hGoalEnt == NULL && !FStringNull(pev->target) )// this monster has a target
+	if( !m_hGoalEnt && !FStringNull( pev->target ) ) // this monster has a target
 	{
 		m_hGoalEnt = UTIL_FindEntityByTargetname( NULL, STRING( pev->target ) );
 		if ( m_hGoalEnt )

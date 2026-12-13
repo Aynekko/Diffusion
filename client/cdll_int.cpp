@@ -152,7 +152,7 @@ static void InitFonts( void )
 		gHUD.iCharHeight = gHUD.m_scrinfo.iCharHeight;
 		return;
 	}
-
+	
 	gEngfuncs.pfnDrawCharacter = TTF_PfnDrawCharacter;
 	gEngfuncs.pfnDrawConsoleString = TTF_PfnDrawConsoleString;
 	gEngfuncs.pfnDrawSetTextColor = TTF_PfnSetTextColor;
@@ -182,13 +182,13 @@ so the HUD can reinitialize itself.
 */
 int HUD_VidInit(void)
 {	
+	InitFonts(); // must be first, because some HUD setups depend on char sizes
+
 	gHUD.VidInit();
 
 	R_VidInit();
 
 	V_VidInit();
-
-	InitFonts();
 
 	return 1;
 }
