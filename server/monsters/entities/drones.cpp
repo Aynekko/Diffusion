@@ -624,6 +624,11 @@ Schedule_t *CDrone::GetSchedule( void )
 
 	switch( m_MonsterState )
 	{
+	case MONSTERSTATE_ALERT:
+		// there's no flinch so face the attacker
+		if( HasConditions( bits_COND_LIGHT_DAMAGE | bits_COND_HEAVY_DAMAGE ) && fabs( FlYawDiff() ) >= (1.0 - m_flFieldOfView) * 60 )
+			return GetScheduleOfType( SCHED_ALERT_FACE );
+		break;
 	case MONSTERSTATE_COMBAT:
 	{
 		// dead enemy
@@ -1851,6 +1856,10 @@ void CDrone::QueueEvade( const Vector &vecThreatDir, float flDelay, float flChan
 void CDrone::OnAttacked( entvars_t *pevAttacker, const Vector &vecShotDir )
 {
 	if( !CanEvade() )
+		return;
+
+	// do not evade something you are not aware of
+	if( m_MonsterState != MONSTERSTATE_COMBAT || !m_hEnemy )
 		return;
 
 	Vector vecThreat = vecShotDir;
