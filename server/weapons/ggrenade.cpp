@@ -296,12 +296,16 @@ void CGrenade::DetonateUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_T
 			if( pActivator->edict() != pev->owner )
 				return; // not my satchel
 
-			// remove this satchel and give player one
-			CSatchelCharge *pCharge = (CSatchelCharge*)this;
-			pCharge->Deactivate();
 			CBasePlayer *pPlayer = (CBasePlayer*)pActivator;
-			if( pPlayer->GiveAmmo( 1, g_WpnAmmo[WEAPON_SATCHEL], SATCHEL_MAX_CARRY ) > 0 )
+			int bGaveAmmo = pPlayer->GiveAmmo( 1, g_WpnAmmo[WEAPON_SATCHEL], SATCHEL_MAX_CARRY );
+			if( bGaveAmmo > 0 )
 				PlayPickupSound( pPlayer );
+			else if( bGaveAmmo == -1 )
+				return; // ammo full?
+
+			// remove this satchel and give player one
+			CSatchelCharge *pCharge = (CSatchelCharge *)this;
+			pCharge->Deactivate();
 
 			// now perform search for our satchels. If we find at least one, don't hide the radio button
 			CBaseEntity *pSatchel = NULL;
