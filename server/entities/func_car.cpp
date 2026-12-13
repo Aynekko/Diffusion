@@ -3048,10 +3048,6 @@ void CCar::Camera(void)
 		if( bMouseHasMoved )
 		{
 			// get player's turn angle, see if it's changed
-			float CurY = hDriver->pev->v_angle.y;
-			float LastY = LastPlayerAngles.y;
-			float CurX = hDriver->pev->v_angle.x;
-			float LastX = LastPlayerAngles.x;
 			// check the direction of the camera movement
 			float deltaYaw = UTIL_AngleDiff( hDriver->pev->v_angle.y, LastPlayerAngles.y );
 			float deltaPitch = UTIL_AngleDiff( hDriver->pev->v_angle.x, LastPlayerAngles.x );
@@ -3157,22 +3153,25 @@ void CCar::Camera(void)
 		{
 			if( LastViewEnt != pCamera1->edict() )
 			{
+				if( pTankTower && LastViewEnt == pTankTower->edict() )
+				{
+					// adjust main camera X angle, because the tower's X was scaled
+					Vector a = hDriver->GetAbsAngles();
+					a.x = pTankTower->GetAbsAngles().x;
+					hDriver->SetAbsAngles( a );
+					hDriver->pev->fixangle = TRUE;
+				}
 				SetView( hDriver->edict(), pCamera1->edict() );
 				LastViewEnt = pCamera1->edict();
 			}
 		}
 
 		TraceResult CamTr;
-		Vector DriverAngles = hDriver->pev->v_angle;
 		Vector CamOrg;
 
 		if( bMouseHasMoved )
 		{
 			// get player's turn angle, see if it's changed
-			float CurY = hDriver->pev->v_angle.y;
-			float LastY = LastPlayerAngles.y;
-			float CurX = hDriver->pev->v_angle.x;
-			float LastX = LastPlayerAngles.x;
 			// check the direction of the camera movement
 			float deltaYaw = UTIL_AngleDiff( hDriver->pev->v_angle.y, LastPlayerAngles.y );
 			float deltaPitch = UTIL_AngleDiff( hDriver->pev->v_angle.x, LastPlayerAngles.x );
