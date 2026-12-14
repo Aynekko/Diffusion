@@ -98,6 +98,7 @@ struct RagdollConfigEntry
 struct PendingRagdoll
 {
 	int	entindex;
+	int	serialnumber;	// edict serial, to detect a recycled slot
 	int	numBones;	// 0 = nothing captured, sample the bones at spawn time
 	matrix4x4	boneWorld[MAXSTUDIOBONES];
 };
@@ -219,6 +220,7 @@ private:
 	void RagdollApplyWaterForces( void );
 	bool TracingStateChanges( physx::PxActor *actor ) const;
 	void HandleEvents();
+	void ApplyWaterContactForces();
 	int	ConvertEdgeToIndex( model_t *model, int edge );
 	physx::PxConvexMesh *ConvexMeshFromBmodel( entvars_t *pev, int modelindex );
 	physx::PxConvexMesh *ConvexMeshFromStudio( entvars_t *pev, int modelindex, int32_t body, int32_t skin );

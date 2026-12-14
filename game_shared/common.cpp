@@ -217,7 +217,7 @@ skipwhite:
 			}
 
 			if( len < token_size )
-				token[len] = c;
+				token[len] = static_cast<char>( c );
 			len++;
 		}
 	}
@@ -226,7 +226,7 @@ skipwhite:
 	if( c == '{' || c == '}' || c == ')' || c == '(' || c == '\'' || c == ',' || c == '|' )
 	{
 		if( len < token_size )
-			token[len] = c;
+			token[len] = static_cast<char>( c );
 		len++;
 
 		if( len < token_size )
@@ -240,7 +240,7 @@ skipwhite:
 	do
 	{
 		if( len < token_size )
-			token[len] = c;
+			token[len] = static_cast<char>( c );
 		data++;
 		len++;
 		c = ((unsigned char)*data);

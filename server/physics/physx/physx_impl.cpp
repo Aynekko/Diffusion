@@ -158,7 +158,8 @@ void CPhysicPhysX::InitPhysic( void )
 		m_pVisualDebugger = PxCreatePvd( *m_pFoundation );
 		PxPvdTransport *transport = PxDefaultPvdSocketTransportCreate( "127.0.0.1", 5425, 300 );
 		// connect() fails silently when PVD isn't listening yet, report it
-		bool pvdConnected = m_pVisualDebugger->connect( *transport, PxPvdInstrumentationFlag::eALL );
+		bool pvdConnected = m_pVisualDebugger && transport &&
+			m_pVisualDebugger->connect( *transport, PxPvdInstrumentationFlag::eALL );
 		ALERT( at_console, "PhysX: PVD connect to 127.0.0.1:5425 %s\n",
 			pvdConnected ? "OK" : "FAILED - start PVD and connect it BEFORE loading the map, not after" );
 	}
@@ -168,6 +169,7 @@ void CPhysicPhysX::InitPhysic( void )
 	if( !m_pPhysics )
 	{
 		ALERT( at_error, "InitPhysic: failed to initalize physics engine\n" );
+		FreePhysic();
 		GameInitNullPhysics();
 		return;
 	}
@@ -240,6 +242,13 @@ void CPhysicPhysX::InitPhysic( void )
 		};
 
 	m_pScene = m_pPhysics->createScene( sceneDesc );
+	if( !m_pScene )
+	{
+		ALERT( at_error, "InitPhysic: failed to create scene\n" );
+		FreePhysic();
+		GameInitNullPhysics();
+		return;
+	}
 
 	if( debugEnabled )
 	{
@@ -275,7 +284,11 @@ void CPhysicPhysX::FreePhysic( void )
 	if( m_pScene ) { m_pScene->release(); }
 	if( m_pCooking ) { m_pCooking->release(); }
 	if( m_pDispatcher ) { m_pDispatcher->release(); }
-	if( m_pPhysics ) { m_pPhysics->release(); }
+	if( m_pPhysics )
+	{
+		PxCloseExtensions(); // must go before PxPhysics is released
+		m_pPhysics->release();
+	}
 	if( m_pVisualDebugger )
 	{
 		PxPvdTransport *transport = m_pVisualDebugger->getTransport();
@@ -284,19 +297,27 @@ void CPhysicPhysX::FreePhysic( void )
 			transport->release();
 		}
 	}
-
-	PxCloseExtensions();
 	if( m_pFoundation ) { m_pFoundation->release(); }
 
 	m_eventHandler.reset();
 	m_contactModifyCallback.reset();
 	m_holdableController.reset();
 
+	// make sure to purge everything
 	m_pScene = nullptr;
 	m_pCooking = nullptr;
+	m_pDispatcher = nullptr;
 	m_pPhysics = nullptr;
 	m_pVisualDebugger = nullptr;
 	m_pFoundation = nullptr;
+	m_pSceneActor = nullptr;
+	m_pSceneMesh = nullptr;
+	m_pDefaultMaterial = nullptr;
+	m_pConveyorMaterial = nullptr;
+	m_numRagdolls = 0;
+	m_numPendingRagdolls = 0;
+	m_fLoaded = false;
+	m_flAccumulator = 0.0;
 }
 
 /*
@@ -336,12 +357,14 @@ void CPhysicPhysX::Update( float flTimeDelta )
 
 	HandleEvents();
 
-	m_flAccumulator += flTimeDelta;
+	// after a long lag, don't try to catch up with hundreds of substeps
+	m_flAccumulator = Q_min( m_flAccumulator + flTimeDelta, 0.25 );
 	while( m_flAccumulator > k_SimulationStepSize )
 	{
 		m_flAccumulator -= k_SimulationStepSize;
 		m_holdableController->ApplyForces();
 		RagdollApplyWaterForces();
+		ApplyWaterContactForces(); // forces are consumed by simulate() - apply them every substep
 		m_pScene->simulate( k_SimulationStepSize );
 		m_pScene->fetchResults( true );
 	}
@@ -701,9 +724,9 @@ PxConvexMesh *CPhysicPhysX::ConvexMeshFromStudio( entvars_t *pev, int modelindex
 	}
 
 	model_t *smodel = (model_t *)MODEL_HANDLE( modelindex );
-	studiohdr_t *phdr = (studiohdr_t *)smodel->cache.data;
+	studiohdr_t *phdr = smodel ? (studiohdr_t *)smodel->cache.data : NULL;
 
-	if( !phdr || phdr->numbones < 1 )
+	if( !phdr || phdr->numbones < 1 || phdr->numbones > MAXSTUDIOBONES )
 	{
 		ALERT( at_error, "CollisionFromStudio: bad model header\n" );
 		return NULL;
@@ -795,10 +818,6 @@ PxConvexMesh *CPhysicPhysX::ConvexMeshFromStudio( entvars_t *pev, int modelindex
 	Vector *pstudioverts = (Vector *)((byte *)phdr + psubmodel->vertindex);
 	Vector *m_verts = new Vector[psubmodel->numverts];
 	byte *pvertbone = ((byte *)phdr + psubmodel->vertinfoindex);
-	Vector *verts = new Vector[psubmodel->numverts * 8];	// allocate temporary vertices array
-	PxU32 *indices = new PxU32[psubmodel->numverts * 24];
-	int numVerts = 0, numElems = 0;
-	Vector tmp;
 
 	// setup all the vertices
 	for( int i = 0; i < psubmodel->numverts; i++ )
@@ -806,80 +825,21 @@ PxConvexMesh *CPhysicPhysX::ConvexMeshFromStudio( entvars_t *pev, int modelindex
 		m_verts[i] = bonetransform[pvertbone[i]].VectorTransform( pstudioverts[i] );
 	}
 
-	for( int j = 0; j < psubmodel->nummesh; j++ )
-	{
-		int i;
-		mstudiomesh_t *pmesh = (mstudiomesh_t *)((byte *)phdr + psubmodel->meshindex) + j;
-		short *ptricmds = (short *)((byte *)phdr + pmesh->triindex);
-
-		while( i = *(ptricmds++) )
-		{
-			int	vertexState = 0;
-			qboolean	tri_strip;
-
-			if( i < 0 )
-			{
-				tri_strip = false;
-				i = -i;
-			}
-			else
-			{
-				tri_strip = true;
-			}
-
-			for( ; i > 0; i--, ptricmds += 4 )
-			{
-				// build in indices
-				if( vertexState++ < 3 )
-				{
-					indices[numElems++] = numVerts;
-				}
-				else if( tri_strip )
-				{
-					// flip triangles between clockwise and counter clockwise
-					if( vertexState & 1 )
-					{
-						// draw triangle [n-2 n-1 n]
-						indices[numElems++] = numVerts - 2;
-						indices[numElems++] = numVerts - 1;
-						indices[numElems++] = numVerts;
-					}
-					else
-					{
-						// draw triangle [n-1 n-2 n]
-						indices[numElems++] = numVerts - 1;
-						indices[numElems++] = numVerts - 2;
-						indices[numElems++] = numVerts;
-					}
-				}
-				else
-				{
-					// draw triangle fan [0 n-1 n]
-					indices[numElems++] = numVerts - (vertexState - 1);
-					indices[numElems++] = numVerts - 1;
-					indices[numElems++] = numVerts;
-				}
-
-				verts[numVerts++] = m_verts[ptricmds[0]];
-			}
-		}
-	}
-
+	// a convex hull is computed from the points alone, no triangle list is needed
 	PxConvexMeshDesc meshDesc;
-	meshDesc.indices.count = numElems / 3;
-	meshDesc.indices.data = indices;
-	meshDesc.indices.stride = 3 * sizeof( PxU32 );
-	meshDesc.points.count = numVerts;
-	meshDesc.points.data = verts;
+	meshDesc.points.count = psubmodel->numverts;
+	meshDesc.points.data = m_verts;
 	meshDesc.points.stride = sizeof( Vector );
 	meshDesc.flags = PxConvexFlag::eCOMPUTE_CONVEX;
 
-	UserStream outputFileStream( cacheFileName, false );
-	bool status = m_pCooking->cookConvexMesh( meshDesc, outputFileStream );
+	bool status;
+	{
+		// must be flushed before the file is read back
+		UserStream outputFileStream( cacheFileName, false );
+		status = m_pCooking->cookConvexMesh( meshDesc, outputFileStream );
+	}
 
-	delete[] verts;
 	delete[] m_verts;
-	delete[] indices;
 
 	if( !status )
 	{
@@ -910,10 +870,10 @@ PxTriangleMesh *CPhysicPhysX::TriangleMeshFromStudio( entvars_t *pev, int modeli
 	}
 
 	model_t *smodel = (model_t *)MODEL_HANDLE( modelindex );
-	studiohdr_t *phdr = (studiohdr_t *)smodel->cache.data;
+	studiohdr_t *phdr = smodel ? (studiohdr_t *)smodel->cache.data : NULL;
 	int solidMeshes = 0;
 
-	if( !phdr || phdr->numbones < 1 )
+	if( !phdr || phdr->numbones < 1 || phdr->numbones > MAXSTUDIOBONES )
 	{
 		ALERT( at_error, "TriangleMeshFromStudio: bad model header\n" );
 		return NULL;
@@ -1019,21 +979,10 @@ PxTriangleMesh *CPhysicPhysX::TriangleMeshFromStudio( entvars_t *pev, int modeli
 		else { bonetransform[i] = bonetransform[pbone[i].parent].ConcatTransforms( bonematrix ); }
 	}
 
-	int colliderBodygroup = pev->body;
-	int totalVertSize = 0;
-	for( int i = 0; i < phdr->numbodyparts; i++ )
-	{
-		mstudiobodyparts_t *pbodypart = (mstudiobodyparts_t *)((byte *)phdr + phdr->bodypartindex) + i;
-		int32_t index = (pev->body / pbodypart->base) % pbodypart->nummodels;
-		mstudiomodel_t *psubmodel = (mstudiomodel_t *)((byte *)phdr + pbodypart->modelindex) + index;
-		totalVertSize += psubmodel->numverts;
-	}
-
-	Vector *verts = new Vector[totalVertSize * 8]; // allocate temporary vertices array
-	PxU32 *indices = new PxU32[totalVertSize * 24];
+	std::vector<Vector> verts;
+	std::vector<PxU32> indices;
 	int32_t skinNumber = bound( 0, pev->skin, phdr->numskinfamilies );
-	int numVerts = 0, numElems = 0;
-	Vector tmp;
+	int numVerts = 0;
 
 	for( int k = 0; k < phdr->numbodyparts; k++ )
 	{
@@ -1072,7 +1021,7 @@ PxTriangleMesh *CPhysicPhysX::TriangleMeshFromStudio( entvars_t *pev, int modeli
 				}
 			}
 
-			while( i = *(ptricmds++) )
+			while( (i = *(ptricmds++)) )
 			{
 				int	vertexState = 0;
 				bool tri_strip;
@@ -1092,7 +1041,7 @@ PxTriangleMesh *CPhysicPhysX::TriangleMeshFromStudio( entvars_t *pev, int modeli
 					// build in indices
 					if( vertexState++ < 3 )
 					{
-						indices[numElems++] = numVerts;
+						indices.push_back( numVerts );
 					}
 					else if( tri_strip )
 					{
@@ -1100,28 +1049,27 @@ PxTriangleMesh *CPhysicPhysX::TriangleMeshFromStudio( entvars_t *pev, int modeli
 						if( vertexState & 1 )
 						{
 							// draw triangle [n-2 n-1 n]
-							indices[numElems++] = numVerts - 2;
-							indices[numElems++] = numVerts - 1;
-							indices[numElems++] = numVerts;
+							indices.push_back( numVerts - 2 );
+							indices.push_back( numVerts - 1 );
+							indices.push_back( numVerts );
 						}
 						else
 						{
 							// draw triangle [n-1 n-2 n]
-							indices[numElems++] = numVerts - 1;
-							indices[numElems++] = numVerts - 2;
-							indices[numElems++] = numVerts;
+							indices.push_back( numVerts - 1 );
+							indices.push_back( numVerts - 2 );
+							indices.push_back( numVerts );
 						}
 					}
 					else
 					{
 						// draw triangle fan [0 n-1 n]
-						indices[numElems++] = numVerts - (vertexState - 1);
-						indices[numElems++] = numVerts - 1;
-						indices[numElems++] = numVerts;
+						indices.push_back( numVerts - (vertexState - 1) );
+						indices.push_back( numVerts - 1 );
+						indices.push_back( numVerts );
 					}
 
-					//	verts[numVerts++] = m_verts[ptricmds[0]];
-					verts[numVerts] = m_verts[ptricmds[0]];
+					verts.push_back( m_verts[ptricmds[0]] );
 					numVerts++;
 				}
 			}
@@ -1131,10 +1079,10 @@ PxTriangleMesh *CPhysicPhysX::TriangleMeshFromStudio( entvars_t *pev, int modeli
 	}
 
 	PxTriangleMeshDesc meshDesc;
-	meshDesc.triangles.data = indices;
-	meshDesc.triangles.count = numElems / 3;
+	meshDesc.triangles.data = indices.data();
+	meshDesc.triangles.count = (PxU32)(indices.size() / 3);
 	meshDesc.triangles.stride = 3 * sizeof( PxU32 );
-	meshDesc.points.data = verts;
+	meshDesc.points.data = verts.data();
 	meshDesc.points.count = numVerts;
 	meshDesc.points.stride = sizeof( Vector );
 	meshDesc.flags = PxMeshFlag::eFLIPNORMALS;
@@ -1145,10 +1093,12 @@ PxTriangleMesh *CPhysicPhysX::TriangleMeshFromStudio( entvars_t *pev, int modeli
 	PX_ASSERT( res );
 #endif
 
-	UserStream outputFileStream( cacheFilePath, false );
-	bool status = m_pCooking->cookTriangleMesh( meshDesc, outputFileStream );
-	delete[] verts;
-	delete[] indices;
+	bool status;
+	{
+		// must be flushed before the file is read back
+		UserStream outputFileStream( cacheFilePath, false );
+		status = m_pCooking->cookTriangleMesh( meshDesc, outputFileStream );
+	}
 
 	if( !status )
 	{
@@ -1328,7 +1278,7 @@ bool CPhysicPhysX::CheckCollision( physx::PxRigidActor *pActor )
 	if( pActor->getNbShapes() > 0 )
 	{
 		shapes.resize( pActor->getNbShapes() );
-		pActor->getShapes( &shapes[0], shapes.size() );
+		pActor->getShapes( &shapes[0], static_cast<PxU32>(shapes.size()) );
 		for( PxShape *shape : shapes )
 		{
 			if( shape->getFlags() & PxShapeFlag::eSIMULATION_SHAPE ) {
@@ -1350,10 +1300,13 @@ void CPhysicPhysX::ToggleCollision( physx::PxRigidActor *pActor, bool enabled )
 {
 	std::vector<PxShape *> shapes;
 	shapes.resize( pActor->getNbShapes() );
-	pActor->getShapes( &shapes[0], shapes.size() );
+	if( shapes.empty() ) {
+		return;
+	}
+	pActor->getShapes( &shapes[0], static_cast<PxU32>(shapes.size()) );
 
 	if( TracingStateChanges( pActor ) ) {
-		ALERT( at_console, "PhysX: ToggleCollision( actor = %x, state = %s )\n", pActor, enabled ? "true" : "false" );
+		ALERT( at_console, "PhysX: ToggleCollision( actor = %p, state = %s )\n", pActor, enabled ? "true" : "false" );
 	}
 
 	for( PxShape *shape : shapes )
@@ -1384,15 +1337,23 @@ void *CPhysicPhysX::CreateBodyFromEntity( CBaseEntity *pObject )
 	}
 
 	PxRigidDynamic *pActor = m_pPhysics->createRigidDynamic( PxTransform( PxIdentity ) );
+	if( !pActor )
+	{
+		ALERT( at_error, "failed to create rigidbody from entity %s\n", pObject->GetClassname() );
+		pCollision->release();
+		return NULL;
+	}
+
 	PxMeshScale scale( pObject->GetScale() );
 	PxShape *pShape = PxRigidActorExt::createExclusiveShape( *pActor, PxConvexMeshGeometry( pCollision, scale ), *m_pDefaultMaterial );
 
 	// shape holds its own reference now
 	pCollision->release();
 
-	if( !pActor )
+	if( !pShape )
 	{
-		ALERT( at_error, "failed to create rigidbody from entity %s\n", pObject->GetClassname() );
+		ALERT( at_error, "failed to create shape for entity %s\n", pObject->GetClassname() );
+		pActor->release();
 		return NULL;
 	}
 
@@ -2178,6 +2139,7 @@ void *CPhysicPhysX::CreateRagdollEntity( CBaseEntity *pObject )
 	// spawn deferred, restore paths call this before the world is set up
 	PendingRagdoll &pending = m_pendingRagdolls[m_numPendingRagdolls];
 	pending.entindex = entindex;
+	pending.serialnumber = pObject->edict()->serialnumber;
 	pending.numBones = 0;
 
 	// capture the pose now, the death sequence replaces the live animation before the deferred spawn runs
@@ -2691,6 +2653,11 @@ void *CPhysicPhysX::SpawnRagdoll( CBaseEntity *pObject, const PendingRagdoll *pP
 			pushSpeed = pushMax;
 		}
 
+		if( part == -1 || !rag.bodies[part] )
+		{
+			part = 1; // fall back to torso
+		}
+
 		PxRigidDynamic *pHitBody = rag.bodies[part];
 		PxVec3 pxHitPos( hitPos.x, hitPos.y, hitPos.z );
 		PxVec3 impulse = PxVec3( hitDir.x, hitDir.y, hitDir.z ) * (pushSpeed * pHitBody->getMass());
@@ -2990,6 +2957,26 @@ void *CPhysicPhysX::SpawnRagdoll( CBaseEntity *pObject, const PendingRagdoll *pP
 
 	EnforceRagdollLimit( rag.isPlayer, 1 );
 
+	// players and NPCs have separate caps but share same array
+	while( m_numRagdolls >= MAX_RAGDOLLS )
+	{
+		int oldest = 0;
+		for( int i = 1; i < m_numRagdolls; i++ )
+		{
+			if( m_ragdolls[i].spawnTime < m_ragdolls[oldest].spawnTime )
+				oldest = i;
+		}
+
+		edict_t *pOldEdict = INDEXENT( m_ragdolls[oldest].entindex );
+		bool validEdict = (pOldEdict && !pOldEdict->free && pOldEdict->serialnumber == m_ragdolls[oldest].serialnumber);
+
+		ReleaseRagdoll( oldest, true );
+
+		CBaseEntity *pOldEntity = validEdict ? CBaseEntity::Instance( pOldEdict ) : NULL;
+		if( pOldEntity )
+			UTIL_Remove( pOldEntity );
+	}
+
 	m_ragdolls[m_numRagdolls++] = rag;
 	m_flRagdollUpdateTime = 0.0f;
 
@@ -3229,7 +3216,8 @@ void CPhysicPhysX::UpdateRagdolls( void )
 		const PendingRagdoll &pending = m_pendingRagdolls[p];
 
 		edict_t *pEdict = INDEXENT( pending.entindex );
-		if( !pEdict || pEdict->free )
+		// the corpse may be gone and its slot reused since it was queued
+		if( !pEdict || pEdict->free || pEdict->serialnumber != pending.serialnumber )
 		{
 			continue;
 		}
@@ -3579,13 +3567,19 @@ void *CPhysicPhysX::CreateTriggerFromEntity( CBaseEntity *pEntity )
 {
 	PxBoxGeometry boxGeometry;
 	boxGeometry.halfExtents = pEntity->pev->size / 2.0f;
-	Vector centerOrigin = pEntity->pev->mins + pEntity->pev->size / 2.0f;
+	Vector centerOrigin = pEntity->GetAbsOrigin() + pEntity->pev->mins + pEntity->pev->size / 2.0f;
 	PxRigidDynamic *pActor = m_pPhysics->createRigidDynamic( PxTransform( centerOrigin ) );
-	PxShape *pShape = PxRigidActorExt::createExclusiveShape( *pActor, boxGeometry, *m_pDefaultMaterial );
-
 	if( !pActor )
 	{
 		ALERT( at_error, "failed to create trigger actor from entity %s\n", pEntity->GetClassname() );
+		return NULL;
+	}
+
+	PxShape *pShape = PxRigidActorExt::createExclusiveShape( *pActor, boxGeometry, *m_pDefaultMaterial );
+	if( !pShape )
+	{
+		ALERT( at_error, "failed to create trigger shape for entity %s\n", pEntity->GetClassname() );
+		pActor->release();
 		return NULL;
 	}
 
@@ -3671,7 +3665,7 @@ bool CPhysicPhysX::UpdateActorPos( CBaseEntity *pEntity )
 	pRigidActor->setGlobalPose( pose );
 
 	PxRigidDynamic *pRigidDynamic = pActor->is<PxRigidDynamic>();
-	if( !(pRigidDynamic->getRigidBodyFlags() & PxRigidBodyFlag::eKINEMATIC) )
+	if( pRigidDynamic && !(pRigidDynamic->getRigidBodyFlags() & PxRigidBodyFlag::eKINEMATIC) )
 	{
 		pRigidDynamic->setLinearVelocity( pEntity->GetLocalVelocity() );
 		pRigidDynamic->setAngularVelocity( pEntity->GetLocalAvelocity() );
@@ -3907,6 +3901,11 @@ void *CPhysicPhysX::RestoreBody( CBaseEntity *pEntity )
 	if( pEntity->m_pUserData )
 		RemoveBody( pEntity->edict() );
 
+	if( pEntity->m_iActorType == ACTOR_TRIGGER )
+	{
+		return CreateTriggerFromEntity( pEntity );
+	}
+
 	PxShape *pShape;
 	PxRigidActor *pActor;
 	PxTransform pose;
@@ -3917,8 +3916,14 @@ void *CPhysicPhysX::RestoreBody( CBaseEntity *pEntity )
 		angles = g_vecZero;	// no angles for NPC and client
 	}
 
+	Vector origin = pEntity->GetAbsOrigin();
+	if( pEntity->m_iActorType == ACTOR_CHARACTER && pEntity->IsMonster() )
+	{
+		origin.z += pEntity->pev->maxs.z / 2.0f; // same offset as CreateBoxFromEntity
+	}
+
 	float mat[16];
-	matrix4x4 m( pEntity->GetAbsOrigin(), angles, 1.0f );
+	matrix4x4 m( origin, angles, 1.0f );
 	m.CopyToArray( mat );
 	pose = PxTransform( PxMat44( mat ) );
 
@@ -4032,7 +4037,9 @@ void *CPhysicPhysX::RestoreBody( CBaseEntity *pEntity )
 			pRigidBody->setRigidBodyFlag( PxRigidBodyFlag::eENABLE_SPECULATIVE_CCD, CVAR_GET_FLOAT( "phys_ccd" ) != 0.0f );
 		}
 
-		if( pEntity->m_iActorType != ACTOR_KINEMATIC )
+		// velocities can't be set on kinematics, which includes character boxes
+		const bool kinematic = pRigidBody->getRigidBodyFlags() & PxRigidBodyFlag::eKINEMATIC;
+		if( !kinematic )
 		{
 			pRigidBody->setLinearVelocity( pEntity->GetAbsVelocity() );
 			pRigidBody->setAngularVelocity( pEntity->GetAbsAvelocity() );
@@ -4044,7 +4051,11 @@ void *CPhysicPhysX::RestoreBody( CBaseEntity *pEntity )
 			density = MetricDensityToEngine( CVAR_GET_FLOAT( "phys_density_default" ) );
 		}
 
-		PxRigidBodyExt::updateMassAndInertia( *pRigidBody, density );
+		// mass can't be computed from the triangle meshes used by kinematic movers
+		if( pEntity->m_iActorType != ACTOR_KINEMATIC )
+		{
+			PxRigidBodyExt::updateMassAndInertia( *pRigidBody, density );
+		}
 		if( pEntity->m_fFreezed && pEntity->m_iActorType == ACTOR_DYNAMIC )
 		{
 			bPutToSleep = true;
@@ -4058,7 +4069,7 @@ void *CPhysicPhysX::RestoreBody( CBaseEntity *pEntity )
 	m_pScene->addActor( *pActor );
 
 	// must go after addActor
-	if( bPutToSleep )
+	if( bPutToSleep && !(pRigidBody->getRigidBodyFlags() & PxRigidBodyFlag::eKINEMATIC) )
 		pRigidBody->putToSleep();
 
 	return pActor;
@@ -4081,15 +4092,19 @@ void CPhysicPhysX::SetAngles( CBaseEntity *pEntity, const Vector &angles )
 
 	if( TracingStateChanges( pActor ) )
 	{
-		ALERT( at_console, "PhysX: SetAngles( entity = %x, angles = (%.2f, %.2f, %.2f) )\n",
+		ALERT( at_console, "PhysX: SetAngles( entity = %p, angles = (%.2f, %.2f, %.2f) )\n",
 			pEntity, angles.x, angles.y, angles.z );
 	}
 
 	matrix3x3 m( angles );
-	PxRigidDynamic *pRigidDynamic = pActor->is<PxRigidDynamic>();
-	PxTransform transform = pRigidDynamic->getGlobalPose();
+	PxRigidActor *pRigidActor = pActor->is<PxRigidActor>();
+	if( !pRigidActor )
+	{
+		return;
+	}
+	PxTransform transform = pRigidActor->getGlobalPose();
 	transform.q = PxQuat( PxMat33( m ) );
-	pRigidDynamic->setGlobalPose( transform );
+	pRigidActor->setGlobalPose( transform );
 }
 
 /*
@@ -4109,14 +4124,18 @@ void CPhysicPhysX::SetOrigin( CBaseEntity *pEntity, const Vector &origin )
 
 	if( TracingStateChanges( pActor ) )
 	{
-		ALERT( at_console, "PhysX: SetOrigin( entity = %x, origin = (%.2f, %.2f, %.2f) )\n",
+		ALERT( at_console, "PhysX: SetOrigin( entity = %p, origin = (%.2f, %.2f, %.2f) )\n",
 			pEntity, origin.x, origin.y, origin.z );
 	}
 
-	PxRigidDynamic *pRigidDynamic = pActor->is<PxRigidDynamic>();
-	PxTransform transform = pRigidDynamic->getGlobalPose();
+	PxRigidActor *pRigidActor = pActor->is<PxRigidActor>();
+	if( !pRigidActor )
+	{
+		return;
+	}
+	PxTransform transform = pRigidActor->getGlobalPose();
 	transform.p = origin;
-	pRigidDynamic->setGlobalPose( transform );
+	pRigidActor->setGlobalPose( transform );
 }
 
 /*
@@ -4136,11 +4155,15 @@ void CPhysicPhysX::SetVelocity( CBaseEntity *pEntity, const Vector &velocity )
 
 	if( TracingStateChanges( pActor ) )
 	{
-		ALERT( at_console, "PhysX: SetVelocity( entity = %x, velocity = (%.2f, %.2f, %.2f) )\n",
+		ALERT( at_console, "PhysX: SetVelocity( entity = %p, velocity = (%.2f, %.2f, %.2f) )\n",
 			pEntity, velocity.x, velocity.y, velocity.z );
 	}
 
 	PxRigidDynamic *pRigidDynamic = pActor->is<PxRigidDynamic>();
+	if( !pRigidDynamic || (pRigidDynamic->getRigidBodyFlags() & PxRigidBodyFlag::eKINEMATIC) )
+	{
+		return;
+	}
 	pRigidDynamic->setLinearVelocity( velocity );
 }
 
@@ -4161,11 +4184,15 @@ void CPhysicPhysX::SetAvelocity( CBaseEntity *pEntity, const Vector &velocity )
 
 	if( TracingStateChanges( pActor ) )
 	{
-		ALERT( at_console, "PhysX: SetAvelocity( entity = %x, velocity = (%.2f, %.2f, %.2f) )\n",
+		ALERT( at_console, "PhysX: SetAvelocity( entity = %p, velocity = (%.2f, %.2f, %.2f) )\n",
 			pEntity, velocity.x, velocity.y, velocity.z );
 	}
 
 	PxRigidDynamic *pRigidDynamic = pActor->is<PxRigidDynamic>();
+	if( !pRigidDynamic || (pRigidDynamic->getRigidBodyFlags() & PxRigidBodyFlag::eKINEMATIC) )
+	{
+		return;
+	}
 	pRigidDynamic->setAngularVelocity( velocity );
 }
 
@@ -4186,11 +4213,15 @@ void CPhysicPhysX::MoveObject( CBaseEntity *pEntity, const Vector &finalPos )
 
 	if( TracingStateChanges( pActor ) )
 	{
-		ALERT( at_console, "PhysX: MoveObject( entity = %x, finalPos = (%.2f, %.2f, %.2f) )\n",
+		ALERT( at_console, "PhysX: MoveObject( entity = %p, finalPos = (%.2f, %.2f, %.2f) )\n",
 			pEntity, finalPos.x, finalPos.y, finalPos.z );
 	}
 
 	PxRigidDynamic *pRigidDynamic = pActor->is<PxRigidDynamic>();
+	if( !pRigidDynamic || !(pRigidDynamic->getRigidBodyFlags() & PxRigidBodyFlag::eKINEMATIC) )
+	{
+		return;	// only kinematic bodies accept a target
+	}
 	PxTransform pose = pRigidDynamic->getGlobalPose();
 	pose.p = finalPos;
 	pRigidDynamic->setKinematicTarget( pose );
@@ -4213,11 +4244,15 @@ void CPhysicPhysX::RotateObject( CBaseEntity *pEntity, const Vector &finalAngle 
 
 	if( TracingStateChanges( pActor ) )
 	{
-		ALERT( at_console, "PhysX: RotateObject( entity = %x, finalAngle = (%.2f, %.2f, %.2f) )\n",
+		ALERT( at_console, "PhysX: RotateObject( entity = %p, finalAngle = (%.2f, %.2f, %.2f) )\n",
 			pEntity, finalAngle.x, finalAngle.y, finalAngle.z );
 	}
 
 	PxRigidDynamic *pRigidDynamic = pActor->is<PxRigidDynamic>();
+	if( !pRigidDynamic || !(pRigidDynamic->getRigidBodyFlags() & PxRigidBodyFlag::eKINEMATIC) )
+	{
+		return;	// only kinematic bodies accept a target
+	}
 	PxTransform pose = pRigidDynamic->getGlobalPose();
 	matrix3x3 m( finalAngle );
 	pose.q = PxQuat( PxMat33( m ) );
@@ -4425,7 +4460,7 @@ int CPhysicPhysX::FLoadTree( char *szMapName )
 	}
 
 	// save off mapname
-	strcpy( m_szMapName, szMapName );
+	Q_strncpy( m_szMapName, szMapName, sizeof( m_szMapName ) );
 
 	char szHullFilename[MAX_PATH];
 
@@ -4652,7 +4687,18 @@ void CPhysicPhysX::HandleEvents()
 		m_ragdolls[idx].lastScrapeTime = gpGlobals->time;
 		m_ragdolls[idx].scrapeSpeed = Q_max( m_ragdolls[idx].scrapeSpeed, ev.speed );
 	}
+}
 
+/*
+=================
+ApplyWaterContactForces
+
+buoyancy and drag for dynamic bodies inside water triggers, called before every simulation step
+=================
+*/
+void CPhysicPhysX::ApplyWaterContactForces()
+{
+	const float gravity = g_psv_gravity ? g_psv_gravity->value : 800.0f;
 	auto &waterContactPairs = m_eventHandler->getWaterContactPairs();
 	for( const auto &pair : waterContactPairs )
 	{
@@ -4675,7 +4721,7 @@ void CPhysicPhysX::HandleEvents()
 				float waterDensity = MetricDensityToEngine( CVAR_GET_FLOAT( "phys_density_water" ) );
 				PxVec3 intersectionSizes = intersectionBounds.getDimensions();
 				float displacedVolume = intersectionSizes.x * intersectionSizes.y * intersectionSizes.z;
-				PxVec3 byoyancyForce = displacedVolume * waterDensity * -PxVec3( 0.f, 0.f, -g_psv_gravity->value );
+				PxVec3 byoyancyForce = displacedVolume * waterDensity * -PxVec3( 0.f, 0.f, -gravity );
 				dynamicActor->addForce( byoyancyForce );
 
 				// in practice this velocity should be relative to water shape, since water can be moved
@@ -5310,7 +5356,8 @@ int CPhysicPhysX::BuildCollisionTree( char *szMapName )
 	m_pSceneMesh = NULL;
 
 	// save off mapname
-	Q_strcpy( m_szMapName, szMapName );
+	Q_strncpy( m_szMapName, szMapName, sizeof( m_szMapName ) );
+	m_fLoaded = false; // stays false if the rebuild fails
 
 	ALERT( at_console, "Tree Collision out of Date. Rebuilding...\n" );
 
@@ -5344,10 +5391,19 @@ int CPhysicPhysX::BuildCollisionTree( char *szMapName )
 	char szHullFilename[MAX_PATH];
 	Q_snprintf( szHullFilename, sizeof( szHullFilename ), "cache/maps/%s_hull3.bin", szMapName ); // versioned cache ("_hull3"), see FLoadTree
 
-	if( m_pCooking )
+	if( !m_pCooking )
+	{
+		ALERT( at_error, "BuildCollisionTree: cooking library unavailable\n" );
+		return FALSE; // don't silently load the outdated cache
+	}
+
 	{
 		UserStream outputFileStream( szHullFilename, false );
-		bool status = m_pCooking->cookTriangleMesh( levelDesc, outputFileStream );
+		if( !m_pCooking->cookTriangleMesh( levelDesc, outputFileStream ) )
+		{
+			ALERT( at_error, "BuildCollisionTree: failed to cook %s\n", szMapName );
+			return FALSE;
+		}
 	}
 
 	UserStream inputFileStream( szHullFilename, true );
@@ -5385,7 +5441,19 @@ void CPhysicPhysX::SetupWorld( void )
 	}
 
 	PxRigidStatic *pActor = m_pPhysics->createRigidStatic( PxTransform( PxVec3( PxZero ), PxQuat( PxIdentity ) ) );
+	if( !pActor )
+	{
+		ALERT( at_error, "SetupWorld: failed to create world actor\n" );
+		return;
+	}
+
 	PxShape *pShape = PxRigidActorExt::createExclusiveShape( *pActor, PxTriangleMeshGeometry( m_pSceneMesh ), *m_pDefaultMaterial );
+	if( !pShape )
+	{
+		ALERT( at_error, "SetupWorld: failed to create world shape\n" );
+		pActor->release();
+		return;
+	}
 
 	pActor->setName( g_pWorld->GetClassname() );
 	pActor->userData = g_pWorld->edict();
@@ -5497,7 +5565,7 @@ void CPhysicPhysX::FreeWorld()
 
 	std::vector<PxActor *> actors;
 	actors.assign( m_pScene->getNbActors( actorFlags ), nullptr );
-	m_pScene->getActors( actorFlags, actors.data(), actors.size() * sizeof( actors[0] ) );
+	m_pScene->getActors( actorFlags, actors.data(), (PxU32)actors.size() ); // size in actors, not bytes
 
 	// throw all bodies
 	for( PxActor *actor : actors )
@@ -5531,7 +5599,7 @@ void CPhysicPhysX::TeleportCharacter( CBaseEntity *pEntity )
 	}
 
 	PxRigidBody *pRigidBody = pActor->is<PxRigidBody>();
-	if( pRigidBody->getNbShapes() <= 0 )
+	if( !pRigidBody || pRigidBody->getNbShapes() <= 0 )
 	{
 		return;
 	}
@@ -5542,9 +5610,11 @@ void CPhysicPhysX::TeleportCharacter( CBaseEntity *pEntity )
 
 	if( pShape->getGeometryType() == PxGeometryType::eBOX )
 	{
-		PxBoxGeometry &box = pShape->getGeometry().box();
+		// getGeometry() returns a copy, so the new size has to be set back
+		PxBoxGeometry box;
 		PxTransform pose = pRigidBody->getGlobalPose();
 		box.halfExtents = pEntity->pev->size * CVAR_GET_FLOAT( "phys_character_padding" );
+		pShape->setGeometry( box );
 		pose.p = (pEntity->GetAbsOrigin() + vecOffset);
 		pRigidBody->setGlobalPose( pose );
 	}
@@ -5569,13 +5639,17 @@ void CPhysicPhysX::TeleportActor( CBaseEntity *pEntity )
 	}
 
 	if( TracingStateChanges( pActor ) ) {
-		ALERT( at_console, "PhysX: TeleportActor( entity = %x )\n", pEntity );
+		ALERT( at_console, "PhysX: TeleportActor( entity = %p )\n", pEntity );
 	}
 
-	PxRigidBody *pRigidBody = pActor->is<PxRigidBody>();
+	PxRigidActor *pRigidActor = pActor->is<PxRigidActor>();
+	if( !pRigidActor )
+	{
+		return;
+	}
 	matrix4x4 m( pEntity->GetAbsOrigin(), pEntity->GetAbsAngles(), 1.0f );
 	PxTransform pose = PxTransform( PxMat44( m ) );
-	pRigidBody->setGlobalPose( pose );
+	pRigidActor->setGlobalPose( pose );
 }
 
 /*
@@ -5599,7 +5673,7 @@ void CPhysicPhysX::MoveCharacter( CBaseEntity *pEntity )
 	}
 
 	PxRigidDynamic *pRigidBody = pActor->is<PxRigidDynamic>();
-	if( pRigidBody->getNbShapes() <= 0 )
+	if( !pRigidBody || pRigidBody->getNbShapes() <= 0 )
 	{
 		return;
 	}
@@ -5607,7 +5681,7 @@ void CPhysicPhysX::MoveCharacter( CBaseEntity *pEntity )
 	if( TracingStateChanges( pActor ) )
 	{
 		ALERT( at_console,
-			"PhysX: MoveCharacter( entity = %x, from = (%.2f, %.2f, %.2f), to = (%.2f, %.2f, %.2f) )\n",
+			"PhysX: MoveCharacter( entity = %p, from = (%.2f, %.2f, %.2f), to = (%.2f, %.2f, %.2f) )\n",
 			pEntity,
 			pEntity->m_vecOldPosition.x,
 			pEntity->m_vecOldPosition.y,
@@ -5683,7 +5757,7 @@ void CPhysicPhysX::MoveKinematic( CBaseEntity *pEntity )
 	}
 
 	PxRigidDynamic *pRigidBody = pActor->is<PxRigidDynamic>();
-	if( pRigidBody->getNbShapes() <= 0 )
+	if( !pRigidBody || pRigidBody->getNbShapes() <= 0 || !(pRigidBody->getRigidBodyFlags() & PxRigidBodyFlag::eKINEMATIC) )
 	{
 		return;
 	}
@@ -5723,7 +5797,7 @@ void CPhysicPhysX::EnableCollision( CBaseEntity *pEntity, int fEnable )
 		return;
 
 	if( TracingStateChanges( pActor ) )
-		ALERT( at_console, "PhysX: EnableCollision( entity = %x, state = %s )\n", pEntity, fEnable ? "true" : "false" );
+		ALERT( at_console, "PhysX: EnableCollision( entity = %p, state = %s )\n", pEntity, fEnable ? "true" : "false" );
 
 	ToggleCollision( pRigidActor, fEnable != 0 );
 	pActor->setActorFlag( PxActorFlag::eVISUALIZATION, fEnable != 0 );
@@ -5751,7 +5825,7 @@ void CPhysicPhysX::MakeKinematic( CBaseEntity *pEntity, int fEnable )
 	}
 
 	if( TracingStateChanges( pActor ) ) {
-		ALERT( at_console, "PhysX: MakeKinematic( entity = %x, state = %s )\n", pEntity, fEnable ? "true" : "false" );
+		ALERT( at_console, "PhysX: MakeKinematic( entity = %p, state = %s )\n", pEntity, fEnable ? "true" : "false" );
 	}
 
 	if( fEnable )
@@ -5813,7 +5887,7 @@ void CPhysicPhysX::SweepTest( CBaseEntity *pTouch, const Vector &start, const Ve
 		}
 
 		PxTransform globalPose = pRigidActor->getGlobalPose();
-		pTouch->m_BodyMesh.InitMeshBuild( pTouch->GetModel(), shape.GetTrianglesCount() );
+		pTouch->m_BodyMesh.InitMeshBuild( pTouch->GetModel(), static_cast<int>(shape.GetTrianglesCount()) );
 
 		Vector triangle[3];
 		const auto &indexBuffer = shape.GetIndexBuffer();
@@ -5857,6 +5931,32 @@ void CPhysicPhysX::SweepTest( CBaseEntity *pTouch, const Vector &start, const Ve
 			tr->ent = pTouch->edict();
 		}
 	}
+}
+
+namespace
+{
+	// keeps a sweep from hitting the swept actor itself, or trigger volumes
+	class SweepFilter : public PxQueryFilterCallback
+	{
+	public:
+		explicit SweepFilter( const PxRigidActor *ignore ) : m_ignore( ignore ) {}
+
+		PxQueryHitType::Enum preFilter( const PxFilterData &, const PxShape *shape,
+			const PxRigidActor *actor, PxHitFlags & ) override
+		{
+			if( actor == m_ignore || (shape->getFlags() & PxShapeFlag::eTRIGGER_SHAPE) )
+				return PxQueryHitType::eNONE;
+			return PxQueryHitType::eBLOCK;
+		}
+
+		PxQueryHitType::Enum postFilter( const PxFilterData &, const PxQueryHit & ) override
+		{
+			return PxQueryHitType::eBLOCK;
+		}
+
+	private:
+		const PxRigidActor *m_ignore;
+	};
 }
 
 /*
@@ -5939,7 +6039,10 @@ void CPhysicPhysX::SweepEntity( CBaseEntity *pEntity, const Vector &start, const
 	// make a linear sweep through the world
 	// we need to disable collision here to avoid touching same actor as we trying to sweep
 	PxSweepBuffer sweepResult;
-	bool hitOccured = m_pScene->sweep( testBox, initialPose, vecDir, flLength, sweepResult, PxHitFlag::eNORMAL );
+	SweepFilter filter( pRigidActor );
+	PxQueryFilterData filterData( PxQueryFlag::eSTATIC | PxQueryFlag::eDYNAMIC | PxQueryFlag::ePREFILTER );
+	bool hitOccured = m_pScene->sweep( testBox, initialPose, vecDir, flLength, sweepResult,
+		PxHitFlag::eNORMAL, filterData, &filter );
 
 	if( !hitOccured || sweepResult.getNbAnyHits() < 1 )
 	{
