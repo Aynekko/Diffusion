@@ -27,6 +27,9 @@ public:
 	UserStream( const char *filename, bool precacheToMemory );
 	virtual ~UserStream();
 
+	UserStream( const UserStream & ) = delete;
+	UserStream &operator=( const UserStream & ) = delete;
+
 	virtual uint32_t read( void *outputBuf, uint32_t size );
 	virtual uint32_t write( const void *inputBuf, uint32_t size );
 
@@ -66,5 +69,5 @@ public:
 private:
 	size_t m_dataSize;
 	size_t m_dataOffset;
-	mutable const uint8_t *m_buffer;
+	const uint8_t *m_buffer;
 };

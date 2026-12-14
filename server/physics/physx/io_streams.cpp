@@ -49,7 +49,7 @@ UserStream::UserStream( const char *filePath, bool precacheToMemory )
 	{
 		int size = 0;
 		m_buffer = LOAD_FILE( filePath, &size );
-		m_length = size;
+		m_length = (m_buffer && size > 0) ? size : 0;
 	}
 	else
 	{
@@ -61,7 +61,8 @@ UserStream::UserStream( const char *filePath, bool precacheToMemory )
 		CreatePath( szFullPath );
 
 		m_outputFile = fopen( szFullPath, "wb" );
-		ASSERT( m_outputFile != NULL );
+		if( !m_outputFile )
+			ALERT( at_error, "UserStream: can't open %s for writing\n", szFullPath );
 	}
 }
 
@@ -85,10 +86,9 @@ UserStream::~UserStream()
 	}
 	else
 	{
-		if( m_outputFile )
-		{
-			fclose( m_outputFile );
-		}
+		// buffered data is flushed here, so a full disk may only show up now
+		if( m_outputFile && fclose( m_outputFile ) != 0 )
+			ALERT( at_error, "UserStream: failed to finish writing file\n" );
 		m_outputFile = NULL;
 	}
 }
@@ -143,7 +143,7 @@ uint32_t UserStream::read( void *outputBuf, uint32_t size )
 		return 0;
 	}
 
-	if( m_offset + size <= m_length )
+	if( size <= m_length - m_offset )
 	{
 		memcpy( outputBuf, m_buffer + m_offset, size );
 		m_offset += size;
@@ -155,7 +155,7 @@ uint32_t UserStream::read( void *outputBuf, uint32_t size )
 		size_t reducedSize = m_length - m_offset;
 		memcpy( outputBuf, m_buffer + m_offset, reducedSize );
 		m_offset += reducedSize;
-		return reducedSize;
+		return static_cast<uint32_t>(reducedSize);
 	}
 }
 
@@ -173,7 +173,11 @@ uint32_t UserStream::write( const void *inputBuf, uint32_t size )
 	{
 		return 0;
 	}
-	return fwrite( inputBuf, 1, size, m_outputFile );
+	size_t written = fwrite( inputBuf, 1, size, m_outputFile );
+	if( written != size )
+		ALERT( at_error, "UserStream::write: failed to write data\n" );
+
+	return static_cast<uint32_t>(written);
 }
 
 /*
@@ -209,6 +213,9 @@ appends bytes to the buffer, growing its capacity in chunks as needed. Returns t
 */
 uint32_t MemoryWriteBuffer::write( const void *inputBuf, uint32_t size )
 {
+	if( size == 0 )
+		return 0;
+
 	const size_t growthSize = 4096;
 	size_t expectedSize = m_currentSize + size;
 	if( expectedSize > m_dataBuffer.size() ) {
@@ -223,12 +230,12 @@ uint32_t MemoryWriteBuffer::write( const void *inputBuf, uint32_t size )
 =================
 getSize
 
-returns the allocated buffer size
+returns the number of bytes written to the buffer
 =================
 */
 size_t MemoryWriteBuffer::getSize() const
 {
-	return m_dataBuffer.size();
+	return m_currentSize; // the vector itself is larger, it includes spare space
 }
 
 /*
@@ -277,20 +284,24 @@ reads bytes from the wrapped block, clamping to the remaining size and warning o
 */
 uint32_t MemoryReadBuffer::read( void *outputBuf, uint32_t count )
 {
-	if( m_dataOffset >= m_dataSize ) {
+	if( count == 0 || !outputBuf )
+		return 0;
+
+	if( !m_buffer || m_dataOffset >= m_dataSize ) {
 		ALERT( at_warning, "MemoryReadBuffer::read: input buffer is overrun\n" );
 		return 0;
 	}
 
 	size_t bytesToRead = count;
-	if( m_dataOffset + count > m_dataSize ) {
+	if( count > m_dataSize - m_dataOffset )
+	{
 		ALERT( at_warning, "MemoryReadBuffer::read: input buffer is overrun\n" );
 		bytesToRead = m_dataSize - m_dataOffset;
 	}
 
 	memcpy( outputBuf, m_buffer + m_dataOffset, bytesToRead );
 	m_dataOffset += bytesToRead;
-	return bytesToRead;
+	return static_cast<uint32_t>(bytesToRead);
 }
 
 #endif // USE_PHYSICS_ENGINE
