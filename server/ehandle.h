@@ -26,6 +26,11 @@ private:
 	edict_t *m_pent;
 	int	m_serialnumber;
 public:
+	EHANDLE::EHANDLE()
+	{
+		m_pent = NULL;
+		m_serialnumber = 0;
+	}
 	edict_t *Get( void );
 	edict_t *Set( edict_t *pent );
 
