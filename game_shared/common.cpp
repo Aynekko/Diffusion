@@ -19,6 +19,7 @@ GNU General Public License for more details.
 #endif // _WIN32
 #include <stringlib.h>
 #include <ctype.h>
+#include <string.h>
 
 /*
 ============
@@ -32,7 +33,11 @@ void COM_FileBase( const char *in, char *out )
 	int len, start, end;
 
 	len = Q_strlen( in );
-	if( !len ) return;
+	if( !len )
+	{
+		out[0] = 0;
+		return;
+	}
 
 	// scan backward for '.'
 	end = len - 1;
@@ -71,6 +76,13 @@ COM_ExtractFilePath
 void COM_ExtractFilePath( const char *path, char *dest )
 {
 	const char *src;
+
+	if( !path[0] )
+	{
+		dest[0] = 0;
+		return;
+	}
+
 	src = path + Q_strlen( path ) - 1;
 
 	// back up until a \ or the start
@@ -79,7 +91,7 @@ void COM_ExtractFilePath( const char *path, char *dest )
 
 	if( src != path )
 	{
-		memcpy( dest, path, src - path );
+		memmove( dest, path, src - path ); // dest may be the same as path
 		dest[src - path - 1] = 0; // cutoff backslash
 	}
 	else Q_strcpy( dest, "" ); // file without path
@@ -92,17 +104,18 @@ COM_StripExtension
 */
 void COM_StripExtension( char *path )
 {
-	size_t	length;
+	char *dot = NULL;
 
-	length = Q_strlen( path ) - 1;
-	while( length > 0 && path[length] != '.' )
+	for( char *p = path; *p; p++ )
 	{
-		length--;
-		if( path[length] == '/' || path[length] == '\\' || path[length] == ':' )
-			return; // no extension
+		if( *p == '/' || *p == '\\' || *p == ':' )
+			dot = NULL; // that dot belonged to a directory name
+		else if( *p == '.' )
+			dot = p;
 	}
 
-	if( length ) path[length] = 0;
+	// a dot at the very start of the string is kept as before
+	if( dot && dot != path ) *dot = 0;
 }
 
 /*
@@ -126,13 +139,17 @@ void COM_DefaultExtension( char *path, const char *extension )
 
 	// if path doesn't have a .EXT, append extension
 	// (extension should include the .)
-	src = path + Q_strlen( path ) - 1;
+	src = path + Q_strlen( path );
 
-	while( *src != '/' && src != path )
+	while( src != path )
 	{
+		src--;
+
+		if( *src == '/' || *src == '\\' || *src == ':' )
+			break; // reached the directory part
+
 		// it has an extension
 		if( *src == '.' ) return;
-		src--;
 	}
 	Q_strcat( path, extension );
 }
@@ -193,7 +210,10 @@ skipwhite:
 			{
 				if( len < token_size )
 					token[len] = 0;
-				return data;
+				else token[0] = 0;	// string is too long
+
+				// don't step past the end of the buffer on an unterminated quote
+				return c ? data : data - 1;
 			}
 
 			if( len < token_size )
@@ -306,7 +326,7 @@ int COM_TokenWaiting( char *buffer )
 
 	while( *p && *p != '\n' )
 	{
-		if( !isspace( *p ) || isalnum( *p ) )
+		if( !isspace( (unsigned char)*p ) )
 			return 1;
 		p++;
 	}
@@ -335,7 +355,7 @@ unsigned int COM_HashKey( const char *string, unsigned int hashSize )
 ============
 COM_FixSlashes
 
-Changes all '/' characters into '\' characters, in place.
+Changes all '\' characters into '/' characters, in place.
 ============
 */
 void COM_FixSlashes( char *pname )
