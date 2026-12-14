@@ -1294,8 +1294,8 @@ void CBoat::Idle( void )
 	//----------------------------
 	// accelerate/brake
 	//----------------------------
-	float ActualAccelRate = AccelRate / (1 + (AbsCarSpeed / MaxCarSpeed));
-	float ActualBackAccelRate = BackAccelRate / (1 + (AbsCarSpeed / MaxCarSpeed));
+//	float ActualAccelRate = AccelRate / (1 + (AbsCarSpeed / MaxCarSpeed));
+//	float ActualBackAccelRate = BackAccelRate / (1 + (AbsCarSpeed / MaxCarSpeed));
 
 	// no accelerate/brake buttons pressed or all wheels in air
 	// boat slows down (aka friction...)
@@ -1559,5 +1559,5 @@ bool CBoat::ExitCar( CBaseEntity *pPlayer )
 	pPlayer->SetAbsOrigin( SafeSpawnPos );
 	return true;
 
-	return false;
+//	return false;
 }

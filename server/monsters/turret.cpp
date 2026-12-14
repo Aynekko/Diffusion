@@ -1085,8 +1085,6 @@ void CBaseTurret::AutoSearchThink(void)
 
 void CBaseTurret ::	TurretDeath( void )
 {
-	BOOL iActive = FALSE;
-
 	StudioFrameAdvance( );
 	SetNextThink( 0.1 );
 
@@ -1615,8 +1613,6 @@ void CSentry::SentryTouch( CBaseEntity *pOther )
 
 void CSentry :: SentryDeath( void )
 {
-	BOOL iActive = FALSE;
-
 	pev->flags &= ~FL_ONGROUND;
 
 	StudioFrameAdvance( );

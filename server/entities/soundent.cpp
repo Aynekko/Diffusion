@@ -273,36 +273,34 @@ void CSoundEnt :: Initialize ( void )
 // ISoundsInList - returns the number of sounds in the desired
 // sound list.
 //=========================================================
-int CSoundEnt :: ISoundsInList ( int iListType )
+int CSoundEnt::ISoundsInList( int iListType )
 {
-	int i;
-	int iThisSound;
+	int iThisSound = SOUNDLIST_EMPTY;
 
-	if ( iListType == SOUNDLISTTYPE_FREE )
+	if( iListType == SOUNDLISTTYPE_FREE )
 	{
 		iThisSound = m_iFreeSound;
 	}
-	else if ( iListType == SOUNDLISTTYPE_ACTIVE )
+	else if( iListType == SOUNDLISTTYPE_ACTIVE )
 	{
 		iThisSound = m_iActiveSound;
 	}
 	else
 	{
-		ALERT ( at_console, "Unknown Sound List Type!\n" );
+		ALERT( at_console, "Unknown Sound List Type!\n" );
 	}
 
-	if ( iThisSound == SOUNDLIST_EMPTY )
+	if( iThisSound == SOUNDLIST_EMPTY )
 	{
 		return 0;
 	}
 
-	i = 0;
+	int i = 0;
 
-	while ( iThisSound != SOUNDLIST_EMPTY )
+	while( iThisSound != SOUNDLIST_EMPTY )
 	{
 		i++;
-
-		iThisSound = m_SoundPool[ iThisSound ].m_iNext;
+		iThisSound = m_SoundPool[iThisSound].m_iNext;
 	}
 
 	return i;

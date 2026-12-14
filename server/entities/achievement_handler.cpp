@@ -72,8 +72,6 @@ void CAchievementHandler::Use(CBaseEntity* pActivator, CBaseEntity* pCaller, USE
 	if( IsLockedByMaster( pActivator ) )
 		return;
 
-	const float PrevAchValue = pPlayer->AchievementStats[Achievement];
-
 	pPlayer->SendAchievementStatToClient( Achievement, Value, Mode );
 
 	if( HasSpawnFlags( SF_ACH_REMOVE ) )

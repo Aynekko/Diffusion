@@ -548,6 +548,6 @@ void CXenSpore :: Touch( CBaseEntity *pOther )
 
 void CXenSpore :: Think( void )
 {
-	float flInterval = StudioFrameAdvance();
+	StudioFrameAdvance();
 	pev->nextthink = gpGlobals->time + 0.1;
 }

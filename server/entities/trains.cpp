@@ -1693,13 +1693,14 @@ static float Fix( float angle )
 	return angle;
 }
 
-
+/*
 static void FixupAngles( Vector &v )
 {
 	v.x = Fix( v.x );
 	v.y = Fix( v.y );
 	v.z = Fix( v.z );
 }
+*/
 
 #define TRAIN_MINPITCH	60
 #define TRAIN_MAXPITCH	200

@@ -1179,28 +1179,30 @@ void CDrone::RunTask( Task_t *pTask )
 				{
 					Vector rocket_ang = UTIL_VecToAngles( vecShootDir );
 					CBaseMonster *pRocket = (CBaseMonster *)Create( "drone_rocket", vecShootOrigin, rocket_ang, edict() );
-
-					MESSAGE_BEGIN( MSG_PVS, gmsgTempEnt, vecShootOrigin );
-					WRITE_BYTE( TE_DLIGHT );
-					WRITE_COORD( vecShootOrigin.x );		// origin
-					WRITE_COORD( vecShootOrigin.y );
-					WRITE_COORD( vecShootOrigin.z );
-					WRITE_BYTE( 15 );	// radius
-					WRITE_BYTE( 255 );	// R
-					WRITE_BYTE( 255 );	// G
-					WRITE_BYTE( 180 );	// B
-					WRITE_BYTE( 0 );	// life * 10
-					WRITE_BYTE( 0 ); // decay
-					WRITE_BYTE( 125 ); // brightness
-					WRITE_BYTE( 0 ); // shadows
-					MESSAGE_END();
-
-					m_iCounter--; // at max 3 rockets
-					if( m_iCounter <= 0 )
+					if( pRocket )
 					{
-						m_iCounter = 3;
-						NextRocketAttack = gpGlobals->time + 8;
-						m_flShootTime = m_flShootEnd + 999; // make it stop and go into reload mode (use bullets)
+						MESSAGE_BEGIN( MSG_PVS, gmsgTempEnt, vecShootOrigin );
+						WRITE_BYTE( TE_DLIGHT );
+						WRITE_COORD( vecShootOrigin.x );		// origin
+						WRITE_COORD( vecShootOrigin.y );
+						WRITE_COORD( vecShootOrigin.z );
+						WRITE_BYTE( 15 );	// radius
+						WRITE_BYTE( 255 );	// R
+						WRITE_BYTE( 255 );	// G
+						WRITE_BYTE( 180 );	// B
+						WRITE_BYTE( 0 );	// life * 10
+						WRITE_BYTE( 0 ); // decay
+						WRITE_BYTE( 125 ); // brightness
+						WRITE_BYTE( 0 ); // shadows
+						MESSAGE_END();
+
+						m_iCounter--; // at max 3 rockets
+						if( m_iCounter <= 0 )
+						{
+							m_iCounter = 3;
+							NextRocketAttack = gpGlobals->time + 8;
+							m_flShootTime = m_flShootEnd + 999; // make it stop and go into reload mode (use bullets)
+						}
 					}
 					m_flShootTime += 0.75;
 				}
@@ -3998,8 +4000,6 @@ void CAlienSuperBall::HuntThink( void )
 					pitch = 50;
 				if( pitch == 100 )
 					pitch = 101;
-
-				float flVol = 1.0;
 
 				EMIT_SOUND_DYN( ENT( pev ), CHAN_STATIC, "weapons/alien_superball.wav", 0.5, 1.5, SND_CHANGE_PITCH | SND_CHANGE_VOL, pitch ); //0.5 volume, 1.5 radius
 			}

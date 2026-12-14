@@ -44,7 +44,7 @@ public:
 	int TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType );
 	bool ExitCar( CBaseEntity *pPlayer );
 	void TryUnstick( void );
-	void SetupTireSoundAtSurface( int wheelnum, float AbsCarSpeed, float *ChassisShake, float *surf_Mult );
+	void SetupTireSoundAtSurface( int wheelnum, float AbsCarSpeed, float *fChassisShake, float *surf_Mult );
 	void TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType );
 	void CarExplode( void );
 	Vector SafeSpawnPosition( void );

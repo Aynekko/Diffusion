@@ -150,7 +150,7 @@ int SV_RestoreDecal( decallist_t *entry, edict_t *pEdict, qboolean adjacent )
 {
 	int	flags = entry->flags;
 	int	entityIndex = ENTINDEX( pEdict );
-	int	cacheID = 0, modelIndex = 0;
+	int	cacheID = 0;
 
 	if( flags & FDECAL_STUDIO )
 	{
@@ -496,7 +496,6 @@ bool CPhysicsPushedEntities::IsPushedPositionValid( CBaseEntity *pBlocker )
 bool CPhysicsPushedEntities::SpeculativelyCheckPush( PhysicsPushedInfo_t &info, const Vector &srcAbsPush, bool bRotationalPush )
 {
 	CBaseEntity *pBlocker = info.m_pEntity;
-	edict_t *ent = pBlocker->edict();
 	Vector vecAbsPush = srcAbsPush;
 
 	// See if it's possible to move the entity, but disable all pushers in the hierarchy first
@@ -1521,7 +1520,6 @@ int SV_FlyMove( CBaseEntity *pEntity, float time, TraceResult *steptrace )
 		TRACE_MONSTER_HULL( pEntity->edict(), pEntity->GetAbsOrigin(), end, dont_ignore_monsters, pEntity->edict(), &trace );
 		pEntity->m_iPushableFilter = FALSE;
 
-		CBaseEntity *pHit = CBaseEntity::Instance( trace.pHit );
 		allFraction += trace.flFraction;
 
 		if( trace.fAllSolid )
@@ -2275,7 +2273,7 @@ usedown:
 		}
 		else
 		{
-			int move = SV_FlyMove( pEntity, gpGlobals->frametime, &trace );
+			SV_FlyMove( pEntity, gpGlobals->frametime, &trace );
 		}
 
 		if( ent->free || pEntity->pev->flags & FL_KILLME )

@@ -138,8 +138,6 @@ public:
 	BOOL	m_fActive;	// only TRUE when the entity is playing a looping sound
 	BOOL	m_fLooping;	// TRUE when the sound played will loop
 	BOOL	m_fSpawning;
-
-	int pitch;
 };
 
 LINK_ENTITY_TO_CLASS( ambient_generic, CAmbientGeneric );
@@ -1224,7 +1222,7 @@ int USENTENCEG_Pick( int isentenceg, char *szfound )
 	unsigned char *plru;
 	unsigned char i;
 	unsigned char count;
-	unsigned char ipick;
+	unsigned char ipick = 0;
 	int ffound = FALSE;
 	
 	if (!fSentencesInit)

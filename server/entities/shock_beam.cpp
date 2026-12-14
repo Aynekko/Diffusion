@@ -202,7 +202,7 @@ void CShock::Touch(CBaseEntity *pOther)
 			damageType |= DMG_CLUB;
 
 		ClearMultiDamage();
-		entvars_t *pevOwner = VARS(pev->owner);
+		pevOwner = VARS(pev->owner);
 		entvars_t *pevAttacker = pevOwner ? pevOwner : pev;
 		pOther->TraceAttack(pevAttacker, pev->dmg, pev->velocity.Normalize(), &tr, damageType );
 		ApplyMultiDamage(pev, pevAttacker);

@@ -356,7 +356,7 @@ void CPhysEntity :: DamageSound( void )
 	int pitch;
 	float fvol;
 	const char *rgpsz[6];
-	int i;
+	int i = 0;
 	int material = m_Material;
 
 //	if (RANDOM_LONG(0,1))
@@ -421,7 +421,7 @@ void CPhysEntity :: DamageSound( void )
 		break;
 	}
 
-	if (i)
+	if( i > 0 )
 		EMIT_SOUND_DYN(ENT(pev), CHAN_VOICE, rgpsz[RANDOM_LONG(0,i-1)], fvol, ATTN_NORM, 0, pitch);
 }
 
@@ -440,7 +440,6 @@ void CPhysEntity :: Killed( entvars_t *pevAttacker, int iGib )
 {
 	Vector vecSpot;// shard origin
 	Vector vecVelocity;// shard velocity
-	CBaseEntity *pEntity = NULL;
 	char cFlag = 0;
 	int pitch;
 	float fvol;

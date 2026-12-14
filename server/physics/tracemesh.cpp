@@ -63,10 +63,11 @@ void TraceMesh :: SetupTrace( const Vector &start, const Vector &mins, const Vec
 
 void TraceMesh :: ClipBoxToFacet( mfacet_t *facet )
 {
-	mplane_t	*p, *clipplane, *planes;
-	float	enterfrac, leavefrac, distfrac;
-	bool	getout, startout;
-	float	d, d1, d2, f;
+	mplane_t *p, *clipplane, *planes;
+	float enterfrac, leavefrac;
+	float distfrac = 0.0f;
+	bool getout, startout;
+	float d, d1, d2, f;
 
 	if( !facet->numplanes )
 		return;

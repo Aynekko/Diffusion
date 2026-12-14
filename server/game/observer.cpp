@@ -244,7 +244,7 @@ void CBasePlayer::Observer_FindNextSpot(bool bReverse)
 {
 	const int classesCount = 4;
 	const char* classes[] = { "info_intermission", "info_player_coop", "info_player_start", "info_player_deathmatch" };
-	vec_t offsets[] = { 0, VEC_VIEW.z, VEC_VIEW.z, VEC_VIEW.z };	// View offset for spots (will looks like we spawn)
+	float offsets[] = { 0, VEC_VIEW.z, VEC_VIEW.z, VEC_VIEW.z };	// View offset for spots (will look like we are spawning)
 
 	int iStartClass = 0;
 	if (m_hObserverTarget)
@@ -263,7 +263,7 @@ void CBasePlayer::Observer_FindNextSpot(bool bReverse)
 	}
 
 	CBaseEntity* pSpot = m_hObserverTarget, * pResultSpot = NULL;
-	vec_t iResultSpotOffset;
+	float iResultSpotOffset = 0.0f;
 
 	for (int i = 0; i < classesCount; i++)
 	{

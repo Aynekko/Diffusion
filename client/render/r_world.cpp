@@ -3759,8 +3759,7 @@ void R_WorldMarkVisibleFaces( void )
 		for( j = 0, mark = leaf->firstmarksurface; j < leaf->nummarksurfaces; j++, mark++ )
 		{
 			const int facenum = *mark - worldmodel->surfaces;
-			bool force = false, backplane;
-			float dist;
+			bool force = false;
 
 			if( CHECKVISBIT( RI->visfaces, facenum ) )
 				continue;	// already checked

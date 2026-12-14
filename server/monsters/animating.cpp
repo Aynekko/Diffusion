@@ -290,7 +290,7 @@ void CBaseEntity :: ResetPoseParameters ( )
 
 
 	// diffusionposeparameters - THIS IS NOT USED atm
-	return;
+	/*
 	pev->vuser1[0] = m_flPoseParameter[0];
 	pev->vuser1[1] = m_flPoseParameter[1];
 	pev->vuser1[2] = m_flPoseParameter[2];
@@ -306,6 +306,7 @@ void CBaseEntity :: ResetPoseParameters ( )
 	pev->vuser4[0] = m_flPoseParameter[9];
 	pev->vuser4[1] = m_flPoseParameter[10];
 	pev->vuser4[2] = m_flPoseParameter[11];
+	*/
 }
 
 int CBaseEntity :: LookupPoseParameter( const char *szName )

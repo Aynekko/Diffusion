@@ -586,9 +586,6 @@ Killed
 */
 void CBaseMonster :: Killed( entvars_t *pevAttacker, int iGib )
 {
-	unsigned int	cCount = 0;
-	BOOL			fDone = FALSE;
-	
 	ClearEffects();
 
 	num_death_smokes = 0;
@@ -1401,9 +1398,9 @@ CBaseEntity* CBaseMonster :: CheckTraceHullAttack( float flDist, int iDamage, in
 // the caller's forward view cone. The dot product is performed
 // in 2d, making the view cone infinitely tall. 
 //=========================================================
-BOOL CBaseMonster::FInViewCone( CBaseEntity *pEntity, float m_flFieldOfView )
+BOOL CBaseMonster::FInViewCone( CBaseEntity *pEntity, float flFOV )
 {
-	if( m_flFieldOfView == VIEW_FIELD_FULL )
+	if( flFOV == VIEW_FIELD_FULL )
 		return TRUE;
 	
 	Vector2D vec2LOS;
@@ -1416,7 +1413,7 @@ BOOL CBaseMonster::FInViewCone( CBaseEntity *pEntity, float m_flFieldOfView )
 
 	flDot = DotProduct( vec2LOS, gpGlobals->v_forward.Make2D() );
 
-	if( flDot > m_flFieldOfView )
+	if( flDot > flFOV )
 		return TRUE;
 	else
 		return FALSE;

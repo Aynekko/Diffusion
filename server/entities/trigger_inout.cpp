@@ -121,9 +121,10 @@ void CTriggerInOut::KeyValue(KeyValueData* pkvd)
 
 int CTriggerInOut::Restore(CRestore& restore)
 {
-	CInOutRegister* pRegister;
+	CInOutRegister* pRegister = NULL;
+	BOOL bGlobalMode = restore.IsGlobalMode();
 
-	if (restore.IsGlobalMode())
+	if( bGlobalMode )
 	{
 		// we already have the valid chain.
 		// Don't break it with bad pointers from previous level
@@ -134,7 +135,7 @@ int CTriggerInOut::Restore(CRestore& restore)
 	if (!status)
 		return 0;
 
-	if (restore.IsGlobalMode())
+	if( bGlobalMode )
 	{
 		// restore our chian here
 		m_pRegister = pRegister;

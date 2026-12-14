@@ -1692,7 +1692,6 @@ int UTIL_IsMasterTriggered( string_t sMaster, CBaseEntity *pActivator )
 	const char *szMaster;
 	CBaseEntity *pMaster, *pOldMaster;
 	int i, j, numMasters = 0;
-	int MASTER_STATE = 1;
 	char szBuf[128];
 
 	if( sMaster )

@@ -348,8 +348,6 @@ void CGauss::StartFire( void )
 
 	//ALERT ( at_console, "Time:%f Damage:%f\n", gpGlobals->time - m_flStartCharge, flDamage );
 
-	float flZVel = m_pPlayer->GetAbsVelocity().z;
-
 //	m_pPlayer->SetAbsVelocity( m_pPlayer->GetAbsVelocity() - gpGlobals->v_forward * flDamage * 1 );
 
 	SendWeaponAnim( GAUSS_FIRE );

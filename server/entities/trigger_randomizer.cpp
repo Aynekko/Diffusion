@@ -185,8 +185,6 @@ void CTriggerRandomizer::Use(CBaseEntity* pActivator, CBaseEntity* pCaller, USE_
 	if (!pActivator || !pActivator->IsPlayer())
 		pActivator = CBaseEntity::Instance(INDEXENT(1));
 
-	CBasePlayer* pPlayer = (CBasePlayer*)pActivator;
-
 	if (IsLockedByMaster(pActivator))
 		return;
 

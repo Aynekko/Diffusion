@@ -244,8 +244,6 @@ void CFuncRotating::Precache(void)
 //
 void CFuncRotating::HurtTouch(CBaseEntity* pOther)
 {
-	entvars_t* pevOther = pOther->pev;
-
 	// we can't hurt this thing, so we're not concerned with it
 	if (!pOther->pev->takedamage) return;
 

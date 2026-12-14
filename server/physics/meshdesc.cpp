@@ -214,7 +214,6 @@ bool CMeshDesc::AddMeshTriangle( const Vector triangle[3] )
 	for( i = 0; i < 3; i++ )
 	{
 		int j = (i + 1) % 3;
-		int k = (i + 2) % 3;
 
 		Vector vec = triangle[i] - triangle[j];
 		if( vec.Length() < 0.5f ) continue;

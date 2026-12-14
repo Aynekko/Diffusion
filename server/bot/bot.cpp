@@ -483,7 +483,7 @@ void BotCreate(const char *skin, const char *name, int skill)
 	char c_skin[BOT_SKIN_LEN+1];
 	char c_name[BOT_NAME_LEN+1];
 	char c_index[4];
-	int i, j;
+	int i;
 	size_t length;
 	int index;  // index into array of predefined names
 	bool found = false;
@@ -1370,9 +1370,9 @@ void CBot::BotFindItem( void )
 	  }
 
 	  // check if entity is an armed tripmine beam
-	  else if (strcmp("beam", item_name) == 0)
-	  {
-		 CBeam *pBeam = (CBeam *)pEntity;
+//	  else if (strcmp("beam", item_name) == 0)
+//	  {
+//		CBeam *pBeam = (CBeam *)pEntity;
 
 //         Vector v_beam_start = pBeam->GetStartPos();
 //         Vector v_beam_end = pBeam->GetEndPos();
@@ -1386,7 +1386,7 @@ void CBot::BotFindItem( void )
 //         {
 //            BotDebug("I see a beam end!\n");
 //         }
-	  }
+//	  }
 
 	  else  // everything else...
 	  {
@@ -2679,7 +2679,6 @@ bool CBot::BotTryWaypoint( void )
 	}
 
 	bool WaypointFound = false;
-	int WaypointNumber = 0;
 	static int points_used = 0;
 	bool AtWaypoint = false;
 

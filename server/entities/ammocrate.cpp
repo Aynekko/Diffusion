@@ -80,7 +80,7 @@ void CAmmoCrate::KeyValue(KeyValueData* pkvd)
 				UTIL_StripToken(pkvd->szKeyName, tmp);
 
 				m_weaponNames[i] = ALLOC_STRING(tmp);
-				if (tmp != "gametext")
+				if( Q_stricmp( tmp, "gametext" ) )
 				{
 					m_weaponCount[i] = Q_atoi(pkvd->szValue);
 					m_weaponCount[i] = Q_max(1, m_weaponCount[i]);
@@ -169,19 +169,19 @@ void CAmmoCrate::Use(CBaseEntity* pActivator, CBaseEntity* pCaller, USE_TYPE use
 
 void CAmmoCrate::CrateEquip(void)
 {
-	CBaseEntity* pActivator;
-	CBasePlayer* pPlayer;
+	CBasePlayer* pPlayer = NULL;
 
 	if( !m_hActivator )
 		Equipped = 1;
 	else
 	{
-		if (!(m_hActivator->IsAlive()))
+		if( !m_hActivator->IsAlive() || !m_hActivator->IsPlayer() )
+		{
 			Equipped = 1;
+		}
 		else
 		{
-			pActivator = UTIL_PlayerByIndex(m_hActivator->entindex());
-			pPlayer = (CBasePlayer*)pActivator;
+			pPlayer = (CBasePlayer*)UTIL_PlayerByIndex( m_hActivator->entindex() );
 		}
 	}
 

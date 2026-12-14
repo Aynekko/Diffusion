@@ -403,12 +403,14 @@ void CISlave :: HandleAnimEvent( MonsterEvent_t *pEvent )
 				if ( !trace.fStartSolid )
 				{
 					CBaseEntity *pNew = Create( "monster_alien_slave", m_hDead->GetAbsOrigin(), m_hDead->GetAbsAngles() );
-					CBaseMonster *pNewMonster = pNew->MyMonsterPointer( );
-					pNew->pev->spawnflags |= 1;
-					WackBeam( -1, pNew );
-					WackBeam( 1, pNew );
-					UTIL_Remove( m_hDead );
-					EMIT_SOUND_DYN( ENT(pev), CHAN_WEAPON, "hassault/hw_shoot1.wav", 1, ATTN_NORM, 0, RANDOM_LONG( 130, 160 ) );
+					if( pNew )
+					{
+						pNew->pev->spawnflags |= 1;
+						WackBeam( -1, pNew );
+						WackBeam( 1, pNew );
+						UTIL_Remove( m_hDead );
+						EMIT_SOUND_DYN( ENT( pev ), CHAN_WEAPON, "hassault/hw_shoot1.wav", 1, ATTN_NORM, 0, RANDOM_LONG( 130, 160 ) );
+					}
 
 					/*
 					CBaseEntity *pEffect = Create( "test_effect", pNew->Center(), GetAbsAngles() );
@@ -461,7 +463,7 @@ BOOL CISlave :: CheckRangeAttack1 ( float flDot, float flDist )
 BOOL CISlave :: CheckRangeAttack2 ( float flDot, float flDist )
 {
 	return FALSE;
-
+/*
 	if (m_flNextAttack > gpGlobals->time)
 		return FALSE;
 
@@ -496,6 +498,7 @@ BOOL CISlave :: CheckRangeAttack2 ( float flDot, float flDist )
 		return TRUE;
 	else
 		return FALSE;
+		*/
 }
 
 
@@ -806,7 +809,6 @@ void CISlave :: BeamGlow( )
 void CISlave :: WackBeam( int side, CBaseEntity *pEntity )
 {
 	Vector vecDest;
-	float flDist = 1.0;
 	
 	if (m_iBeams >= ISLAVE_MAX_BEAMS)
 		return;

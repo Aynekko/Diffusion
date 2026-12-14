@@ -964,7 +964,7 @@ int	CGraph :: FindNearestNode ( const Vector &vecOrigin,  int afNodeTypes )
 	m_CheckedCounter++;
 	if (m_CheckedCounter == 0)
 	{
-		for (int i = 0; i < m_cNodes; i++)
+		for( i = 0; i < m_cNodes; i++ )
 		{
 			m_di[i].m_CheckedEvent = 0;
 		}
@@ -1691,7 +1691,6 @@ void CTestHull::CallBuildNodeGraph( void )
 //=========================================================
 void CTestHull :: BuildNodeGraph( void )
 {
-	TraceResult	tr;
 	CVirtualFS	file;
 
 	char		szNrpFilename [MAX_PATH];// text node report filename
@@ -1708,10 +1707,6 @@ void CTestHull :: BuildNodeGraph( void )
 
 	int		iBadNode;// this is the node that caused graph generation to fail
 
-	int		cMaxInitialLinks = 0;
-	int		cMaxValidLinks	= 0;
-
-	int		iPoolIndex = 0;
 	int		cPoolLinks;// number of links in the pool.
 
 	Vector	vecDirToCheckNode;
@@ -1784,7 +1779,6 @@ void CTestHull :: BuildNodeGraph( void )
 			// After the routing is done, push them back down.
 			//
 			TraceResult	tr;
-
 			UTIL_TraceLine( WorldGraph.m_pNodes[i].m_vecOrigin,
 				WorldGraph.m_pNodes[i].m_vecOrigin - Vector( 0, 0, 384 ),
 				ignore_monsters,
@@ -1820,7 +1814,6 @@ void CTestHull :: BuildNodeGraph( void )
 			// After the routing is done, push them back down.
 			//
 			TraceResult	tr;
-
 			UTIL_TraceLine( WorldGraph.m_pNodes[i].m_vecOrigin,
 				WorldGraph.m_pNodes[i].m_vecOrigin - Vector( 0, 0, 384 ),
 				ignore_monsters,
@@ -2836,7 +2829,6 @@ void CGraph::HashChoosePrimes(int TableSize)
     // We divide this interval into 16 equal sized zones. We want to find
     // one prime number that best represents that zone.
     //
-	int iPrime;
     for (int iZone = 1, iPrime = 0; iPrime < 16; iZone += Spacing)
     {
         // Search for a prime number that is less than the target zone
@@ -2867,6 +2859,7 @@ void CGraph::HashChoosePrimes(int TableSize)
 
     // Alternate negative and positive numbers
     //
+	int iPrime;
     for (iPrime = 0; iPrime < 16; iPrime += 2)
     {
         m_HashPrimes[iPrime] = TableSize-m_HashPrimes[iPrime];
@@ -3051,7 +3044,7 @@ void CGraph::BuildRegionTables(void)
 			int jCodeX = m_pNodes[jNode].m_Region[0];
 			int jCodeY = m_pNodes[jNode].m_Region[1];
 			int jCodeZ = m_pNodes[jNode].m_Region[2];
-			int jCode;
+			int jCode = 0;
 			switch (i)
 			{
 			case 0:
@@ -3071,7 +3064,7 @@ void CGraph::BuildRegionTables(void)
 				int kCodeX = m_pNodes[kNode].m_Region[0];
 				int kCodeY = m_pNodes[kNode].m_Region[1];
 				int kCodeZ = m_pNodes[kNode].m_Region[2];
-				int kCode;
+				int kCode = 0;
 				switch (i)
 				{
 				case 0:
@@ -3153,7 +3146,7 @@ void CGraph :: ComputeStaticRoutingTables( void )
 		{
 			for (int iCap = 0; iCap < 2; iCap++)
 			{
-				int iCapMask;
+				int iCapMask = 0;
 				switch (iCap)
 				{
 				case 0:
@@ -3390,7 +3383,7 @@ void CGraph :: TestRoutingTables( void )
 		{
 			for (int iCap = 0; iCap < 2; iCap++)
 			{
-				int iCapMask;
+				int iCapMask = 0;
 				switch (iCap)
 				{
 				case 0:
@@ -3472,7 +3465,7 @@ void CGraph :: TestRoutingTables( void )
 #endif
 							ALERT(at_aiconsole, "Routing is inconsistent!!!\n");
 							ALERT(at_aiconsole, "(%d to %d |%d/%d)1:", iFrom, iTo, iHull, iCap);
-							for (int i = 0; i < cPathSize1; i++)
+							for (i = 0; i < cPathSize1; i++)
 							{
 								ALERT(at_aiconsole, "%d ", pMyPath[i]);
 							}

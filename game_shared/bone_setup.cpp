@@ -1294,9 +1294,9 @@ bool CStudioBoneSetup :: AnimPosition( mstudioanimdesc_t *panim, float flCycle, 
 
 			if( iLoops != 0 )
 			{
-				const mstudiomovement_t *pmove = pMovement( panim, panim->nummovements - 1 );
-				vecPos = vecPos + iLoops * pmove->position; 
-				vecAngle.y = vecAngle.y + iLoops * pmove->angle; 
+				const mstudiomovement_t *pmove2 = pMovement( panim, panim->nummovements - 1 );
+				vecPos = vecPos + iLoops * pmove2->position; 
+				vecAngle.y = vecAngle.y + iLoops * pmove2->angle; 
 			}
 			return true;
 		}
@@ -2084,7 +2084,6 @@ void CStudioBoneSetup :: AddSequenceLayers( CIKContext *pIKContext, Vector pos[]
 			}
 			else
 			{
-				int iSequence = pLayer->iSequence;
 				int iPose = pLayer->iPose;
 
 				if( iPose != -1 )

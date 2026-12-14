@@ -102,8 +102,6 @@ void CEnvBall::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useT
 	if( !pActivator || !pActivator->IsPlayer() )
 		pActivator = CBaseEntity::Instance( INDEXENT( 1 ) );
 
-	CBasePlayer *pPlayer = (CBasePlayer *)pActivator;
-
 	if( IsLockedByMaster( pActivator ) )
 		return;
 
@@ -1197,7 +1195,7 @@ void CEnvBallEntityPlayer::CorrectCourseTowardEnemy( void )
 	if( pBestTarget )
 	{
 		Vector WorldSpaceCenter = (pBestTarget->pev->mins + pBestTarget->pev->maxs) * 0.5f + pBestTarget->GetAbsOrigin();
-		Vector vecDelta = (WorldSpaceCenter - vecStartPoint).Normalize();
+		vecDelta = (WorldSpaceCenter - vecStartPoint).Normalize();
 		vecDelta *= GetAbsVelocity().Length();
 		SetAbsVelocity( vecDelta );
 	}

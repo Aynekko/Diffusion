@@ -1671,7 +1671,7 @@ bool CHelicopter::ExitCar( CBaseEntity *pPlayer )
 	pPlayer->SetAbsOrigin( HeliCenter + gpGlobals->v_up * 200 );
 	return true;
 
-	return false;
+//	return false;
 }
 
 void CHelicopter::OnRemove( void )

@@ -171,7 +171,7 @@ bool DoQuatInterpBone( mstudioquatinterpbone_t *pProc, mstudiobone_t *pbones, ms
 // Purpose: Generate a procedural transformation so that one bone points at
 //			another point on the model
 //-----------------------------------------------------------------------------
-void DoAimAtBone( mstudioaimatbone_t *pProc, Vector4D &q1, mstudiobone_t *pbones, int iBone, matrix3x4 *bonetransform, const studiohdr_t *pStudioHdr )
+void DoAimAtBone( mstudioaimatbone_t *pProc, Vector4D &q1, int iBone, matrix3x4 *bonetransform, const studiohdr_t *pStudioHdr )
 {
 	// The world matrix of the bone to change
 	matrix3x4 boneMatrix;
@@ -288,11 +288,11 @@ bool CalcProceduralBone( const studiohdr_t *pStudioHdr, int iBone, matrix3x4 *bo
 			break;
 		case STUDIO_PROC_AIMATBONE:
 			pProcAimAt = (mstudioaimatbone_t *)((byte *)pStudioHdr + pinfo[iBone].procindex);
-			DoAimAtBone( pProcAimAt, quat, pbones, iBone, bonetransform, NULL );
+			DoAimAtBone( pProcAimAt, quat, iBone, bonetransform, NULL );
 			return true;
 		case STUDIO_PROC_AIMATATTACH:
 			pProcAimAt = (mstudioaimatbone_t *)((byte *)pStudioHdr + pinfo[iBone].procindex);
-			DoAimAtBone( pProcAimAt, quat, pbones, iBone, bonetransform, pStudioHdr );
+			DoAimAtBone( pProcAimAt, quat, iBone, bonetransform, pStudioHdr );
 			return true;
 		default:
 			return false;

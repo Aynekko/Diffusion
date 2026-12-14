@@ -215,8 +215,6 @@ void CAmmoPrinter::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE 
 	pev->iuser2++;
 
 	// and now activate the targets.
-	CBaseEntity *pTarget = NULL;
-
 	// unique targets for each give
 	if( Target1 && (pev->iuser2 == 1) )
 		UTIL_FireTargets( STRING( Target1 ), pActivator, this, useType, value );

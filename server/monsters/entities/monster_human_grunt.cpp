@@ -4680,6 +4680,7 @@ Schedule_t* CHGruntAlien :: GetScheduleOfType ( int Type )
 			if ( InSquad() )
 			{
 				return &slGruntTakeCover[0];
+				/*
 				if ( HasConditions( bits_COND_CAN_RANGE_ATTACK2 ) && OccupySlot( bits_SLOTS_HGRUNT_GRENADE ) ) // && g_iSkillLevel == SKILL_HARD
 				{
 					if (FOkToSpeak())
@@ -4693,6 +4694,7 @@ Schedule_t* CHGruntAlien :: GetScheduleOfType ( int Type )
 				{
 					return &slGruntTakeCover[ 0 ];
 				}
+				*/
 			}
 			else
 			{
@@ -4949,8 +4951,8 @@ void CHGruntAlien :: HandleAnimEvent( MonsterEvent_t *pEvent )
 			GetAttachment( 0, vecStart, angleGun );
 			UTIL_MakeVectors ( GetAbsAngles() );
 
-			Vector vecShootOrigin = GetGunPosition();// +gpGlobals->v_forward * 32;
-			Vector vecShootDir = ShootAtEnemy( vecShootOrigin );
+			vecShootOrigin = GetGunPosition();// +gpGlobals->v_forward * 32;
+			vecShootDir = ShootAtEnemy( vecShootOrigin );
 			angleGun = UTIL_VecToAngles(vecShootDir);
 
 			if (AlternateShoot == 1)
@@ -5809,7 +5811,7 @@ void CHGruntSecurityGeneral::HandleAnimEvent(MonsterEvent_t* pEvent)
 			}
 			else // spawn a drone
 			{
-				Vector vecStart = GetAbsOrigin();
+				vecStart = GetAbsOrigin();
 				vecStart.z += 120;  // drone spawns right above grunt's head, there's a possibility that it could stuck though...
 				CBaseMonster* pDrone = (CBaseMonster*)Create("monster_security_drone", vecStart, GetAbsAngles(), edict());
 				if( pDrone )

@@ -34,10 +34,10 @@ bool DecomposedShape::Triangulate(PxRigidActor *rigidBody)
 		DecomposeBox(rigidBody);
 	}
 	else if (shapeType == PxGeometryType::eCONVEXMESH) {
-		DecomposeConvexMesh(rigidBody, pShape);
+		DecomposeConvexMesh( pShape );
 	}
 	else if (shapeType == PxGeometryType::eTRIANGLEMESH) {
-		DecomposeTriangleMesh(rigidBody, pShape);
+		DecomposeTriangleMesh( pShape );
 	}
 	else {
 		// unsupported mesh type, so skip them
@@ -163,10 +163,9 @@ DecomposeConvexMesh
 triangulates each polygon face of a convex mesh into the vertex and index buffers via a triangle fan
 =================
 */
-void DecomposedShape::DecomposeConvexMesh(physx::PxRigidActor *rigidBody, physx::PxShape *shape)
+void DecomposedShape::DecomposeConvexMesh( physx::PxShape *shape )
 {
 	PxConvexMesh *convexMesh = shape->getGeometry().convexMesh().convexMesh;
-	PxU32 nbVerts = convexMesh->getNbVertices();
 	const PxVec3 *convexVerts = convexMesh->getVertices();
 	const PxU8 *indexBuffer = convexMesh->getIndexBuffer();
 
@@ -214,7 +213,7 @@ DecomposeTriangleMesh
 copies a triangle mesh's vertices and indices into the buffers, handling both 16- and 32-bit index formats
 =================
 */
-void DecomposedShape::DecomposeTriangleMesh(physx::PxRigidActor *rigidBody, physx::PxShape *shape)
+void DecomposedShape::DecomposeTriangleMesh( physx::PxShape *shape )
 {
 	PxTriangleMesh *mesh = shape->getGeometry().triangleMesh().triangleMesh;
 	const PxU32 nbVerts = mesh->getNbVertices();

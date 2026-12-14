@@ -156,7 +156,7 @@ public:
 	void BotOnLadder( void ); //void BotOnLadder( float moved_distance );
 	void BotUnderWater( void );
 	CBaseEntity * BotFindEnemy( void );
-	Vector BotBodyTarget( CBaseEntity *pBotEnemy );
+	Vector BotBodyTarget( CBaseEntity *pEnemy );
 	void BotWeaponInventory( void );
 	BOOL BotFireWeapon( Vector enemy, int weapon_choice = 0, BOOL primary = TRUE );
 	void BotShootAtEnemy( void );

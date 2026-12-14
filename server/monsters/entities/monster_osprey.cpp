@@ -426,16 +426,16 @@ void COsprey::Flight( )
 
 	// float flSpeed = DotProduct( gpGlobals->v_forward, GetAbsVelocity() );
 
-	float m_flIdealtilt = (160 - flSpeed) / 10.0;
+	float flIdealtilt = (160 - flSpeed) / 10.0;
 
 	// ALERT( at_console, "%f %f\n", flSpeed, flIdealtilt );
-	if (m_flRotortilt < m_flIdealtilt)
+	if (m_flRotortilt < flIdealtilt)
 	{
 		m_flRotortilt += 0.5;
 		if (m_flRotortilt > 0)
 			m_flRotortilt = 0;
 	}
-	if (m_flRotortilt > m_flIdealtilt)
+	if (m_flRotortilt > flIdealtilt)
 	{
 		m_flRotortilt -= 0.5;
 		if (m_flRotortilt < -90)

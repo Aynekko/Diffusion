@@ -1024,7 +1024,7 @@ void CBaseTank :: TrackTarget( void )
 	BOOL updateTime = FALSE, lineOfSight;
 	Vector angles, direction, targetPosition, barrelEnd;
 	CBasePlayer *pController = NULL;
-	CBaseEntity *pTarget;
+	CBaseEntity *pTarget = NULL;
 
 	// Get a position to aim for
 	CFuncTankControls *pControls = NULL;
@@ -1331,7 +1331,7 @@ void CBaseTank :: TrackTarget( void )
 			MESSAGE_END();
 #endif
 			// added a "solid" check
-			if( !tr.fStartSolid && (tr.pHit == pTarget->edict() || (FClassnameIs( pTarget, "monster_target" ) && tr.fInOpen)) )
+			if( pTarget && !tr.fStartSolid && (tr.pHit == pTarget->edict() || (FClassnameIs( pTarget, "monster_target" ) && tr.fInOpen)) )
 			{
 				if( ReloadingFunction )
 				{
@@ -1996,7 +1996,7 @@ void CFuncTankControls :: Use( CBaseEntity *pActivator, CBaseEntity *pCaller, US
 			CBaseEntity *tryTank = NULL;
 	
 			// find all tanks with current name
-			while( tryTank = UTIL_FindEntityByTargetname( tryTank, STRING( m_iTankName[i] )))
+			while( (tryTank = UTIL_FindEntityByTargetname( tryTank, STRING( m_iTankName[i] ) )) )
 			{
 				if( tryTank )
 					HandleTank( pActivator, tryTank, TRUE );
@@ -2038,7 +2038,7 @@ void CFuncTankControls :: Use( CBaseEntity *pActivator, CBaseEntity *pCaller, US
 			CBaseEntity *tryTank = NULL;
 
 			// find all tanks with current name
-			while( tryTank = UTIL_FindEntityByTargetname( tryTank, STRING( m_iTankName[i] )) )
+			while( (tryTank = UTIL_FindEntityByTargetname( tryTank, STRING( m_iTankName[i] ) )) )
 			{
 				if( tryTank )
 					HandleTank( pController, tryTank, FALSE );

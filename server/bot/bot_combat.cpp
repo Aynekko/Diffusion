@@ -323,14 +323,14 @@ CBaseEntity * CBot::BotFindEnemy( void )
 }
 
 
-Vector CBot::BotBodyTarget( CBaseEntity *pBotEnemy )
+Vector CBot::BotBodyTarget( CBaseEntity *pEnemy )
 {
 	Vector target;
 	float f_distance;
 	float f_scale;
 	int d_x, d_y, d_z;
 
-	f_distance = (pBotEnemy->GetAbsOrigin() - GetAbsOrigin()).Length();
+	f_distance = (pEnemy->GetAbsOrigin() - GetAbsOrigin()).Length();
 
 	if( f_distance > 1000 )
 		f_scale = 1.0;
@@ -344,35 +344,35 @@ Vector CBot::BotBodyTarget( CBaseEntity *pBotEnemy )
 	default:
 	case 0:
 		// VERY GOOD, same as from CBasePlayer::BodyTarget (in player.h)
-		target = pBotEnemy->Center() + pBotEnemy->pev->view_ofs * RANDOM_FLOAT( 0.5, 1.1 );
+		target = pEnemy->Center() + pEnemy->pev->view_ofs * RANDOM_FLOAT( 0.5, 1.1 );
 		d_x = 0;  // no offset
 		d_y = 0;
 		d_z = 0;
 		break;
 	case 1:
 		// GOOD, offset a little for x, y, and z
-		target = pBotEnemy->Center() + pBotEnemy->pev->view_ofs;
+		target = pEnemy->Center() + pEnemy->pev->view_ofs;
 		d_x = RANDOM_FLOAT( -5, 5 ) * f_scale;
 		d_y = RANDOM_FLOAT( -5, 5 ) * f_scale;
 		d_z = RANDOM_FLOAT( -9, 9 ) * f_scale;
 		break;
 	case 2:
 		// FAIR, offset somewhat for x, y, and z
-		target = pBotEnemy->Center() + pBotEnemy->pev->view_ofs;
+		target = pEnemy->Center() + pEnemy->pev->view_ofs;
 		d_x = RANDOM_FLOAT( -9, 9 ) * f_scale;
 		d_y = RANDOM_FLOAT( -9, 9 ) * f_scale;
 		d_z = RANDOM_FLOAT( -15, 15 ) * f_scale;
 		break;
 	case 3:
 		// POOR, offset for x, y, and z
-		target = pBotEnemy->Center() + pBotEnemy->pev->view_ofs;
+		target = pEnemy->Center() + pEnemy->pev->view_ofs;
 		d_x = RANDOM_FLOAT( -16, 16 ) * f_scale;
 		d_y = RANDOM_FLOAT( -16, 16 ) * f_scale;
 		d_z = RANDOM_FLOAT( -20, 20 ) * f_scale;
 		break;
 	case 4:
 		// BAD, offset lots for x, y, and z
-		target = pBotEnemy->Center() + pBotEnemy->pev->view_ofs;
+		target = pEnemy->Center() + pEnemy->pev->view_ofs;
 		d_x = RANDOM_FLOAT( -20, 20 ) * f_scale;
 		d_y = RANDOM_FLOAT( -20, 20 ) * f_scale;
 		d_z = RANDOM_FLOAT( -27, 27 ) * f_scale;

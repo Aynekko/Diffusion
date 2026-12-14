@@ -2077,7 +2077,7 @@ int PM_CheckStuck( void )
 
 			do 
 			{
-				int i = PM_GetRandomStuckOffsets( pmove->player_index, pmove->server, offset );
+				PM_GetRandomStuckOffsets( pmove->player_index, pmove->server, offset );
 				test = base + offset;
 
 				if( pmove->PM_TestPlayerPosition( test, &traceresult ) == -1 )
@@ -2107,7 +2107,7 @@ int PM_CheckStuck( void )
 	rgStuckCheckTime[pmove->player_index][idx] = fTime;
 	pmove->PM_StuckTouch( hitent, &traceresult );
 
-	int i = PM_GetRandomStuckOffsets( pmove->player_index, pmove->server, offset );
+	PM_GetRandomStuckOffsets( pmove->player_index, pmove->server, offset );
 	test = base + offset;
 
 	if(( hitent = pmove->PM_TestPlayerPosition( test, NULL )) == -1 )
@@ -2292,9 +2292,6 @@ void PM_Duck( void )
 
 	int buttonsChanged	= ( pmove->oldbuttons ^ pmove->cmd.buttons );	// These buttons have changed this frame
 	int nButtonPressed	=  buttonsChanged & pmove->cmd.buttons;		// The changed ones still down are "pressed"
-
-	int duckchange		= buttonsChanged & IN_DUCK ? 1 : 0;
-	int duckpressed		= nButtonPressed & IN_DUCK ? 1 : 0;
 
 	if ( pmove->cmd.buttons & IN_DUCK )
 	{

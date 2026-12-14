@@ -478,8 +478,6 @@ int GetAnimationEvent( void *pmodel, int sequence, MonsterEvent_t *pMonsterEvent
 	if( !pstudiohdr || sequence < 0 || sequence >= pstudiohdr->numseq || !pMonsterEvent )
 		return 0;
 
-	int events = 0;
-
 	mstudioseqdesc_t *pseqdesc;
 	mstudioevent_t *pevent;
 

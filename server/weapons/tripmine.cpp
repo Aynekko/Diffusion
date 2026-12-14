@@ -109,7 +109,6 @@ void CTripmineGrenade :: Spawn( void )
 	if( !m_hOwner )
 	{
 		// find an owner
-		edict_t *oldowner = pev->owner;
 		pev->owner = NULL;
 
 		if( m_hParent )
@@ -135,7 +134,6 @@ void CTripmineGrenade :: Precache( void )
 
 void CTripmineGrenade::DisarmUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
-	int ObjectCaps = 0;
 	EMIT_SOUND( ENT(pev), CHAN_BODY, "weapons/mine_disarm.wav", 0.75, ATTN_NORM );
 	SetUse( NULL );
 	SetFlag(F_ENTITY_BUSY); // indicate to show BUSY on the screen

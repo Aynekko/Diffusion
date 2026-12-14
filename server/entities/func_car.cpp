@@ -1487,7 +1487,7 @@ void CCar::GetCollision( const float AbsCarSpeed, const int Forward, Vector *Col
 	UTIL_MakeVectors( GetAbsAngles() );
 }
 
-void CCar::SetupTireSoundAtSurface( int wheelnum, float AbsCarSpeed, float *ChassisShake, float *surf_Mult )
+void CCar::SetupTireSoundAtSurface( int wheelnum, float AbsCarSpeed, float *fChassisShake, float *surf_Mult )
 {
 	TraceResult TexTr;
 	edict_t *pWorld = INDEXENT( 0 );
@@ -1506,7 +1506,7 @@ void CCar::SetupTireSoundAtSurface( int wheelnum, float AbsCarSpeed, float *Chas
 	case 4: pWheelX = pWheel4; break;
 	}
 
-	*ChassisShake = 1.0f;
+	*fChassisShake = 0.0f;
 	
 	// trace down from the wheel origin
 	Vector Tex_vecStart = pWheelX->GetAbsOrigin();
@@ -1524,7 +1524,7 @@ void CCar::SetupTireSoundAtSurface( int wheelnum, float AbsCarSpeed, float *Chas
 			switch( chTextureType )
 			{
 			case CHAR_TEX_GRASS:
-				*ChassisShake = 1.25f;
+				*fChassisShake = 1.25f;
 				soundtype = 2;
 				handbrakesoundtype = 7;
 				*surf_Mult = surf_GrassMult;
@@ -1533,7 +1533,7 @@ void CCar::SetupTireSoundAtSurface( int wheelnum, float AbsCarSpeed, float *Chas
 				AddDirt = true;
 				break;
 			case CHAR_TEX_GRAVEL:
-				*ChassisShake = 2.0f;
+				*fChassisShake = 2.0f;
 				soundtype = 3;
 				handbrakesoundtype = 7;
 				*surf_Mult = surf_GravelMult;
@@ -1542,7 +1542,7 @@ void CCar::SetupTireSoundAtSurface( int wheelnum, float AbsCarSpeed, float *Chas
 				Type = 1;
 				break;
 			case CHAR_TEX_SNOW:
-				*ChassisShake = 1.25f;
+				*fChassisShake = 1.25f;
 				soundtype = 4;
 				handbrakesoundtype = 7;
 				*surf_Mult = surf_SnowMult;
@@ -1550,7 +1550,7 @@ void CCar::SetupTireSoundAtSurface( int wheelnum, float AbsCarSpeed, float *Chas
 				// UNDONE snow "dirt"?
 				break;
 			case CHAR_TEX_DIRT:
-				*ChassisShake = 1.75f;
+				*fChassisShake = 1.75f;
 				soundtype = 1;
 				handbrakesoundtype = 7;
 				*surf_Mult = surf_DirtMult;
@@ -1587,7 +1587,7 @@ void CCar::SetupTireSoundAtSurface( int wheelnum, float AbsCarSpeed, float *Chas
 		tirepitch = 60 + 10 * HeatingMult;
 		tirevolume = HeatingMult * 0.05f;
 		soundtype = handbrakesoundtype;
-		*ChassisShake = 0.5f * HeatingMult;
+		*fChassisShake = 0.5f * HeatingMult;
 		if( (pev->flags & FL_ONGROUND) && !Particle ) // assume all wheels on ground, and no particle was set, so it's asphalt...
 		{
 			Particle = true;
@@ -1724,7 +1724,7 @@ void CCar::Drive( void )
 	if( DriftMode )
 	{
 		const float ChassisAbsAngY = pChassis->pev->angles.y;
-		const float anglediff = AngleDiff( ChassisAbsAngY, DriftAngles.y );
+	//	const float anglediff = AngleDiff( ChassisAbsAngY, DriftAngles.y );
 
 		// should depend on a surface/tires used etc.
 		float drift_recovery_speed = 5000.0f / (1.0f + AbsCarSpeed); // stability
@@ -2626,7 +2626,7 @@ void CCar::Drive( void )
 	}
 
 	// measure speed
-	const float kph = (Distance * 0.001f) / (gpGlobals->frametime / 3600.0f);
+//	const float kph = (Distance * 0.001f) / (gpGlobals->frametime / 3600.0f);
 
 	// unstick the car if this happens...
 	// stupid hack just to keep things playable because it can truly stick in a brush and it looks terrible
@@ -2997,7 +2997,7 @@ void CCar::Camera(void)
 	}
 
 	const float AbsCarSpeed = fabs( CarSpeed );
-	const float ChassisAngleX = pChassis->GetAbsAngles().x;
+//	const float ChassisAngleX = pChassis->GetAbsAngles().x;
 	const float ChassisAngleY = pChassis->GetAbsAngles().y;
 
 	const bool bAimingView = (pTankTower && (hDriver->pev->button & IN_ATTACK2));
@@ -3124,8 +3124,6 @@ void CCar::Camera(void)
 			CamDistAdjust = lerp( CamDistAdjust, 1.0f, gpGlobals->frametime );
 	}
 
-	TraceResult CamTr;
-
 	Vector vTraceStartPos = GetAbsOrigin();
 	if( !TmpMainCameraHeightLerper )
 		TmpMainCameraHeightLerper = vTraceStartPos.z;
@@ -3166,7 +3164,6 @@ void CCar::Camera(void)
 			}
 		}
 
-		TraceResult CamTr;
 		Vector CamOrg;
 
 		if( bMouseHasMoved )
@@ -3184,6 +3181,7 @@ void CCar::Camera(void)
 
 		Vector vForward;
 		g_engfuncs.pfnAngleVectors( CameraAngles, vForward, NULL, NULL );
+		TraceResult CamTr;
 		UTIL_TraceLine( 
 			vTraceStartPos + gpGlobals->v_up * CameraHeight,
 			vTraceStartPos + gpGlobals->v_up * CameraHeight - vForward * (CameraDistance + TmpCameraModeAddDist) * CamDistAdjust,
@@ -3261,6 +3259,7 @@ void CCar::Camera(void)
 				LastViewEnt = pCamera1->edict();
 			}
 
+			TraceResult CamTr;
 			UTIL_TraceLine( 
 				vTraceStartPos + gpGlobals->v_up * CameraHeight,
 				vTraceStartPos + gpGlobals->v_up * CameraHeight - vForward * (CameraDistance + TmpCameraModeAddDist) * CamDistAdjust,
@@ -4205,7 +4204,6 @@ void CFuncCarSelfdrive::DriveThink( void )
 	fTurnDir *= fabs( dot_right ) * 100.0f; // turn strength
 
 	const float dot_forward = DotProduct( forward_current, forward_desired );
-	const float abs_dot_forward = fabs( dot_forward );
 	pCar->Turning = fTurnDir * (1.0f - dot_forward);
 
 	// hit the gas unless told otherwise

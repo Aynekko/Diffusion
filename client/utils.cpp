@@ -115,14 +115,14 @@ void UTIL_ReplaceKeyBindings( const char *inbuf, int inbufsizebytes, char *outbu
 				outbuf[pos] = '\0';
 				if( bAddBrackets )
 				{
-					strcat( outbuf, "[" );
+					Q_strcat( outbuf, "[" );
 					pos += 1;
 				}
-				strcat( outbuf, locName );
+				Q_strcat( outbuf, locName );
 				pos += static_cast<int>(strlen( locName ));
 				if( bAddBrackets )
 				{
-					strcat( outbuf, "]" );
+					Q_strcat( outbuf, "]" );
 					pos += 1;
 				}
 			}

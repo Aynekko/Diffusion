@@ -1506,8 +1506,9 @@ int CBaseEntity::Restore( CRestore &restore )
 {
 	int status;
 	EHANDLE hParent, hChild, hNextChild;
+	BOOL bGlobalMode = restore.IsGlobalMode();
 
-	if( restore.IsGlobalMode() )
+	if( bGlobalMode )
 	{
 		// we already have the valid chain.
 		// Don't break it with bad pointers from previous level
@@ -1520,7 +1521,7 @@ int CBaseEntity::Restore( CRestore &restore )
 	if ( status )
 		status = restore.ReadAll( this, GetDataDescMap());
 
-	if( restore.IsGlobalMode() )
+	if( bGlobalMode )
 	{
 		// restore our chain here
 		m_hParent = hParent;

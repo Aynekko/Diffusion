@@ -2478,7 +2478,6 @@ void CBasePlayer::UpdateStatusBar()
 	int newSBarState[ SBAR_END ];
 	char sbuf0[ SBAR_STRING_SIZE ];
 	char sbuf1[ SBAR_STRING_SIZE ];
-	char TmpText[32];
 
 	memset( newSBarState, 0, sizeof(newSBarState) );
 	Q_strncpy( sbuf0, m_SbarString0, SBAR_STRING_SIZE );
@@ -4197,7 +4196,7 @@ void CBasePlayer::CheckSuitUpdate()
 		// play a sentence off of the end of the queue
 		for (i = 0; i < CSUITPLAYLIST; i++)
 			{
-			if (isentence = m_rgSuitPlayList[isearch])
+			if( (isentence = m_rgSuitPlayList[isearch]) )
 				break;
 			
 			if (++isearch == CSUITPLAYLIST)
@@ -5173,9 +5172,6 @@ USES AND SETS GLOBAL g_pLastSpawn
 edict_t *EntSelectSpawnPoint( CBaseEntity *pPlayer )
 {
 	CBaseEntity *pSpot;
-	edict_t		*player;
-
-	player = pPlayer->edict();
 
 // choose a info_player_deathmatch point
 	if (g_pGameRules->IsCoOp())
@@ -5226,7 +5222,7 @@ edict_t *EntSelectSpawnPoint( CBaseEntity *pPlayer )
 			while(( ent = UTIL_FindEntityInSphere( ent, pSpot->GetAbsOrigin(), 128 )) != NULL )
 			{
 				// if ent is a client, kill em (unless they are ourselves)
-				if ( ent->IsPlayer() && !(ent->edict() == player) )
+				if ( ent->IsPlayer() && !(ent->edict() == pPlayer->edict()) )
 					ent->TakeDamage( VARS(INDEXENT(0)), VARS(INDEXENT(0)), 300, DMG_GENERIC );
 			}
 			goto ReturnSpot;
@@ -6518,8 +6514,6 @@ void CBasePlayer::CheatImpulseCommands( int iImpulse )
 
 	case 107:
 		{
-			TraceResult tr;
-
 			edict_t *pWorld = INDEXENT( 0 );
 
 			Vector start = EyePosition();
@@ -6718,19 +6712,19 @@ int CBasePlayer :: GiveAmmo( int iCount, const char *szName, int iMax )
 			WRITE_BYTE( iAdd );		// amount
 		MESSAGE_END();
 
-		if (!this->m_fInitHUD)
+		if( !this->m_fInitHUD )
 		{
 			// Send to all spectating players
-			CBasePlayer* plr;
-			for (int i = 1; i <= gpGlobals->maxClients; i++)
+			CBasePlayer *plr;
+			for( int k = 1; k <= gpGlobals->maxClients; k++ )
 			{
-				plr = (CBasePlayer*)UTIL_PlayerByIndex(i);
-				if (!plr || plr->pev->iuser1 != OBS_IN_EYE || plr->m_hObserverTarget != this)
+				plr = (CBasePlayer *)UTIL_PlayerByIndex( k );
+				if( !plr || plr->pev->iuser1 != OBS_IN_EYE || plr->m_hObserverTarget != this )
 					continue;
 
-				MESSAGE_BEGIN(MSG_ONE, gmsgAmmoPickup, NULL, plr->pev);
-				WRITE_BYTE(GetAmmoIndex(szName));		// ammo ID
-				WRITE_BYTE(iAdd);		// amount
+				MESSAGE_BEGIN( MSG_ONE, gmsgAmmoPickup, NULL, plr->pev );
+				WRITE_BYTE( GetAmmoIndex( szName ) );		// ammo ID
+				WRITE_BYTE( iAdd );		// amount
 				MESSAGE_END();
 			}
 		}
@@ -7964,7 +7958,7 @@ void CBasePlayer::DropPlayerItem(const char* pszItemName)
 			return;
 	}
 
-	CBasePlayerItem* pWeaponItem;
+	CBasePlayerItem* pWeaponItem = NULL;
 
 	if( pszItemName[0] == '\0' )
 	{

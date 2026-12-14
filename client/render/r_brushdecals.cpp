@@ -274,6 +274,7 @@ void DrawDecalsBatch( void )
 	num_render_decals = 0;
 
 	int i;
+	unsigned int k;
 	const cl_entity_t *e = RI->currententity;
 	ASSERT(e != NULL);
 
@@ -303,8 +304,8 @@ void DrawDecalsBatch( void )
 		DecalBatch[i].texnum = 0;
 	}
 
-	for( i = 0; i < num_render_decals; i++ )
-		AddDecalToBatch( decal_list[i] );
+	for( k = 0; k < num_render_decals; k++ )
+		AddDecalToBatch( decal_list[k] );
 
 	GL_AlphaTest( GL_FALSE );
 	GL_Blend( GL_TRUE );
@@ -333,42 +334,42 @@ void DrawDecalsBatch( void )
 	fogParams[0] = Vector4D( tr.fogColor[0], tr.fogColor[1], tr.fogColor[2], tr.fogDensity );
 	fogParams[1] = Vector4D( RI->vieworg.x, RI->vieworg.y, RI->vieworg.z, 0.0f );
 
-	for( i = 0; i <= num_batches; i++ )
+	for( k = 0; k <= num_batches; k++ )
 	{
-		if( !DecalBatch[i].bUsed || !DecalBatch[i].numdecals )
+		if( !DecalBatch[k].bUsed || !DecalBatch[k].numdecals )
 			continue;
 
-		if( cached_shader != DecalBatch[i].shader )
+		if( cached_shader != DecalBatch[k].shader )
 		{
-			GL_BindShader( &glsl_programs[DecalBatch[i].shader] );
+			GL_BindShader( &glsl_programs[DecalBatch[k].shader] );
 			// update transformation matrix	
 			pglUniformMatrix4fvARB( RI->currentshader->u_ModelMatrix, 1, GL_FALSE, &glm->modelMatrix[0] );
 			pglUniform1fvARB( RI->currentshader->u_LightStyleValues, MAX_LIGHTSTYLES, &tr.lightstyles[0] );
 			pglUniform4fvARB( RI->currentshader->u_FogParams, 2, &fogParams[0][0] );
-			cached_shader = DecalBatch[i].shader;
+			cached_shader = DecalBatch[k].shader;
 		}
 
-		if( cached_decal_texture != DecalBatch[i].texnum )
+		if( cached_decal_texture != DecalBatch[k].texnum )
 		{
-			GL_Bind( GL_TEXTURE0, DecalBatch[i].texnum );
-			cached_decal_texture = DecalBatch[i].texnum;
+			GL_Bind( GL_TEXTURE0, DecalBatch[k].texnum );
+			cached_decal_texture = DecalBatch[k].texnum;
 		}
 		
-		if( cached_brush_texture != DecalBatch[i].brush_texnum )
+		if( cached_brush_texture != DecalBatch[k].brush_texnum )
 		{
-			GL_Bind( GL_TEXTURE1, DecalBatch[i].brush_texnum );
-			cached_brush_texture = DecalBatch[i].brush_texnum;
+			GL_Bind( GL_TEXTURE1, DecalBatch[k].brush_texnum );
+			cached_brush_texture = DecalBatch[k].brush_texnum;
 		}
 
-		if( cached_lightmap != DecalBatch[i].lightmap_texnum )
+		if( cached_lightmap != DecalBatch[k].lightmap_texnum )
 		{
-			GL_Bind( GL_TEXTURE2, DecalBatch[i].lightmap_texnum );
-			cached_lightmap = DecalBatch[i].lightmap_texnum;
+			GL_Bind( GL_TEXTURE2, DecalBatch[k].lightmap_texnum );
+			cached_lightmap = DecalBatch[k].lightmap_texnum;
 		}
 
-		pglBufferDataARB( GL_ARRAY_BUFFER_ARB, sizeof( DecalBatch[i].decal_verts[0] ) * DecalBatch[i].total_verts, DecalBatch[i].decal_verts, GL_DYNAMIC_DRAW_ARB );
-		pglMultiDrawArrays( GL_POLYGON, DecalBatch[i].arrayfirsts, DecalBatch[i].numverts, DecalBatch[i].numdecals );
-		r_stats.c_decals += DecalBatch[i].numdecals;
+		pglBufferDataARB( GL_ARRAY_BUFFER_ARB, sizeof( DecalBatch[k].decal_verts[0] ) * DecalBatch[k].total_verts, DecalBatch[k].decal_verts, GL_DYNAMIC_DRAW_ARB );
+		pglMultiDrawArrays( GL_POLYGON, DecalBatch[k].arrayfirsts, DecalBatch[k].numverts, DecalBatch[k].numdecals );
+		r_stats.c_decals += DecalBatch[k].numdecals;
 		r_stats.dip_count++;
 		r_stats.c_decals_batches++;
 	}
