@@ -26,7 +26,7 @@ private:
 	edict_t *m_pent;
 	int	m_serialnumber;
 public:
-	EHANDLE::EHANDLE()
+	EHANDLE()
 	{
 		m_pent = NULL;
 		m_serialnumber = 0;

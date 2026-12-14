@@ -30,7 +30,7 @@ GNU General Public License for more details.
 #define MAX_VISIBLE_PACKET	4096//1024	// 10 bits
 #define MAX_MODELS		4096	// engine limit
 #define MAX_LIGHTSTYLES 64
-#define MAX_LIGHTMAPS	512//256	// 8 bits
+#define MAX_LIGHTMAPS	255	// 8 bits (current_lightmap_texture is a byte)
 #define MAX_CLIP_VERTS	64	// skybox clipping vertexes
 #define MAX_LANDSCAPE_LAYERS	16	// fundamental limit, don't modify
 #define MAX_SUBVIEWS	256	// per one frame!
