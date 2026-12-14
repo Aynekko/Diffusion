@@ -24,14 +24,14 @@ GNU General Public License for more details.
 class UserStream : public physx::PxInputStream, public physx::PxOutputStream
 {
 public:
-	UserStream(const char *filename, bool precacheToMemory);
+	UserStream( const char *filename, bool precacheToMemory );
 	virtual ~UserStream();
 
-	virtual uint32_t read(void *outputBuf, uint32_t size);
-	virtual uint32_t write(const void *inputBuf, uint32_t size);
+	virtual uint32_t read( void *outputBuf, uint32_t size );
+	virtual uint32_t write( const void *inputBuf, uint32_t size );
 
 private:
-	void CreatePath(char *path);
+	void CreatePath( char *path );
 
 	bool m_fileCached;
 	size_t m_offset;
@@ -46,7 +46,7 @@ public:
 	MemoryWriteBuffer();
 	virtual ~MemoryWriteBuffer();
 
-	virtual uint32_t write(const void *inputBuf, uint32_t count);
+	virtual uint32_t write( const void *inputBuf, uint32_t count );
 	const uint8_t *getData() const;
 	size_t getSize() const;
 
@@ -58,10 +58,10 @@ private:
 class MemoryReadBuffer : public physx::PxInputStream
 {
 public:
-	MemoryReadBuffer(const uint8_t *data, size_t dataSize);
+	MemoryReadBuffer( const uint8_t *data, size_t dataSize );
 	virtual ~MemoryReadBuffer();
 
-	virtual uint32_t read(void *dest, uint32_t count);
+	virtual uint32_t read( void *dest, uint32_t count );
 
 private:
 	size_t m_dataSize;

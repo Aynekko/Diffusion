@@ -37,7 +37,7 @@ UserStream
 opens a file stream: either precaches the whole file into memory for reading, or creates the file (and its directory path) for writing
 =================
 */
-UserStream::UserStream(const char *filePath, bool precacheToMemory)
+UserStream::UserStream( const char *filePath, bool precacheToMemory )
 {
 	m_offset = 0;
 	m_length = 0;
@@ -45,10 +45,10 @@ UserStream::UserStream(const char *filePath, bool precacheToMemory)
 	m_outputFile = NULL;
 	m_fileCached = precacheToMemory;
 
-	if (m_fileCached)
+	if( m_fileCached )
 	{
 		int size = 0;
-		m_buffer = LOAD_FILE(filePath, &size);
+		m_buffer = LOAD_FILE( filePath, &size );
 		m_length = size;
 	}
 	else
@@ -56,12 +56,12 @@ UserStream::UserStream(const char *filePath, bool precacheToMemory)
 		char szFilePath[MAX_PATH];
 		char szFullPath[MAX_PATH];
 
-		GET_GAME_DIR(szFilePath);
-		Q_snprintf(szFullPath, sizeof(szFullPath), "%s/%s", szFilePath, filePath);
-		CreatePath(szFullPath);
+		GET_GAME_DIR( szFilePath );
+		Q_snprintf( szFullPath, sizeof( szFullPath ), "%s/%s", szFilePath, filePath );
+		CreatePath( szFullPath );
 
-		m_outputFile = fopen(szFullPath, "wb");
-		ASSERT(m_outputFile != NULL);
+		m_outputFile = fopen( szFullPath, "wb" );
+		ASSERT( m_outputFile != NULL );
 	}
 }
 
@@ -74,20 +74,20 @@ frees the cached buffer or closes the output file, depending on mode
 */
 UserStream::~UserStream()
 {
-	if (m_fileCached)
+	if( m_fileCached )
 	{
-		if (m_buffer)
+		if( m_buffer )
 		{
-			FREE_FILE(m_buffer);
+			FREE_FILE( m_buffer );
 		}
 		m_offset = m_length = 0;
 		m_buffer = NULL;
 	}
 	else
 	{
-		if (m_outputFile)
+		if( m_outputFile )
 		{
-			fclose(m_outputFile);
+			fclose( m_outputFile );
 		}
 		m_outputFile = NULL;
 	}
@@ -100,20 +100,20 @@ CreatePath
 creates every intermediate directory along the given file path
 =================
 */
-void UserStream::CreatePath(char *path)
+void UserStream::CreatePath( char *path )
 {
 	char *ofs, save;
 
-	for (ofs = path + 1; *ofs; ofs++)
+	for( ofs = path + 1; *ofs; ofs++ )
 	{
-		if (*ofs == '/' || *ofs == '\\')
+		if( *ofs == '/' || *ofs == '\\' )
 		{
 			save = *ofs;
 			*ofs = 0;
 #ifdef _WIN32
-			_mkdir(path);
+			_mkdir( path );
 #else
-			mkdir(path, S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH);
+			mkdir( path, S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH );
 #endif
 			*ofs = save;
 		}
@@ -127,33 +127,33 @@ read
 reads bytes from the precached buffer, clamping to the remaining length and warning on overrun. Returns the number of bytes copied
 =================
 */
-uint32_t UserStream::read(void *outputBuf, uint32_t size)
+uint32_t UserStream::read( void *outputBuf, uint32_t size )
 {
-	if (size == 0) {
+	if( size == 0 ) {
 		return 0;
 	}
 
-	if (!m_length || !m_buffer || !outputBuf)
+	if( !m_length || !m_buffer || !outputBuf )
 	{
 		return 0;
 	}
 
-	if (m_offset >= m_length) {
-		ALERT(at_warning, "UserStream::read: precached file buffer overrun\n");
+	if( m_offset >= m_length ) {
+		ALERT( at_warning, "UserStream::read: precached file buffer overrun\n" );
 		return 0;
 	}
 
-	if (m_offset + size <= m_length)
+	if( m_offset + size <= m_length )
 	{
-		memcpy(outputBuf, m_buffer + m_offset, size);
+		memcpy( outputBuf, m_buffer + m_offset, size );
 		m_offset += size;
 		return size;
 	}
 	else
 	{
-		ALERT(at_warning, "UserStream::read: precached file buffer overrun\n");
+		ALERT( at_warning, "UserStream::read: precached file buffer overrun\n" );
 		size_t reducedSize = m_length - m_offset;
-		memcpy(outputBuf, m_buffer + m_offset, reducedSize);
+		memcpy( outputBuf, m_buffer + m_offset, reducedSize );
 		m_offset += reducedSize;
 		return reducedSize;
 	}
@@ -166,14 +166,14 @@ write
 writes bytes to the output file. Returns the number of bytes written
 =================
 */
-uint32_t UserStream::write(const void *inputBuf, uint32_t size)
+uint32_t UserStream::write( const void *inputBuf, uint32_t size )
 {
-	ASSERT(m_outputFile != NULL);
-	if (!m_outputFile)
+	ASSERT( m_outputFile != NULL );
+	if( !m_outputFile )
 	{
 		return 0;
 	}
-	return fwrite(inputBuf, 1, size, m_outputFile);
+	return fwrite( inputBuf, 1, size, m_outputFile );
 }
 
 /*
@@ -207,14 +207,14 @@ write
 appends bytes to the buffer, growing its capacity in chunks as needed. Returns the number of bytes written
 =================
 */
-uint32_t MemoryWriteBuffer::write(const void *inputBuf, uint32_t size)
+uint32_t MemoryWriteBuffer::write( const void *inputBuf, uint32_t size )
 {
 	const size_t growthSize = 4096;
 	size_t expectedSize = m_currentSize + size;
-	if (expectedSize > m_dataBuffer.size()) {
-		m_dataBuffer.resize(expectedSize + growthSize);
+	if( expectedSize > m_dataBuffer.size() ) {
+		m_dataBuffer.resize( expectedSize + growthSize );
 	}
-	memcpy(m_dataBuffer.data() + m_currentSize, inputBuf, size);
+	memcpy( m_dataBuffer.data() + m_currentSize, inputBuf, size );
 	m_currentSize += size;
 	return size;
 }
@@ -250,7 +250,7 @@ MemoryReadBuffer
 wraps an existing data block for sequential reading
 =================
 */
-MemoryReadBuffer::MemoryReadBuffer(const uint8_t *data, size_t dataSize)
+MemoryReadBuffer::MemoryReadBuffer( const uint8_t *data, size_t dataSize )
 {
 	m_dataSize = dataSize;
 	m_dataOffset = 0;
@@ -275,20 +275,20 @@ read
 reads bytes from the wrapped block, clamping to the remaining size and warning on overrun. Returns the number of bytes copied
 =================
 */
-uint32_t MemoryReadBuffer::read(void *outputBuf, uint32_t count)
+uint32_t MemoryReadBuffer::read( void *outputBuf, uint32_t count )
 {
-	if (m_dataOffset >= m_dataSize) {
-		ALERT(at_warning, "MemoryReadBuffer::read: input buffer is overrun\n");
+	if( m_dataOffset >= m_dataSize ) {
+		ALERT( at_warning, "MemoryReadBuffer::read: input buffer is overrun\n" );
 		return 0;
 	}
 
 	size_t bytesToRead = count;
-	if (m_dataOffset + count > m_dataSize) {
-		ALERT(at_warning, "MemoryReadBuffer::read: input buffer is overrun\n");
+	if( m_dataOffset + count > m_dataSize ) {
+		ALERT( at_warning, "MemoryReadBuffer::read: input buffer is overrun\n" );
 		bytesToRead = m_dataSize - m_dataOffset;
 	}
 
-	memcpy(outputBuf, m_buffer + m_dataOffset, bytesToRead);
+	memcpy( outputBuf, m_buffer + m_dataOffset, bytesToRead );
 	m_dataOffset += bytesToRead;
 	return bytesToRead;
 }

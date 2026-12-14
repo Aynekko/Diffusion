@@ -39,7 +39,7 @@ GNU General Public License for more details.
 #include <PxMaterial.h>
 #include <cooking/PxCooking.h>
 #include <geometry/PxTriangle.h>
-	
+
 class EventHandler;
 class ContactModifyCallback;
 class HoldableItemController;
@@ -152,18 +152,18 @@ public:
 	void	Update( float flTimeDelta );
 	void	EndFrame( void );
 	void	RemoveBody( edict_t *pEdict );
-	void	*CreateBodyFromEntity( CBaseEntity *pEntity );
-	void	*CreateBoxFromEntity( CBaseEntity *pObject );
-	void	*CreateRagdollEntity( CBaseEntity *pObject );
+	void *CreateBodyFromEntity( CBaseEntity *pEntity );
+	void *CreateBoxFromEntity( CBaseEntity *pObject );
+	void *CreateRagdollEntity( CBaseEntity *pObject );
 	void	PrecacheRagdoll( const char *szModelName );
 	void	PrecachePlayerRagdolls( void );
 	void	ReloadRagdollConfigs( void );
 	const char *GetRagdollImpactSound( const char *szModelName, float flForce, float *flVolume );
 	void	SendRagdollPose( CBaseEntity *pPlayer, int entindex );
-	void	*CreateKinematicBodyFromEntity( CBaseEntity *pEntity );
-	void	*CreateStaticBodyFromEntity( CBaseEntity *pObject );
-	void	*CreateTriggerFromEntity( CBaseEntity *pEntity );
-	void	*RestoreBody( CBaseEntity *pEntity );
+	void *CreateKinematicBodyFromEntity( CBaseEntity *pEntity );
+	void *CreateStaticBodyFromEntity( CBaseEntity *pObject );
+	void *CreateTriggerFromEntity( CBaseEntity *pEntity );
+	void *RestoreBody( CBaseEntity *pEntity );
 	void	SaveBody( CBaseEntity *pObject );
 	void	SaveRagdoll( CBaseEntity *pObject );
 	bool	Initialized( void ) { return (m_pPhysics != NULL); }
@@ -188,7 +188,7 @@ public:
 	bool	UpdateEntityTransform( CBaseEntity *pEntity );
 	void	UpdateEntityAABB( CBaseEntity *pEntity );
 	bool	UpdateActorPos( CBaseEntity *pEntity );
-	void	SetupWorld( void );	
+	void	SetupWorld( void );
 	void	FreeWorld( void );
 	void	DrawPSpeeds( void );
 
@@ -199,8 +199,8 @@ public:
 	void	SweepTest( CBaseEntity *pTouch, const Vector &start, const Vector &mins, const Vector &maxs, const Vector &end, struct trace_s *tr );
 	void	SweepEntity( CBaseEntity *pEntity, const Vector &start, const Vector &end, struct gametrace_s *tr );
 	bool	IsBodySleeping( CBaseEntity *pEntity );
-	void	*GetCookingInterface( void ) { return m_pCooking; }
-	void	*GetPhysicInterface( void ) { return m_pPhysics; }
+	void *GetCookingInterface( void ) { return m_pCooking; }
+	void *GetPhysicInterface( void ) { return m_pPhysics; }
 	void	PoolProbe( const char *tag );
 
 private:
@@ -217,20 +217,20 @@ private:
 	void StopRagdollScrapeSound( RagdollDesc &rag );
 	void RagdollSendBones( RagdollDesc &rag, CBaseEntity *pEntity, int msgDest, edict_t *pTarget, Vector &mins, Vector &maxs );
 	void RagdollApplyWaterForces( void );
-	bool TracingStateChanges(physx::PxActor *actor) const;
+	bool TracingStateChanges( physx::PxActor *actor ) const;
 	void HandleEvents();
 	int	ConvertEdgeToIndex( model_t *model, int edge );
-	physx::PxConvexMesh	*ConvexMeshFromBmodel( entvars_t *pev, int modelindex );
-	physx::PxConvexMesh	*ConvexMeshFromStudio( entvars_t *pev, int modelindex, int32_t body, int32_t skin );
-	physx::PxConvexMesh	*ConvexMeshFromEntity( CBaseEntity *pObject );
+	physx::PxConvexMesh *ConvexMeshFromBmodel( entvars_t *pev, int modelindex );
+	physx::PxConvexMesh *ConvexMeshFromStudio( entvars_t *pev, int modelindex, int32_t body, int32_t skin );
+	physx::PxConvexMesh *ConvexMeshFromEntity( CBaseEntity *pObject );
 	physx::PxTriangleMesh *TriangleMeshFromBmodel( entvars_t *pev, int modelindex );
 	physx::PxTriangleMesh *TriangleMeshFromStudio( entvars_t *pev, int modelindex, int32_t body, int32_t skin );
 	physx::PxTriangleMesh *TriangleMeshFromEntity( CBaseEntity *pObject );
 	physx::PxActor *ActorFromEntity( CBaseEntity *pObject );
 	physx::PxBounds3 GetIntersectionBounds( const physx::PxBounds3 &a, const physx::PxBounds3 &b );
-	CBaseEntity	*EntityFromActor( physx::PxActor *pObject );
-	bool CheckCollision(physx::PxRigidActor *pActor);
-	void ToggleCollision(physx::PxRigidActor *pActor, bool enabled);
+	CBaseEntity *EntityFromActor( physx::PxActor *pObject );
+	bool CheckCollision( physx::PxRigidActor *pActor );
+	void ToggleCollision( physx::PxRigidActor *pActor, bool enabled );
 	void UpdateCharacterBounds( CBaseEntity *pEntity, physx::PxShape *pShape );
 	int	CheckFileTimes( const char *szFile1, const char *szFile2 );
 	void StudioCalcBoneQuaterion( mstudiobone_t *pbone, mstudioanim_t *panim, Vector4D &q );
@@ -241,10 +241,10 @@ private:
 
 private:
 	physx::PxPhysics *m_pPhysics;	// pointer to the PhysX engine
-	physx::PxFoundation	*m_pFoundation;
+	physx::PxFoundation *m_pFoundation;
 	physx::PxDefaultCpuDispatcher *m_pDispatcher;
 	physx::PxScene *m_pScene;	// pointer to world scene
-	model_t	*m_pWorldModel;	// pointer to worldmodel
+	model_t *m_pWorldModel;	// pointer to worldmodel
 
 	char m_szMapName[256];
 	// flat bounded storage, counts never pass the caps

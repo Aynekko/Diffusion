@@ -33,15 +33,15 @@ void COM_FileBase( const char *in, char *out )
 
 	len = Q_strlen( in );
 	if( !len ) return;
-	
+
 	// scan backward for '.'
 	end = len - 1;
 
 	while( end && in[end] != '.' && in[end] != '/' && in[end] != '\\' )
 		end--;
-	
+
 	if( in[end] != '.' )
-		end = len-1; // no '.', copy to end
+		end = len - 1; // no '.', copy to end
 	else end--; // found ',', copy to left of '.'
 
 
@@ -51,7 +51,7 @@ void COM_FileBase( const char *in, char *out )
 	while( start >= 0 && in[start] != '/' && in[start] != '\\' )
 		start--;
 
-	if( start < 0 || ( in[start] != '/' && in[start] != '\\' ))
+	if( start < 0 || (in[start] != '/' && in[start] != '\\') )
 		start = 0;
 	else start++;
 
@@ -70,11 +70,11 @@ COM_ExtractFilePath
 */
 void COM_ExtractFilePath( const char *path, char *dest )
 {
-	const char	*src;
+	const char *src;
 	src = path + Q_strlen( path ) - 1;
 
 	// back up until a \ or the start
-	while( src != path && !(*(src - 1) == '\\' || *(src - 1) == '/' ))
+	while( src != path && !(*(src - 1) == '\\' || *(src - 1) == '/') )
 		src--;
 
 	if( src != path )
@@ -131,7 +131,7 @@ void COM_DefaultExtension( char *path, const char *extension )
 	while( *src != '/' && src != path )
 	{
 		// it has an extension
-		if( *src == '.' ) return;                 
+		if( *src == '.' ) return;
 		src--;
 	}
 	Q_strcat( path, extension );
@@ -151,16 +151,16 @@ char *COM_ParseFileExt( char *data, char *token, long token_size, bool allowNewL
 
 	if( !token || !token_size )
 		return NULL;
-	
+
 	len = 0;
 	token[0] = 0;
-	
+
 	if( !data )
 		return NULL;
-		
-// skip whitespace
+
+	// skip whitespace
 skipwhite:
-	while(( c = ((unsigned char)*data)) <= ' ' )
+	while( (c = ((unsigned char)*data)) <= ' ' )
 	{
 		if( c == 0 )
 			return NULL;	// end of file;
@@ -173,7 +173,7 @@ skipwhite:
 		return data;
 
 	newline = false;
-	
+
 	// skip // comments
 	if( c == '/' && data[1] == '/' )
 	{
@@ -228,7 +228,7 @@ skipwhite:
 		if( c == '{' || c == '}' || c == ')' || c == '(' || c == '\'' || c == ',' || c == '|' )
 			break;
 	} while( c > 32 );
-	
+
 	if( len < token_size )
 		token[len] = 0;
 	else token[0] = 0;	// string is too long
@@ -287,7 +287,7 @@ const char *COM_FileExtension( const char *in )
 
 	dot = Q_strrchr( in, '.' );
 
-	if( dot == NULL || ( separator && ( dot < separator )))
+	if( dot == NULL || (separator && (dot < separator)) )
 		return "";
 
 	return dot + 1;
@@ -304,9 +304,9 @@ int COM_TokenWaiting( char *buffer )
 {
 	char *p = buffer;
 
-	while( *p && *p!='\n')
+	while( *p && *p != '\n' )
 	{
-		if( !isspace( *p ) || isalnum( *p ))
+		if( !isspace( *p ) || isalnum( *p ) )
 			return 1;
 		p++;
 	}
@@ -338,7 +338,7 @@ COM_FixSlashes
 Changes all '/' characters into '\' characters, in place.
 ============
 */
-void COM_FixSlashes(char* pname)
+void COM_FixSlashes( char *pname )
 {
 	while( (pname = Q_strchr( pname, '\\' )) )
 	{
