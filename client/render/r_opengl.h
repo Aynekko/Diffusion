@@ -28,6 +28,8 @@ GNU General Public License for more details.
 #define EXTERN extern
 #endif
 
+#include <cstddef>
+
 //#define GLAPIENTRY
 //#define GLAPIENTRYP GLAPIENTRY *
 
