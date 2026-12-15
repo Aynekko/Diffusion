@@ -30,19 +30,19 @@ private:
 	Vector		m_vecAbsMins, m_vecAbsMaxs;
 	float		m_flRealFraction;
 	bool		bIsTestPosition;
-	areanode_t	*areanodes;	// AABB for static meshes
-	mmesh_t		*mesh;		// mesh to trace
-	trace_t  		*trace;		// output
+	areanode_t *areanodes;	// AABB for static meshes
+	mmesh_t *mesh;		// mesh to trace
+	trace_t *trace;		// output
 	int		checkcount;	// debug
 public:
-	TraceMesh() { mesh = NULL; }
+	TraceMesh() { mesh = NULL; areanodes = NULL; trace = NULL; checkcount = 0; }
 	~TraceMesh() {}
 
 	// trace stuff
 	void SetTraceMesh( mmesh_t *cached_mesh, areanode_t *tree ) { mesh = cached_mesh; areanodes = tree; }
-	void SetupTrace( const Vector &start, const Vector &mins, const Vector &maxs, const Vector &end, trace_t *trace ); 
-	void ClipBoxToFacet( mfacet_t	*facet );
-	void TestBoxInFacet( mfacet_t	*facet );
+	void SetupTrace( const Vector &start, const Vector &mins, const Vector &maxs, const Vector &end, trace_t *trace );
+	void ClipBoxToFacet( mfacet_t *facet );
+	void TestBoxInFacet( mfacet_t *facet );
 	void ClipToLinks( areanode_t *node );
 	bool DoTrace( void );
 };

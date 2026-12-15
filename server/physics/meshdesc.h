@@ -59,6 +59,10 @@ public:
 	CMeshDesc();
 	~CMeshDesc();
 
+	// owns raw memory and self-referencing links, copying is unsafe
+	CMeshDesc( const CMeshDesc & ) = delete;
+	CMeshDesc &operator=( const CMeshDesc & ) = delete;
+
 	// mesh construction
 	bool InitMeshBuild( const char *debug_name, int numTrinagles );
 	bool AddMeshTriangle( const Vector triangle[3] );

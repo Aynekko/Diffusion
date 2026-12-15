@@ -25,10 +25,10 @@ GNU General Public License for more details.
 #include	"com_model.h"
 #include  "tracemesh.h"
 
-void TraceMesh :: SetupTrace( const Vector &start, const Vector &mins, const Vector &maxs, const Vector &end, trace_t *tr )
+void TraceMesh::SetupTrace( const Vector &start, const Vector &mins, const Vector &maxs, const Vector &end, trace_t *tr )
 {
 	trace = tr;
-	memset( trace, 0, sizeof( *trace ));
+	memset( trace, 0, sizeof( *trace ) );
 	trace->fraction = m_flRealFraction = 1.0f;
 
 	m_vecStart = start;
@@ -61,7 +61,7 @@ void TraceMesh :: SetupTrace( const Vector &start, const Vector &mins, const Vec
 	else bIsTestPosition = false;
 }
 
-void TraceMesh :: ClipBoxToFacet( mfacet_t *facet )
+void TraceMesh::ClipBoxToFacet( mfacet_t *facet )
 {
 	mplane_t *p, *clipplane, *planes;
 	float enterfrac, leavefrac;
@@ -148,7 +148,7 @@ void TraceMesh :: ClipBoxToFacet( mfacet_t *facet )
 		f = d1 * d;
 
 		if( d > 0.0f )
-		{	
+		{
 			// enter
 			if( f > enterfrac )
 			{
@@ -158,7 +158,7 @@ void TraceMesh :: ClipBoxToFacet( mfacet_t *facet )
 			}
 		}
 		else if( d < 0.0f )
-		{	
+		{
 			// leave
 			if( f < leavefrac )
 				leavefrac = f;
@@ -169,7 +169,11 @@ void TraceMesh :: ClipBoxToFacet( mfacet_t *facet )
 	{
 		// original point was inside brush
 		trace->startsolid = true;
-		if( !getout ) trace->allsolid = true;
+		if( !getout )
+		{
+			trace->allsolid = true;
+			trace->fraction = m_flRealFraction = 0.0f;
+		}
 		return;
 	}
 
@@ -186,9 +190,9 @@ void TraceMesh :: ClipBoxToFacet( mfacet_t *facet )
 	}
 }
 
-void TraceMesh :: TestBoxInFacet( mfacet_t *facet )
+void TraceMesh::TestBoxInFacet( mfacet_t *facet )
 {
-	mplane_t	*p, *planes;
+	mplane_t *p, *planes;
 
 	if( !facet->numplanes )
 		return;
@@ -251,15 +255,15 @@ void TraceMesh :: TestBoxInFacet( mfacet_t *facet )
 	}
 
 	// inside this brush
-	m_flRealFraction = 0.0f;
+	trace->fraction = m_flRealFraction = 0.0f;
 	trace->startsolid = true;
 	trace->allsolid = true;
 }
 
-void TraceMesh :: ClipToLinks( areanode_t *node )
+void TraceMesh::ClipToLinks( areanode_t *node )
 {
-	link_t	*l, *next;
-	mfacet_t	*facet;
+	link_t *l, *next;
+	mfacet_t *facet;
 
 	// touch linked edicts
 	for( l = node->solid_edicts.next; l != &node->solid_edicts; l = next )
@@ -268,7 +272,7 @@ void TraceMesh :: ClipToLinks( areanode_t *node )
 
 		facet = FACET_FROM_AREA( l );
 
-		if( !BoundsIntersect( m_vecAbsMins, m_vecAbsMaxs, facet->mins, facet->maxs ))
+		if( !BoundsIntersect( m_vecAbsMins, m_vecAbsMaxs, facet->mins, facet->maxs ) )
 			continue;
 
 		// might intersect, so do an exact clip
@@ -278,7 +282,7 @@ void TraceMesh :: ClipToLinks( areanode_t *node )
 			TestBoxInFacet( facet );
 		else ClipBoxToFacet( facet );
 	}
-	
+
 	// recurse down both sides
 	if( node->axis == -1 ) return;
 
@@ -288,10 +292,13 @@ void TraceMesh :: ClipToLinks( areanode_t *node )
 		ClipToLinks( node->children[1] );
 }
 
-bool TraceMesh :: DoTrace( void )
+bool TraceMesh::DoTrace( void )
 {
-	if( !mesh || !BoundsIntersect( mesh->mins, mesh->maxs, m_vecAbsMins, m_vecAbsMaxs ))
+	if( !mesh || !BoundsIntersect( mesh->mins, mesh->maxs, m_vecAbsMins, m_vecAbsMaxs ) )
+	{
+		trace->endpos = m_vecEnd; // nothing was hit, the move completes
 		return false; // invalid mesh or no intersection
+	}
 
 	checkcount = 0;
 
@@ -313,11 +320,12 @@ bool TraceMesh :: DoTrace( void )
 		}
 	}
 
-//	ALERT( at_aiconsole, "total %i checks for %s\n", checkcount, areanodes ? "tree" : "brute force" );
+	//	ALERT( at_aiconsole, "total %i checks for %s\n", checkcount, areanodes ? "tree" : "brute force" );
 
 	trace->fraction = bound( 0.0f, trace->fraction, 1.0f );
 	if( trace->fraction == 1.0f ) trace->endpos = m_vecEnd;
 	else VectorLerp( m_vecStart, trace->fraction, m_vecEnd, trace->endpos );
 
-	return (trace->fraction != 1.0f);
+	// starting inside the mesh counts as a hit even if the move isn't blocked
+	return (trace->fraction != 1.0f || trace->startsolid);
 }

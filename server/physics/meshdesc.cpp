@@ -25,8 +25,12 @@ CMeshDesc::CMeshDesc( void )
 	m_origin = m_angles = g_vecZero;
 	m_mesh.numfacets = 0;
 	m_mesh.facets = NULL;
+	m_mesh.mins = m_mesh.maxs = g_vecZero;
 	m_debugName = NULL;
 	m_iNumTris = 0;
+	m_iTotalPlanes = 0;
+	numareanodes = 0;
+	has_tree = false;
 }
 
 CMeshDesc :: ~CMeshDesc( void )
@@ -100,20 +104,22 @@ areanode_t *CMeshDesc::CreateAreaNode( int depth, const Vector &mins, const Vect
 
 void CMeshDesc::FreeMesh( void )
 {
-	if( m_mesh.numfacets <= 0 )
-		return;
-
 	// free all allocated memory by this mesh
 	for( int i = 0; i < m_mesh.numfacets; i++ )
 		delete[] m_mesh.facets[i].planes;
-	delete[] m_mesh.facets;
+	free( m_mesh.facets ); // allocated with calloc, may be set even with no facets
 
 	m_mesh.facets = NULL;
 	m_mesh.numfacets = 0;
+	m_iNumTris = 0;
+	m_iTotalPlanes = 0;
+	has_tree = false; // the tree links pointed into the freed facets
 }
 
 bool CMeshDesc::InitMeshBuild( const char *debug_name, int numTriangles )
 {
+	FreeMesh(); // don't leak or append to a previous build
+
 	if( numTriangles <= 0 )
 		return false;
 
@@ -131,9 +137,14 @@ bool CMeshDesc::InitMeshBuild( const char *debug_name, int numTriangles )
 	numareanodes = 0;
 
 	m_debugName = debug_name;
-	m_mesh.facets = (mfacet_t *)calloc( sizeof( mfacet_t ), numTriangles );
+	m_mesh.facets = (mfacet_t *)calloc( numTriangles, sizeof( mfacet_t ) );
+	if( !m_mesh.facets )
+	{
+		ALERT( at_error, "InitMeshBuild: %s out of memory\n", debug_name );
+		has_tree = false;
+		return false;
+	}
 	m_iNumTris = numTriangles;
-	m_iTotalPlanes = 0;
 
 	return true;
 }
@@ -151,10 +162,6 @@ bool CMeshDesc::AddMeshTriangle( const Vector triangle[3] )
 		return false;
 	}
 
-	// add triangle to bounds
-	for( i = 0; i < 3; i++ )
-		AddPointToBounds( triangle[i], m_mesh.mins, m_mesh.maxs );
-
 	mfacet_t *facet = &m_mesh.facets[m_mesh.numfacets];
 	mplane_t mainplane;
 
@@ -163,6 +170,10 @@ bool CMeshDesc::AddMeshTriangle( const Vector triangle[3] )
 
 	if( ComparePlanes( &mainplane, g_vecZero, 0.0f ) )
 		return false; // bad plane
+
+	// add triangle to bounds (only triangles that are actually kept)
+	for( i = 0; i < 3; i++ )
+		AddPointToBounds( triangle[i], m_mesh.mins, m_mesh.maxs );
 
 	mplane_t planes[32];
 	Vector normal;
@@ -343,6 +354,8 @@ bool CMeshDesc::FinishMeshBuild( void )
 			RelinkFacet( &m_mesh.facets[i] );
 	}
 
+	m_iNumTris = 0; // leave build mode
+
 #if 0
 	size_t size = sizeof( m_mesh ) + (m_mesh.numfacets * sizeof( mfacet_t )) + (m_iTotalPlanes * sizeof( mplane_t ));
 	ALERT( at_aiconsole, "FinishMeshBuild: %s %i k\n", m_debugName, (size / 1024) );
@@ -352,7 +365,8 @@ bool CMeshDesc::FinishMeshBuild( void )
 
 mmesh_t *CMeshDesc::CheckMesh( const Vector &origin, const Vector &angles )
 {
-	if( origin == m_origin && angles == m_angles )
+	// an empty cache never matches, even for an object at the world origin
+	if( m_mesh.numfacets > 0 && origin == m_origin && angles == m_angles )
 		return &m_mesh;
 
 	// release old copy
