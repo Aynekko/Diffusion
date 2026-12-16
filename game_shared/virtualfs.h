@@ -32,7 +32,14 @@ public:
 	int Gets( char *string, size_t size );
 	int Getc( void );
 private:
-	byte	*m_pBuffer;	// file buffer
+	// not copyable: a shallow copy would free the buffer twice
+	CVirtualFS( const CVirtualFS & );
+	CVirtualFS &operator=( const CVirtualFS & );
+
+	bool Reserve( size_t length );
+	bool IsInternal( const void *ptr ) const;
+
+	byte *m_pBuffer;	// file buffer
 	size_t	m_iBuffSize;	// real buffer size
 	size_t	m_iOffset;	// buffer position
 	size_t	m_iLength;	// buffer current size
