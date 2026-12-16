@@ -346,7 +346,7 @@ void CHudCrosshairStatic::DrawTestCrosshair( void )
 	if( !CVAR_TO_BOOL( ui_is_active ) )
 		return;
 	
-	float r, g, b, a;
+	float r, g, b, a, x, y;
 	crosshair_t cur_crosshair;
 	if( WeaponID == WEAPON_NONE || (WeaponID == WEAPON_DRONE && !DroneControl) )
 		cur_crosshair = cl_crosshair->value == 2 ? crosshair_default[1] : crosshair_default[0];
@@ -386,7 +386,10 @@ int CHudCrosshairStatic::DrawCrosshairs( float flTime )
 
 	DrawReloadingCircle( cur_hitmarker.w );
 
-	float r, g, b, a;
+	float a, x, y;
+	float r = 1.0f;
+	float g = 1.0f;
+	float b = 1.0f;
 
 	// hitmarker is allowed at all times
 	if( EnableHitMarker )
@@ -397,7 +400,6 @@ int CHudCrosshairStatic::DrawCrosshairs( float flTime )
 		switch( ConfirmedHit )
 		{
 		case 1:
-			r = 1.0f; g = 1.0f; b = 1.0f;
 			HMTransparency -= 666 * g_fFrametime;
 			break;
 		case 2:
@@ -406,7 +408,7 @@ int CHudCrosshairStatic::DrawCrosshairs( float flTime )
 			break;
 		default:
 			// FIXME weapon changed while hitmarker was still visible, causing it to update (changing color and not being removed from screen)
-			HMTransparency = 0;
+			HMTransparency = 0.0f;
 			break;
 		}
 

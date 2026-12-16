@@ -2396,7 +2396,7 @@ void DroneExplosion( Vector center, float randomRange, float time, int magnitude
 	if( !pExplosion )
 		return;
 
-	sprintf( buf, "%3d", magnitude );
+	Q_sprintf( buf, "%3d", magnitude );
 	kvd.szKeyName = "iMagnitude";
 	kvd.szValue = buf;
 	pExplosion->KeyValue( &kvd );

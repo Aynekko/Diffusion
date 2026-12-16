@@ -88,7 +88,7 @@ public:
 	virtual ~CHudBase() {}
 	virtual int Init( void ) { return 0; }
 	virtual int VidInit( void ) { return 0; }
-	virtual int Draw(float flTime) { return 0; }
+	virtual int Draw( float /*flTime*/ ) { return 0; }
 	virtual void Think(void) {}
 	virtual void Reset(void) {}
 	virtual void InitHUDData( void ) {} // called every time a server is connected to
@@ -676,7 +676,6 @@ public:
 	int Draw(float flTime);
 	int DrawCrosshairs( float flTime );
 	void DrawTestCrosshair( void );
-	int x; int y;
 	SpriteHandle m_hCrosshairStatic;
 	int MsgFunc_CrosshairStatic( const char *pszName, int iSize, void *pbuf );
 	int MsgFunc_GaussHUD( const char *pszName, int iSize, void *pbuf );
@@ -831,15 +830,15 @@ public:
 	int VidInit( void );
 	int MsgFunc_CodeInput( const char *pszName, int iSize, void *pbuf );
 	int Draw( float flTime );
-	int num[4];
-	int num_user[4]; // what user entered
+	int code[4];
+	int code_user[4]; // what user entered
 	int entindex; // the entity number we will use in case of success...
 
 	bool CodeInputScreenIsOn;
 	int InputStep;
 	bool CodeSuccess;
 	void DisableCodeScreen( void );
-	void EnterCode( int num );
+	void EnterCode( int number );
 	CAnimatex CodeInputSpr;
 	Vector InputOrigin; // disable screen if player goes away
 	float CloseTime; // time in future when screen disappears
@@ -972,7 +971,7 @@ public:
 	SpriteHandle m_hUseIcon;
 	int MsgFunc_UseIcon( const char *pszName, int iSize, void *pbuf );
 	int UseIconSprite;
-	void EnableIcon( int UsePressed );
+	void EnableIcon( void );
 	Vector UseableEntOrigin;
 private:
 	typedef struct

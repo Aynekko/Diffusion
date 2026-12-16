@@ -112,9 +112,6 @@ Incoming, it holds the max size of the response_buffer, so you must zero it out 
 */
 int HUD_ConnectionlessPacket( const struct netadr_s *, const char *, char *, int *response_buffer_size )
 {
-	// Parse stuff from args
-	int max_buffer_size = *response_buffer_size;
-
 	// Zero it out since we aren't going to respond.
 	// If we wanted to response, we'd write data into response_buffer
 	*response_buffer_size = 0;
@@ -292,6 +289,7 @@ void HUD_Reset(void)
 	gHUD.VidInit();
 }
 
+/*
 static int *VGUI_GetRect( void )
 {
 	static int extent[4];
@@ -324,7 +322,7 @@ static int *VGUI_GetRect( void )
 	extent[3] = gEngfuncs.GetWindowCenterY() + ScreenHeight / 2;
 #endif
 	return extent;	
-}
+}*/
 
 /*
 ==========================

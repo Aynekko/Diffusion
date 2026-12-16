@@ -466,11 +466,11 @@ void CStudioModelRenderer::UpdateInstanceMaterials( void )
 	// invalidate sequences when a new instance was created
 	for( int i = 0; i < m_pStudioHeader->numtextures; i++ )
 	{
-		m_pModelInstance->materials[i].glsl_sequence = -1;
-		m_pModelInstance->materials[i].glsl_sequence_omni[0] = -1;
-		m_pModelInstance->materials[i].glsl_sequence_omni[1] = -1;
-		m_pModelInstance->materials[i].glsl_sequence_proj[0] = -1;
-		m_pModelInstance->materials[i].glsl_sequence_proj[1] = -1;
+		m_pModelInstance->materials[i].glsl_sequence = (word)-1;
+		m_pModelInstance->materials[i].glsl_sequence_omni[0] = (word)-1;
+		m_pModelInstance->materials[i].glsl_sequence_omni[1] = (word)-1;
+		m_pModelInstance->materials[i].glsl_sequence_proj[0] = (word)-1;
+		m_pModelInstance->materials[i].glsl_sequence_proj[1] = (word)-1;
 	}
 
 	// check for texture animations
@@ -1172,16 +1172,13 @@ void CStudioModelRenderer::MeshCreateBuffer( vbomesh_t *pOut, const mstudiomesh_
 	ptexture = &ptexture[pskinref[pMesh->skinref]];
 	pmaterial = &pmaterial[pskinref[pMesh->skinref]];
 
-	mstudiobone_t *pbones = (mstudiobone_t *)((byte *)m_pStudioHeader + m_pStudioHeader->boneindex);
 	short *ptricmds = (short *)((byte *)m_pStudioHeader + pMesh->triindex);
 	Vector *pstudioverts = (Vector *)((byte *)m_pStudioHeader + pSubModel->vertindex);
 	Vector *pstudionorms = (Vector *)((byte *)m_pStudioHeader + pSubModel->normindex);
 	byte *pvertbone = ((byte *)m_pStudioHeader + pSubModel->vertinfoindex);
-	byte *pnormbone = ((byte *)m_pStudioHeader + pSubModel->norminfoindex);
 
 	// if weights was missed their offsets just equal to 0
 	mstudioboneweight_t *pvertweight = (mstudioboneweight_t *)((byte *)m_pStudioHeader + pSubModel->blendvertinfoindex);
-	mstudioboneweight_t *pnormweight = (mstudioboneweight_t *)((byte *)m_pStudioHeader + pSubModel->blendnorminfoindex);
 	bool has_boneweights = (m_pStudioHeader->flags & STUDIO_HAS_BONEWEIGHTS) != 0;
 	bool has_vertexlight = (dml != NULL && dml->numverts > 0) ? true : false;
 	int	i;
@@ -1202,7 +1199,7 @@ void CStudioModelRenderer::MeshCreateBuffer( vbomesh_t *pOut, const mstudiomesh_
 			#ifdef _OPENMP
 			#pragma omp parallel for
 			#endif
-			for( int i = 0; i < pSubModel->numverts; i++ )
+			for( i = 0; i < pSubModel->numverts; i++ )
 			{
 				matrix3x4 skinMat;
 				ComputeSkinMatrix( &pvertweight[i], bones, skinMat );
@@ -1215,7 +1212,7 @@ void CStudioModelRenderer::MeshCreateBuffer( vbomesh_t *pOut, const mstudiomesh_
 			#ifdef _OPENMP
 			#pragma omp parallel for
 			#endif
-			for( int i = 0; i < pSubModel->numverts; i++ )
+			for( i = 0; i < pSubModel->numverts; i++ )
 				localverts[i] = bones[pvertbone[i]].VectorTransform( pstudioverts[i] );
 		}
 	}
@@ -1225,7 +1222,7 @@ void CStudioModelRenderer::MeshCreateBuffer( vbomesh_t *pOut, const mstudiomesh_
 
 	// first create trifan array from studiomodel mesh
 
-	while( i = *(ptricmds++) )
+	while( (i = *(ptricmds++)) )
 	{
 		bool strip = (i < 0) ? false : true;
 		int	vertexState = 0;
@@ -1371,7 +1368,7 @@ void CStudioModelRenderer::MeshCreateBuffer( vbomesh_t *pOut, const mstudiomesh_
 		Vector triSVect, triTVect;
 		for( int triID = 0; triID < (m_nNumArrayElems / 3); triID++ )
 		{
-			for( int i = 0; i < 3; i++ )
+			for( i = 0; i < 3; i++ )
 			{
 				v[i] = (float *)&m_arrayverts[m_arrayelems[triID * 3 + i]]; // transformed to global pose to avoid seams
 				tc[i] = (float *)&m_arrayxvert[m_arrayelems[triID * 3 + i]].stcoord;
@@ -1379,7 +1376,7 @@ void CStudioModelRenderer::MeshCreateBuffer( vbomesh_t *pOut, const mstudiomesh_
 
 			CalcTBN( v[0], v[1], v[2], tc[0], tc[1], tc[2], triSVect, triTVect );
 
-			for( int i = 0; i < 3; i++ )
+			for( i = 0; i < 3; i++ )
 			{
 				m_arrayxvert[m_arrayelems[triID * 3 + i]].tangent += triSVect;
 				m_arrayxvert[m_arrayelems[triID * 3 + i]].binormal += triTVect;
@@ -1388,7 +1385,7 @@ void CStudioModelRenderer::MeshCreateBuffer( vbomesh_t *pOut, const mstudiomesh_
 
 		std::vector<int> sort_IDs;
 		sort_IDs.reserve( m_nNumArrayVerts );
-		for( int i = 0; i < m_nNumArrayVerts; i++ ) {
+		for( i = 0; i < m_nNumArrayVerts; i++ ) {
 			sort_IDs.push_back( i );
 		}
 
@@ -1475,7 +1472,7 @@ void CStudioModelRenderer::MeshCreateBuffer( vbomesh_t *pOut, const mstudiomesh_
 		}
 
 		// store precomputed TBN into our cache
-		for( int i = 0; i < m_nNumArrayVerts; i++ )
+		for( i = 0; i < m_nNumArrayVerts; i++ )
 		{
 			m_tbnverts->verts[m_nNumTBNVerts].tangent = m_arrayxvert[i].tangent;
 			m_tbnverts->verts[m_nNumTBNVerts].binormal = m_arrayxvert[i].binormal;
@@ -1539,8 +1536,8 @@ mvbocache_t *CStudioModelRenderer::CreateMeshCache( dmodellight_t *dml )
 	static matrix3x4	bones[MAXSTUDIOBONES];
 	static Vector	pos[MAXSTUDIOBONES];
 	static Vector4D	q[MAXSTUDIOBONES];
-	int		i, j, k, bufSize = 0;
-	int		num_submodels = 0;
+	int i, j, k, bufSize = 0;
+	int	num_submodels = 0;
 	byte *buffer, *bufend;		// simple bounds check
 	mvbocache_t *studiocache;
 	mstudiobodyparts_t *pbodypart;
@@ -1556,7 +1553,7 @@ mvbocache_t *CStudioModelRenderer::CreateMeshCache( dmodellight_t *dml )
 		const bool bone_weights = FBitSet( m_pStudioHeader->flags, STUDIO_HAS_BONEWEIGHTS );
 		mstudiomaterial_t *pmaterial = (mstudiomaterial_t *)m_pRenderModel->materials;
 
-		for( int i = 0; i < m_pStudioHeader->numtextures; i++, pmaterial++ )
+		for( i = 0; i < m_pStudioHeader->numtextures; i++, pmaterial++ )
 		{
 			GL_UberShaderForSolidStudio( pmaterial, false, bone_weights, false, m_pStudioHeader->numbones );
 			// diffusion - precache lights too to minimize stutters
@@ -1607,7 +1604,6 @@ mvbocache_t *CStudioModelRenderer::CreateMeshCache( dmodellight_t *dml )
 
 	memset( submodel, 0, sizeof( submodel ) );
 	num_submodels = 0;
-	word meshUniqueID = 0;
 	m_nNumTBNVerts = 0;	// counting through all the submodels
 
 	// build list of unique submodels (by name)
@@ -1833,7 +1829,7 @@ void CStudioModelRenderer::CreateMeshCacheVL( const char *modelname, int cacheID
 
 		m_nNumLightVerts = 0;
 
-		if( m_pRenderModel->modelCRC == dml->modelCRC )
+		if( m_pRenderModel->modelCRC == (uint32_t)dml->modelCRC )
 		{
 			double start = Sys_DoubleTime();
 			// now create mesh per entity with instanced vertex lighting
@@ -1844,7 +1840,7 @@ void CStudioModelRenderer::CreateMeshCacheVL( const char *modelname, int cacheID
 
 		if( dml->numverts == m_nNumLightVerts )
 			ALERT( at_aiconsole, "%s: vertexlit instance created, model verts %i, total verts %i\n", modelname, dml->numverts, m_nNumLightVerts );
-		else if( m_pRenderModel->modelCRC != dml->modelCRC )
+		else if( m_pRenderModel->modelCRC != (uint32_t)dml->modelCRC )
 			ALERT( at_error, "%s: failed to create vertex lighting: model CRC %p != %p\n", modelname, m_pRenderModel->modelCRC, dml->modelCRC );
 		else ALERT( at_error, "%s: failed to create vertex lighting: model verts %i != total verts %i\n", modelname, dml->numverts, m_nNumLightVerts );
 		m_nNumLightVerts = 0;
@@ -1862,7 +1858,7 @@ void CStudioModelRenderer::FreeMeshCacheVL( void )
 
 void CStudioModelRenderer::CreateMeshCacheVL( dmodellight_t *dml, int cacheID )
 {
-	if( m_pRenderModel->modelCRC == dml->modelCRC )
+	if( m_pRenderModel->modelCRC == (uint32_t)dml->modelCRC )
 	{
 		// get lighting cache
 		m_pModelInstance->m_VlCache = tr.vertex_light_cache[cacheID];
@@ -2417,14 +2413,14 @@ float CStudioModelRenderer::CalcStairSmoothValue( float oldz, float newz, float 
 
 int CStudioModelRenderer::StudioCheckLOD( void )
 {
-	mstudiobodyparts_t *m_pBodyPart;
+	mstudiobodyparts_t *m_pPart;
 
 	for( int i = 0; i < m_pStudioHeader->numbodyparts; i++ )
 	{
-		m_pBodyPart = (mstudiobodyparts_t *)((byte *)m_pStudioHeader + m_pStudioHeader->bodypartindex) + i;
+		m_pPart = (mstudiobodyparts_t *)((byte *)m_pStudioHeader + m_pStudioHeader->bodypartindex) + i;
 
-		if( !Q_stricmp( m_pBodyPart->name, "studioLOD" ) )
-			return m_pBodyPart->nummodels;
+		if( !Q_stricmp( m_pPart->name, "studioLOD" ) )
+			return m_pPart->nummodels;
 	}
 
 	return 0; // no lod-levels for this model
@@ -2514,7 +2510,6 @@ void CStudioModelRenderer::StudioSetUpTransform( void )
 	if( m_pPlayerInfo )
 	{
 		int m_iGaitSequence = 0;
-		int iBlend = 0;
 		mstudioseqdesc_t *pseqdesc;
 
 		if( m_pCurrentEntity->curstate.renderfx != kRenderFxDeadPlayer )
@@ -2524,6 +2519,7 @@ void CStudioModelRenderer::StudioSetUpTransform( void )
 		{
 			pseqdesc = (mstudioseqdesc_t *)((byte *)m_pStudioHeader + m_pStudioHeader->seqindex) + m_pCurrentEntity->curstate.sequence;
 			// calc blend (FIXME: move to the server) // diffusion - I have moved it, I guess. What now? :) (animating.cpp)
+		// 	int iBlend = 0;
 		//	StudioPlayerBlend( pseqdesc, iBlend, angles[PITCH] );
 		//	m_pCurrentEntity->curstate.blending[0] = iBlend;
 		//	m_pCurrentEntity->latched.prevblending[0] = iBlend;
@@ -2886,7 +2882,7 @@ StudioGetAnim
 
 ====================
 */
-mstudioanim_t *CStudioModelRenderer::StudioGetAnim( model_t *m_pSubModel, mstudioseqdesc_t *pseqdesc )
+mstudioanim_t *CStudioModelRenderer::StudioGetAnim( model_t *pSubModel, mstudioseqdesc_t *pseqdesc )
 {
 	mstudioseqgroup_t *pseqgroup;
 	cache_user_t *paSequences;
@@ -2896,12 +2892,12 @@ mstudioanim_t *CStudioModelRenderer::StudioGetAnim( model_t *m_pSubModel, mstudi
 	if( pseqdesc->seqgroup == 0 )
 		return (mstudioanim_t *)((byte *)m_pStudioHeader + pseqgroup->data + pseqdesc->animindex);
 
-	paSequences = (cache_user_t *)m_pSubModel->submodels;
+	paSequences = (cache_user_t *)pSubModel->submodels;
 
 	if( paSequences == NULL )
 	{
 		paSequences = (cache_user_t *)IEngineStudio.Mem_Calloc( MAXSTUDIOGROUPS, sizeof( cache_user_t ) );
-		m_pSubModel->submodels = (dmodel_t *)paSequences;
+		pSubModel->submodels = (dmodel_t *)paSequences;
 	}
 
 	// check for already loaded
@@ -2909,8 +2905,8 @@ mstudioanim_t *CStudioModelRenderer::StudioGetAnim( model_t *m_pSubModel, mstudi
 	{
 		char filepath[128], modelpath[128], modelname[64];
 
-		COM_FileBase( m_pSubModel->name, modelname );
-		COM_ExtractFilePath( m_pSubModel->name, modelpath );
+		COM_FileBase( pSubModel->name, modelname );
+		COM_ExtractFilePath( pSubModel->name, modelpath );
 
 		// NOTE: here we build real sub-animation filename because stupid user may rename model without recompile
 		Q_snprintf( filepath, sizeof( filepath ), "%s/%s%i%i.mdl", modelpath, modelname, pseqdesc->seqgroup / 10, pseqdesc->seqgroup % 10 );
@@ -3526,7 +3522,7 @@ void CStudioModelRenderer::StudioSetupBones( void )
 		float m_flGaitBoneWeights[MAXSTUDIOBONES];
 		bool copy = true;
 
-		for( int i = 0; i < m_pStudioHeader->numbones; i++ )
+		for( i = 0; i < m_pStudioHeader->numbones; i++ )
 		{
 			if( !Q_strcmp( pbones[i].name, "Bip01 Spine" ) )
 				copy = false;
@@ -3627,7 +3623,7 @@ void CStudioModelRenderer::StudioSetupBones( void )
 	// convert bones into compacted GLSL array
 	if( FBitSet( m_pStudioHeader->flags, STUDIO_HAS_BONEWEIGHTS ) && m != NULL )
 	{
-		for( int i = 0; i < m_pStudioHeader->numbones; i++ )
+		for( i = 0; i < m_pStudioHeader->numbones; i++ )
 		{
 			matrix3x4 out = m_pModelInstance->m_pbones[i].ConcatTransforms( m->posetobone[i] );
 			out.CopyToArray4x3( &m_pModelInstance->m_glstudiobones[i * 3] );
@@ -3637,7 +3633,7 @@ void CStudioModelRenderer::StudioSetupBones( void )
 	}
 	else
 	{
-		for( int i = 0; i < m_pStudioHeader->numbones; i++ )
+		for( i = 0; i < m_pStudioHeader->numbones; i++ )
 		{
 			m_pModelInstance->m_pbones[i].CopyToArray4x3( &m_pModelInstance->m_glstudiobones[i * 3] );
 			m_pModelInstance->m_studioquat[i] = m_pModelInstance->m_pbones[i].GetQuaternion();
@@ -3747,7 +3743,7 @@ void CStudioModelRenderer::StudioBuildNormalTable( void )
 		pmesh = (mstudiomesh_t *)((byte *)m_pStudioHeader + m_pSubModel->meshindex) + j;
 		ptricmds = (short *)((byte *)m_pStudioHeader + pmesh->triindex);
 
-		while( i = *(ptricmds++) )
+		while( (i = *(ptricmds++)) )
 		{
 			if( i < 0 ) i = -i;
 
@@ -3805,7 +3801,7 @@ void CStudioModelRenderer::StudioGenerateNormals( void )
 		pmesh = (mstudiomesh_t *)((byte *)m_pStudioHeader + m_pSubModel->meshindex) + j;
 		ptricmds = (short *)((byte *)m_pStudioHeader + pmesh->triindex);
 
-		while( i = *(ptricmds++) )
+		while( (i = *(ptricmds++)) )
 		{
 			if( i < 0 )
 			{
@@ -3953,16 +3949,16 @@ void CStudioModelRenderer::StudioCalcAttachments( matrix3x4 bones[], int local_s
 
 	for( int i = 0; i < m_pStudioHeader->numattachments; i++ )
 	{
-		matrix3x4 world = bones[pattachment[i].bone].ConcatTransforms( att[i].local );
+		matrix3x4 mat_world = bones[pattachment[i].bone].ConcatTransforms( att[i].local );
 
 		if( !local_space )
 		{
 			// turn back to worldspace
-			world = m_pModelInstance->m_protationmatrix.ConcatTransforms( world );
+			mat_world = m_pModelInstance->m_protationmatrix.ConcatTransforms( mat_world );
 		}
 
-		att[i].origin = world.GetOrigin();
-		att[i].angles = world.GetAngles();
+		att[i].origin = mat_world.GetOrigin();
+		att[i].angles = mat_world.GetAngles();
 		if( i < 4 ) e->attachment[i] = att[i].origin;
 	}
 }
@@ -4502,7 +4498,7 @@ void CStudioModelRenderer::StudioDrawMeshChrome( short *ptricmds, float s, float
 {
 	int	i;
 
-	while( i = *(ptricmds++) )
+	while( (i = *(ptricmds++)) )
 	{
 		if( i < 0 )
 		{
@@ -4552,7 +4548,7 @@ void CStudioModelRenderer::StudioDrawPoints( void )
 		matrix3x4 skinMat;
 
 		// compute weighted vertexes
-		for( int i = 0; i < m_pSubModel->numverts; i++ )
+		for( i = 0; i < m_pSubModel->numverts; i++ )
 		{
 			ComputeSkinMatrix( &pvertweight[i], m_pworldtransform, skinMat );
 			m_verts[i] = skinMat.VectorTransform( pstudioverts[i] );
@@ -4563,7 +4559,7 @@ void CStudioModelRenderer::StudioDrawPoints( void )
 		byte *pvertbone = ((byte *)m_pStudioHeader + m_pSubModel->vertinfoindex);
 
 		// compute unweighted vertexes
-		for( int i = 0; i < m_pSubModel->numverts; i++ )
+		for( i = 0; i < m_pSubModel->numverts; i++ )
 			m_verts[i] = m_pworldtransform[pvertbone[i]].VectorTransform( pstudioverts[i] );
 	}
 
@@ -6133,8 +6129,6 @@ void CStudioModelRenderer::DrawLightForMeshList( plight_t *pl )
 				pglUniform3fvARB( RI->currentshader->u_BonePosition, num_bones, &m_pModelInstance->m_studiopos[0][0] );
 			}
 
-			ModelInstance_t *inst = &m_ModelInstances[m_pCurrentEntity->modelhandle];
-
 			cached_model = m_pRenderModel;
 		}
 
@@ -6658,7 +6652,7 @@ void CStudioModelRenderer::DrawStudioMeshes( void )
 
 void CStudioModelRenderer::DrawStudioMeshesShadow( void )
 {
-	int cached_texture = -1;
+	cached_texture = -1;
 	int cur_texture = -1;
 	model_t *cached_model = NULL;
 	int i;
@@ -6687,7 +6681,6 @@ void CStudioModelRenderer::DrawStudioMeshesShadow( void )
 		RI->currentmodel = m_pRenderModel = entry->model;
 		m_pStudioHeader = (studiohdr_t *)IEngineStudio.Mod_Extradata( m_pRenderModel );
 		const int m_skinnum = bound( 0, m_pCurrentEntity->curstate.skin, m_pStudioHeader->numskinfamilies - 1 );
-		const bool bone_weighting = (m_pRenderModel->poseToBone != NULL) ? true : false;
 		vbomesh_t *pMesh = entry->mesh;
 
 		short *pskinref = (short *)((byte *)m_pStudioHeader + m_pStudioHeader->skinindex);

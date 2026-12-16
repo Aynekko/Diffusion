@@ -43,7 +43,7 @@ int CHudTrain::VidInit( void )
 	return 1;
 }
 
-int CHudTrain::Draw( float fTime )
+int CHudTrain::Draw( float /*flTime*/ )
 {
 	if( !m_hSprite )
 		m_hSprite = LoadSprite( "sprites/640_train.spr" );

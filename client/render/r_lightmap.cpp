@@ -504,11 +504,12 @@ void R_UpdateSurfaceParams( msurface_t *surf )
 	// handle conveyor movement
 	if( FBitSet( clmodel->flags, MODEL_CONVEYOR ) && FBitSet( surf->flags, SURF_CONVEYOR ))
 	{
-		float	flRate, flAngle;
-		float	flWidth, flConveyorSpeed;
-		float	flConveyorPos;
-		float	sOffset, sy;
-		float	tOffset, cy;
+		float flRate, flAngle;
+		float flWidth;
+		float flConveyorSpeed = 0.0f;
+		float flConveyorPos = 0.0f;
+		float sOffset, sy;
+		float tOffset, cy;
 
 		if( !FBitSet( e->curstate.effects, EF_CONVEYOR )) // func_conveyor
 		{

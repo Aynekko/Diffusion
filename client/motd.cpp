@@ -56,7 +56,7 @@ void CHudMOTD :: Reset( void )
 	m_flActiveTill = 0;
 }
 
-int CHudMOTD :: Draw( float fTime )
+int CHudMOTD :: Draw( float /*flTime*/ )
 {
 	// Draw MOTD line-by-line
 

@@ -717,7 +717,7 @@ inline bool UTIL_SoundExists( char *filename )
 	
 	char AddPath[7] = "sound/";
 	char NewPath[100] = "";
-	sprintf( NewPath, "%s%s", AddPath, filename );
+	Q_sprintf( NewPath, "%s%s", AddPath, filename );
 
 	// verify file exists
 	if( UTIL_FileExists( NewPath ) )

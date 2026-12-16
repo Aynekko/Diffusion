@@ -419,7 +419,6 @@ int CHudHintObjective::Draw( float flTime )
 		tmp_x = xpos + FRAMEBORDER;
 		tmp_y = obj_ypos + FRAMEBORDER + obj_primarytext_height + FRAMEBORDER;
 		tmp_text = pObjective[1];
-		unsigned char c;
 
 		TTF_ResetUtf8State();
 

@@ -168,7 +168,7 @@ int CUseIcon::MsgFunc_UseIcon( const char *pszName, int iSize, void *pbuf )
 			UseableEntOrigin.x = READ_COORD();
 			UseableEntOrigin.y = READ_COORD();
 			UseableEntOrigin.z = READ_COORD();
-			EnableIcon( UsePressed );
+			EnableIcon();
 		}
 		
 		m_iFlags |= HUD_ACTIVE;
@@ -186,7 +186,7 @@ int CUseIcon::MsgFunc_UseIcon( const char *pszName, int iSize, void *pbuf )
 	return 1;
 }
 
-void CUseIcon::EnableIcon( int UsePressed )
+void CUseIcon::EnableIcon( void )
 {	
 	const char *pszIconName;
 	

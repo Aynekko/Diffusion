@@ -626,7 +626,7 @@ typedef struct
 	qboolean fullScreen;
 	qboolean wideScreen;
 
-	int	faceCull;
+	GLenum faceCull;
 	int	frontFace;
 	int	frameBuffer;
 

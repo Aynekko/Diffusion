@@ -1170,9 +1170,9 @@ int CHudAmmo::Draw( float flTime )
 				}
 				else
 				{
-					int r = 255;
-					int g = 0;
-					int b = 0;
+					r = 255;
+					g = 0;
+					b = 0;
 					ScaleColors( r, g, b, (int)OFFLINEFlashAlphaAmmo );
 					ammo_count_width += DrawStringReverse( line_pos_x + total_cells_width, line_pos_y - 3, "000", r, g, b );
 				}

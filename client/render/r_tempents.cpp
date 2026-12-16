@@ -310,8 +310,6 @@ void HUD_TempEntUpdate(
 			}
 			else if( pTemp->flags & FTENT_SPIRAL )
 			{
-				float s = sin( pTemp->entity.baseline.origin[2] + fastFreq );
-				float c = cos( pTemp->entity.baseline.origin[2] + fastFreq );
 				float seed = static_cast<float>(reinterpret_cast<size_t>(pTemp));
 
 				pTemp->entity.origin[0] += pTemp->entity.baseline.origin[0] * frametime + 8 * sin( client_time * 20 + seed );

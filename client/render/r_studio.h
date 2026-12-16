@@ -235,7 +235,7 @@ public:
 	virtual int StudioDrawModel( int flags );
 
 	// Look up animation data for sequence
-	mstudioanim_t *StudioGetAnim ( model_t *m_pSubModel, mstudioseqdesc_t *pseqdesc );
+	mstudioanim_t *StudioGetAnim ( model_t *pSubModel, mstudioseqdesc_t *pseqdesc );
 
 	// precache vertexlit mesh
 	void CreateMeshCacheVL( const char *modelname, int cacheID );

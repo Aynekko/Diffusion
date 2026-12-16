@@ -169,7 +169,7 @@ int CHudSayText::MsgFunc_SayText( const char *pszName, int iSize, void *pbuf )
 	return 1;
 }
 
-void CHudSayText::SayTextPrint( const char *pszBuf, int iBufSize, int clientIndex )
+void CHudSayText::SayTextPrint( const char *pszBuf, int /*iBufSize*/, int clientIndex )
 {
 	// find an empty string slot
 	int i;

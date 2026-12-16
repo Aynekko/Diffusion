@@ -44,7 +44,7 @@ void CHudStatusIcons::Reset( void )
 }
 
 // Draw status icons along the left-hand side of the screen
-int CHudStatusIcons::Draw( float flTime )
+int CHudStatusIcons::Draw( float /*flTime*/ )
 {
 	if( gHUD.m_flTimeDelta == 0 ) // paused
 		return 0;

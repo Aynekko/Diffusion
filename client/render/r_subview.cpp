@@ -362,7 +362,8 @@ Allocate the screen texture and make copy
 */
 int R_AllocateSubviewTexture( int viewport[4], int texFlags )
 {
-	int	i, texture;
+	int	i;
+	int texture = tr.defaultTexture;
 
 	// FIXME: get rid of this
 	if( tr.realframecount <= 1 )
@@ -561,7 +562,7 @@ void R_DrawSubviewPasses( void )
 	for( int i = 0; i < prevRI->num_subview_faces; i++ )
 	{
 		msurface_t *surf = prevRI->subview_faces[i];
-		int texFlags = 0, subview;
+		int texFlags = 0, subview = 0;
 		matrix4x4 viewmatrix;
 
 		if( R_CanSkipPass( i, surf, prevRI ))
@@ -646,10 +647,9 @@ void R_WorldFindMirrors( void )
 	if( !CVAR_TO_BOOL( r_mirrorquality ) )
 		return; // disabled
 	
-	CFrustum		*frustum = &RI->frustum;
-	msurface_t	*surf, **mark;
-	mworldleaf_t	*leaf;
-	int		i, j;
+	msurface_t *surf, **mark;
+	mworldleaf_t *leaf;
+	int	i, j;
 
 	memset( RI->visfaces, 0x00, ( world->numsortedfaces + 7) >> 3 );
 

@@ -940,15 +940,15 @@ bool CParticleSystem :: UpdateParticle( CParticle *part, float frametime )
 		if( part->pType->m_bBouncing )
 		{
 			Vector vecTarget = part->origin + part->velocity * frametime;
-			pmtrace_t *tr = gEngfuncs.PM_TraceLine( part->origin, vecTarget, PM_TRACELINE_PHYSENTSONLY, 2, -1 );
+			pmtrace_t *trace = gEngfuncs.PM_TraceLine( part->origin, vecTarget, PM_TRACELINE_PHYSENTSONLY, 2, -1 );
 
-			if( tr->fraction < 1.0f )
+			if( trace->fraction < 1.0f )
 			{
-				part->origin = tr->endpos;
-				float bounceforce = DotProduct( tr->plane.normal, part->velocity );
+				part->origin = trace->endpos;
+				float bounceforce = DotProduct( trace->plane.normal, part->velocity );
 				float newspeed = (1.0f - part->pType->m_BounceFriction.GetInstance( ));
 				part->velocity = part->velocity * newspeed;
-				part->velocity += tr->plane.normal * (-bounceforce * (newspeed + part->pType->m_Bounce.GetInstance()));
+				part->velocity += trace->plane.normal * (-bounceforce * (newspeed + part->pType->m_Bounce.GetInstance()));
 			}
 		}
 	}

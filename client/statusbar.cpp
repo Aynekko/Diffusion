@@ -174,7 +174,7 @@ void CHudStatusBar :: ParseStatusString( int line_num )
 	}
 }
 
-int CHudStatusBar :: Draw( float fTime )
+int CHudStatusBar :: Draw( float /*flTime*/ )
 {
 	if( m_bReparseString )
 	{

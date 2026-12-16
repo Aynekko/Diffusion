@@ -16,7 +16,7 @@
 #include "hud.h"
 #include "utils.h"
 
-int CHud::UpdateClientData(client_data_t *cdata, float time)
+int CHud::UpdateClientData(client_data_t *cdata, float /*time*/)
 {
 	m_vecOrigin = cdata->origin;
 	m_vecAngles = cdata->viewangles;

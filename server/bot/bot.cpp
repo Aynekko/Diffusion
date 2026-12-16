@@ -654,7 +654,7 @@ void BotCreate(const char *skin, const char *name, int skill)
 			return;
 		}
 
-		sprintf(c_index, "%d", index);
+		Q_sprintf(c_index, "%d", index);
 
 		bot_respawn[index].is_used = TRUE;  // this slot is used
 
@@ -662,7 +662,7 @@ void BotCreate(const char *skin, const char *name, int skill)
 		Q_strncpy(bot_respawn[index].skin, c_skin, sizeof( bot_respawn[index].skin ));
 		bot_respawn[index].skill = skill_level;
 
-		sprintf(ptr, "Creating bot \"%s\" using model %s with skill = %d\n", c_name, c_skin, skill_level);
+		Q_sprintf(ptr, "Creating bot \"%s\" using model %s with skill = %d\n", c_name, c_skin, skill_level);
 		UTIL_ClientPrintAll( HUD_PRINTNOTIFY, ptr);
 
 		if (IS_DEDICATED_SERVER())
@@ -682,14 +682,14 @@ void BotCreate(const char *skin, const char *name, int skill)
 			SET_CLIENT_KEY_VALUE( clientIndex, infobuffer, "model", "robo" );
 
 		char TmpText[8];
-		sprintf( TmpText, "%d", skill_level );
+		Q_sprintf( TmpText, "%d", skill_level );
 		SET_CLIENT_KEY_VALUE( clientIndex, infobuffer, "skill", TmpText );
 		SET_CLIENT_KEY_VALUE( clientIndex, infobuffer, "index", c_index );
 
 		// randomize the skin
-		sprintf( TmpText, "%d", RANDOM_LONG( 0, 255 ) );
+		Q_sprintf( TmpText, "%d", RANDOM_LONG( 0, 255 ) );
 		SET_CLIENT_KEY_VALUE( clientIndex, infobuffer, "topcolor", TmpText );
-		sprintf( TmpText, "%d", RANDOM_LONG( 0, 255 ) );
+		Q_sprintf( TmpText, "%d", RANDOM_LONG( 0, 255 ) );
 		SET_CLIENT_KEY_VALUE( clientIndex, infobuffer, "bottomcolor", TmpText );
 		
 		ClientConnect( BotClass->edict( ), c_name, "127.0.0.1", ptr );
@@ -1466,7 +1466,7 @@ void CBot::BotFindItem( void )
 			   }
 			   if (ammo_found == FALSE)
 			   {
-				  sprintf(message, "unknown ammo: %s\n", item_name);
+				   Q_sprintf(message, "unknown ammo: %s\n", item_name);
 				  BotDebug(message);
 			   }
 			}

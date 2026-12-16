@@ -2268,7 +2268,7 @@ void V_InterpolatePos( struct ref_params_s *pparams )
 		if( i < ORIGIN_MASK && ViewInterp.OriginTime[foundidx & ORIGIN_MASK] != 0.0f )
 		{
 			// Interpolate
-			Vector delta, neworg;
+			Vector neworg;
 			double dt, frac;
 
 			dt = ViewInterp.OriginTime[(foundidx + 1) & ORIGIN_MASK] - ViewInterp.OriginTime[foundidx & ORIGIN_MASK];

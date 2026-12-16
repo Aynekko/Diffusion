@@ -633,7 +633,7 @@ PxTriangleMesh *CPhysicPhysX::TriangleMeshFromBmodel( entvars_t *pev, int modeli
 #ifdef _DEBUG
 	// mesh should be validated before cooked without the mesh cleaning
 	bool res = m_pCooking->validateTriangleMesh( meshDesc );
-	PX_ASSERT( res );
+	PX_ASSERT( res ); (void)res;
 #endif
 
 	MemoryWriteBuffer outputBuffer;
@@ -1090,7 +1090,7 @@ PxTriangleMesh *CPhysicPhysX::TriangleMeshFromStudio( entvars_t *pev, int modeli
 #ifdef _DEBUG
 	// mesh should be validated before cooked without the mesh cleaning
 	bool res = m_pCooking->validateTriangleMesh( meshDesc );
-	PX_ASSERT( res );
+	PX_ASSERT( res ); (void)res;
 #endif
 
 	bool status;

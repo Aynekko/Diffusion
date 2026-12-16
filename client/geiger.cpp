@@ -55,7 +55,7 @@ int CHudGeiger::MsgFunc_Geiger( const char *pszName, int iSize, void *pbuf )
 	return 1;
 }
 
-int CHudGeiger::Draw( float flTime )
+int CHudGeiger::Draw( float /*flTime*/ )
 {
 	if( m_iGeigerRange < 1000 && m_iGeigerRange > 0 )
 	{

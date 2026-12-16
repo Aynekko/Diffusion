@@ -37,8 +37,8 @@ void CHudCodeInput::DisableCodeScreen(void)
 	// reset everything on a new map or saverestore
 	CodeInputScreenIsOn = false;
 	InputStep = 0;
-	memset( num, 0, sizeof( num ) );
-	memset( num_user, 0, sizeof( num_user ) );
+	memset( code, 0, sizeof( code ) );
+	memset( code_user, 0, sizeof( code_user ) );
 	CloseTime = 0.0f;
 	CodeSuccess = false;
 	m_iFlags &= ~HUD_ACTIVE;
@@ -53,7 +53,7 @@ void CHudCodeInput::EnterCode( int num )
 		num = 0; // :)
 
 	if( InputStep < 4 )
-		num_user[InputStep] = num;
+		code_user[InputStep] = num;
 
 	InputStep++;
 
@@ -66,10 +66,10 @@ int CHudCodeInput::MsgFunc_CodeInput( const char *pszName, int iSize, void *pbuf
 	// and awaiting the user inputs
 	BEGIN_READ( pszName, pbuf, iSize );
 	entindex = READ_SHORT();
-	num[0] = READ_BYTE();
-	num[1] = READ_BYTE();
-	num[2] = READ_BYTE();
-	num[3] = READ_BYTE();
+	code[0] = READ_BYTE();
+	code[1] = READ_BYTE();
+	code[2] = READ_BYTE();
+	code[3] = READ_BYTE();
 	END_READ();
 
 	InputOrigin = tr.viewparams.vieworg;
@@ -80,7 +80,7 @@ int CHudCodeInput::MsgFunc_CodeInput( const char *pszName, int iSize, void *pbuf
 	r = 255;
 	g = 255;
 	b = 255;
-	memset( num_user, 0, sizeof( num_user ) );
+	memset( code_user, 0, sizeof( code_user ) );
 
 	m_iFlags |= HUD_ACTIVE;
 
@@ -104,7 +104,7 @@ int CHudCodeInput::Draw( float flTime )
 		CodeSuccess = true;
 		for( int i = 0; i < 4; i++ )
 		{
-			if( num[i] != num_user[i] )
+			if( code[i] != code_user[i] )
 			{
 				CodeSuccess = false;
 				break;
@@ -118,7 +118,7 @@ int CHudCodeInput::Draw( float flTime )
 			g = 255;
 			b = 25;
 			char szbuf[256];
-			Q_snprintf( szbuf, sizeof( szbuf ), "code %d %d%d%d%d\n", entindex, num[0], num[1], num[2], num[3] );
+			Q_snprintf( szbuf, sizeof( szbuf ), "code %d %d%d%d%d\n", entindex, code[0], code[1], code[2], code[3] );
 			ClientCmd( szbuf );
 		}
 		else
@@ -178,10 +178,10 @@ int CHudCodeInput::Draw( float flTime )
 
 	const char *buf;
 	char text[64];
-	if( num[0] == 255 ) // unknown code
+	if( code[0] == 255 ) // unknown code
 		Q_snprintf( text, sizeof( text ), "CODE: < unknown >" );
 	else
-		Q_snprintf( text, sizeof( text ), "CODE: %d %d %d %d", num[0], num[1], num[2], num[3] );
+		Q_snprintf( text, sizeof( text ), "CODE: %d %d %d %d", code[0], code[1], code[2], code[3] );
 
 	// calculate width to align center...
 	buf = text;

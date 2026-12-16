@@ -300,8 +300,8 @@ public:
 	const char *GenerateName( const char *pszIdentifier )
 	{
 		char *pBuf = new char[m_nLenBase + strlen(pszIdentifier) + 1];
-		sprintf( pBuf, "%s::", m_pszBase );
-		strcat( pBuf, pszIdentifier );
+		Q_sprintf( pBuf, "%s::", m_pszBase );
+		Q_strcat( pBuf, pszIdentifier );
 		m_Names.AddToTail( pBuf );
 		return pBuf;
 	}

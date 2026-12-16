@@ -293,7 +293,7 @@ LEAF LISTING
 NOTE: this code ripped out from Xash3D
 ======================================================================
 */
-static void Mod_BoxLeafnums_r( leaflist_t *ll, mnode_t *node, model_t *worldmodel )
+static void Mod_BoxLeafnums_r( leaflist_t *ll, mnode_t *node, model_t *pWorldModel )
 {
 	int	s;
 
@@ -332,7 +332,7 @@ static void Mod_BoxLeafnums_r( leaflist_t *ll, mnode_t *node, model_t *worldmode
 			// go down both
 			if( ll->headnode == NULL )
 				ll->headnode = node;
-			Mod_BoxLeafnums_r( ll, node->children[0], worldmodel );
+			Mod_BoxLeafnums_r( ll, node->children[0], pWorldModel );
 			node = node->children[1];
 		}
 	}
@@ -345,15 +345,13 @@ Mod_BoxLeafnums
 */
 int Mod_BoxLeafnums( const Vector &mins, const Vector &maxs, short *list, int listsize, mnode_t **headnode )
 {
-	leaflist_t ll;
-	model_t	*worldmodel;
-
-	worldmodel = gEngfuncs.GetEntityByIndex( 0 )->model;
 	if( headnode ) *headnode = NULL;
 
-	if( !worldmodel )
+	model_t *pWorldModel = gEngfuncs.GetEntityByIndex( 0 )->model;
+	if( !pWorldModel )
 		return 0;
 
+	leaflist_t ll;
 	ll.mins = mins;
 	ll.maxs = maxs;
 	ll.count = 0;
@@ -362,7 +360,7 @@ int Mod_BoxLeafnums( const Vector &mins, const Vector &maxs, short *list, int li
 	ll.headnode = NULL;
 	ll.overflowed = false;
 
-	Mod_BoxLeafnums_r( &ll, worldmodel->nodes, worldmodel );
+	Mod_BoxLeafnums_r( &ll, pWorldModel->nodes, pWorldModel );
 
 	if( headnode )
 		*headnode = ll.headnode;

@@ -62,7 +62,6 @@ float *GetClientColor( int clientIndex )
 	case 0: return g_ColorYellow;
 	default: return g_ColorGrey;
 	}
-	return NULL;
 }
 
 DECLARE_MESSAGE( m_DeathNotice, DeathMsg );

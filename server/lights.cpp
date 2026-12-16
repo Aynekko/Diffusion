@@ -294,11 +294,11 @@ void CEnvLight::KeyValue( KeyValueData* pkvd )
 		b = pow( b / 114.0, 0.6 ) * 264;
 
 		pkvd->fHandled = TRUE;
-		sprintf( szColor, "%d", r );
+		Q_sprintf( szColor, "%d", r );
 		CVAR_SET_STRING( "sv_skycolor_r", szColor );
-		sprintf( szColor, "%d", g );
+		Q_sprintf( szColor, "%d", g );
 		CVAR_SET_STRING( "sv_skycolor_g", szColor );
-		sprintf( szColor, "%d", b );
+		Q_sprintf( szColor, "%d", b );
 		CVAR_SET_STRING( "sv_skycolor_b", szColor );
 	}
 	else if (FStrEq(pkvd->szKeyName, "pitch"))
@@ -323,11 +323,11 @@ void CEnvLight :: Spawn( void )
 
 	UTIL_MakeAimVectors( angles );
 
-	sprintf( szVector, "%f", gpGlobals->v_forward.x );
+	Q_sprintf( szVector, "%f", gpGlobals->v_forward.x );
 	CVAR_SET_STRING( "sv_skyvec_x", szVector );
-	sprintf( szVector, "%f", gpGlobals->v_forward.y );
+	Q_sprintf( szVector, "%f", gpGlobals->v_forward.y );
 	CVAR_SET_STRING( "sv_skyvec_y", szVector );
-	sprintf( szVector, "%f", gpGlobals->v_forward.z );
+	Q_sprintf( szVector, "%f", gpGlobals->v_forward.z );
 	CVAR_SET_STRING( "sv_skyvec_z", szVector );
 
 	CLight::Spawn( );

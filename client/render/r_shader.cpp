@@ -158,24 +158,6 @@ static char *GL_PrintInfoLog( GLhandleARB object )
 	return msg;
 }
 
-static char *GL_PrintShaderSource( GLhandleARB object )
-{
-	static char	msg[8192];
-	int		maxLength = 0;
-	
-	pglGetObjectParameterivARB( object, GL_OBJECT_SHADER_SOURCE_LENGTH_ARB, &maxLength );
-
-	if( maxLength >= sizeof( msg ))
-	{
-		ALERT( at_warning, "GL_PrintShaderSource: message exceeds %i symbols\n", sizeof( msg ));
-		maxLength = sizeof( msg ) - 1;
-	}
-
-	pglGetShaderSourceARB( object, maxLength, &maxLength, msg );
-
-	return msg;
-}
-
 static bool GL_PushFileStack( const char *filename )
 {
 	if( file_stack_pos < MAX_FILE_STACK )
@@ -1997,7 +1979,6 @@ word GL_UberShaderForSolidBmodel( msurface_t *s, bool translucent )
 	bool mirror = false;
 	bool portal = false;
 	bool IsLandscape = FBitSet( s->flags, SURF_LANDSCAPE );
-	bool movie = FBitSet( s->flags, SURF_MOVIE );
 
 	bool use_cubemaps = false;
 	bool use_emboss = false;
@@ -2242,8 +2223,6 @@ word GL_UberShaderForBmodelDlight( const plight_t *pl, msurface_t *s, bool trans
 	char glname[64];
 	char options[MAX_OPTIONS_LENGTH];
 	mextrasurf_t *es = s->info;
-	bool mirrorSurface = false;
-	bool portalSurface = false;
 	mfaceinfo_t *landscape = NULL;
 	bool IsLandscape = FBitSet( s->flags, SURF_LANDSCAPE );
 
@@ -2513,7 +2492,6 @@ word GL_UberShaderForBmodelDecal( decal_t *decal )
 	bool fullbright = R_ModelOpaque( RI->currententity->curstate.rendermode, RI->currententity->curstate.renderamt ) ? false : true;
 	char options[MAX_OPTIONS_LENGTH];
 	msurface_t *s = decal->psurface;
-	mextrasurf_t *es = s->info;
 
 	ASSERT( worldmodel != NULL );
 

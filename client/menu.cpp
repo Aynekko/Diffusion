@@ -57,7 +57,7 @@ int CHudMenu :: VidInit( void )
 	return 1;
 }
 
-int CHudMenu :: Draw( float flTime )
+int CHudMenu :: Draw( float /*flTime*/ )
 {
 	// check for if menu is set to disappear
 	if( m_flShutoffTime > 0 )

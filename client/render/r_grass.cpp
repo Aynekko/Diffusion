@@ -517,7 +517,7 @@ void R_DrawGrassMesh( grass_t *grass, int tex, word &hLastShader, word &hCachedM
 		}
 
 		hLastShader = grass->vbo.shaderNum;
-		hCachedMatrix = -1;
+		hCachedMatrix = (word)-1;
 	}
 
 	if( r_lightmap->value && !r_fullbright->value )
@@ -589,8 +589,8 @@ construct and rendering the grass
 */
 void R_RenderGrassOnList( void )
 {
-	word hCachedMatrix = -1;
-	word hLastShader = -1;
+	word hCachedMatrix = (word)-1;
+	word hLastShader = (word)-1;
 	int hLastTexture = -1;
 	int hLastBumpMap = -1;
 
@@ -668,7 +668,7 @@ void R_DrawLightForGrassMesh( plight_t *pl, grass_t *grass, int tex, word &hLast
 		pglUniform4fvARB( RI->currentshader->u_LightParams, 7, &grasslight_params[0][0] );
 
 		hLastShader = grass->vbo.hLightShader;
-		hCachedMatrix = -1;
+		hCachedMatrix = (word)-1;
 	}
 
 	GL_Bind( GL_TEXTURE0, grasstexs[tex].gl_texturenum );
@@ -707,8 +707,8 @@ draw lighting for grass
 */
 void R_DrawLightForGrass( plight_t *pl )
 {
-	word hCachedMatrix = -1;
-	word hLastShader = -1;
+	word hCachedMatrix = (word)-1;
+	word hLastShader = (word)-1;
 
 	if( !CVAR_TO_BOOL( r_grass ) || !tr.num_light_grass ) return; // don't waste time
 	
@@ -755,8 +755,7 @@ void R_RenderShadowGrassOnList( void )
 	if( !CheckShader( glsl.grassDepthFill ) )
 		return;
 	
-	word hCachedMatrix = -1;
-	word hLastShader = -1;
+	word hCachedMatrix = (word)-1;
 
 	if( !FBitSet( world->features, WORLD_HAS_GRASS ))
 		return; // don't waste time
@@ -914,8 +913,6 @@ void R_ReLightGrass( msurface_t *surf, bool force )
 			continue;
 		}
 
-		mtexinfo_t *tex = surf->texinfo;
-
 		// NOTE: don't need to trace here because we already have a valid surface spot. just read lightmap color and out
 		float s = ( DotProduct( g->cva.pos, surf->info->lmvecs[0] ) + surf->info->lmvecs[0][3] - surf->info->lightmapmins[0] );
 		float t = ( DotProduct( g->cva.pos, surf->info->lmvecs[1] ) + surf->info->lmvecs[1][3] - surf->info->lightmapmins[1] );
@@ -970,7 +967,6 @@ void R_GrassInitForSurface( msurface_t *surf )
 	if( !surf || !surf->texinfo || !surf->texinfo->texture )
 		return; // some bad polygons
 
-	mfaceinfo_t *land = surf->texinfo->faceinfo;
 	mextrasurf_t *es = surf->info;
 	bvert_t *v0, *v1, *v2;
 
@@ -1102,7 +1098,6 @@ Fill polygon when player see it
 */
 void R_ConstructGrass( msurface_t *psurf )
 {
-	char *texname = psurf->texinfo->texture->name;
 	mfaceinfo_t *land = psurf->texinfo->faceinfo;
 	mextrasurf_t *es = psurf->info;
 	bvert_t *v0, *v1, *v2;

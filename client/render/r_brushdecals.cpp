@@ -393,9 +393,9 @@ void DrawDecalsBatch( void )
 			if (!R_BeginDrawProjectionGLSL(pl, 0.5f))
 				continue;
 
-			for( int k = 0; k < tr.num_draw_decals; k++ )
+			for( int j = 0; j < tr.num_draw_decals; j++ )
 			{
-				DrawSurfaceDecalsLightPass( tr.draw_decals[k] );
+				DrawSurfaceDecalsLightPass( tr.draw_decals[j] );
 			}
 
 			R_EndDrawProjectionGLSL();

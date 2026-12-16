@@ -216,22 +216,6 @@ ref_instance_t *R_GetPrevInstance( void )
 	return &glState.stack[glState.stack_position - 1];
 }
 
-static int R_RankForRenderMode( int rendermode )
-{
-	switch( rendermode )
-	{
-	case kRenderTransTexture:
-	case kRenderFade:
-		return 1;	// draw second
-	case kRenderTransAdd:
-		return 2;	// draw third
-	case kRenderGlow:
-	case kRenderConstantGlow:
-		return 3;	// must be last!
-	}
-	return 0;
-}
-
 /*
 ===============
 R_OpaqueEntity
@@ -246,60 +230,6 @@ static qboolean R_OpaqueEntity( cl_entity_t *ent )
 	if( R_ModelOpaque( rendermode, ent->curstate.renderamt ))
 		return true;
 	return false;
-}
-
-/*
-===============
-R_TransEntityCompare
-
-Sorting translucent entities by rendermode then by distance
-===============
-*/
-static int R_TransEntityCompare( const cl_entity_t **a, const cl_entity_t **b )
-{
-	cl_entity_t *ent1 = (cl_entity_t *)*a;
-	cl_entity_t *ent2 = (cl_entity_t *)*b;
-	int rendermode1 = R_GetEntityRenderMode( ent1 );
-	int rendermode2 = R_GetEntityRenderMode( ent2 );
-	float dist1, dist2;
-
-	// sort by distance
-	if( ent1->model->type != mod_brush || rendermode1 != kRenderTransAlpha )
-	{
-		Vector org = ent1->origin + ((ent1->model->mins + ent1->model->maxs) * 0.5f);
-		Vector vecLen = RI->vieworg - org;
-		dist1 = DotProduct( vecLen, vecLen );
-	}
-	else dist1 = 1000000000;
-
-	if( ent2->model->type != mod_brush || rendermode2 != kRenderTransAlpha )
-	{
-		Vector org = ent2->origin + ((ent2->model->mins + ent2->model->maxs) * 0.5f);
-		Vector vecLen = RI->vieworg - org;
-		dist2 = DotProduct( vecLen, vecLen );
-	}
-	else dist2 = 1000000000;
-
-	if( dist1 > dist2 )
-		return -1;
-	if( dist1 < dist2 )
-		return 1;
-
-	// then sort by rendermode
-	if( R_RankForRenderMode( rendermode1 ) > R_RankForRenderMode( rendermode2 ))
-		return 1;
-	if( R_RankForRenderMode( rendermode1 ) < R_RankForRenderMode( rendermode2 ))
-		return -1;
-
-	return 0;
-}
-
-static int SortModels( cl_entity_t *a, cl_entity_t *b )
-{
-	if( a->curstate.modelindex != b->curstate.modelindex )
-		return a->curstate.modelindex > b->curstate.modelindex;
-
-	return 0;
 }
 
 static int SortModelsDistance( cl_entity_t *a, cl_entity_t *b )

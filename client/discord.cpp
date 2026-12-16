@@ -18,6 +18,44 @@
 
 using namespace std::literals;
 
+static size_t get_map_name( char *dest, size_t count )
+{
+	auto map_path = gEngfuncs.pfnGetLevelName();
+
+	const char *slash = strrchr( map_path, '/' );
+	if( !slash )
+		slash = map_path - 1;
+
+	const char *dot = strrchr( map_path, '.' );
+	if( !dot )
+		dot = map_path + strlen( map_path );
+
+	size_t bytes_to_copy = Q_min( count - 1, static_cast<size_t>(dot - slash - 1) );
+
+	Q_strncpy( dest, slash + 1, bytes_to_copy + 1 );
+	dest[bytes_to_copy] = '\0';
+
+	return bytes_to_copy;
+}
+
+static size_t get_player_count()
+{
+	size_t player_count = 0;
+
+	for( int i = 0; i < MAX_PLAYERS; ++i ) {
+		// Make sure the information is up to date.
+		GetPlayerInfo( i + 1, &g_PlayerInfoList[i + 1] );
+
+		// This player slot is empty.
+		if( g_PlayerInfoList[i + 1].name == nullptr )
+			continue;
+
+		++player_count;
+	}
+
+	return player_count;
+}
+
 namespace discord_integration
 {
 	namespace

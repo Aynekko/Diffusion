@@ -175,7 +175,7 @@ void DecomposedShape::DecomposeConvexMesh( physx::PxShape *shape )
 	{
 		PxHullPolygon face;
 		bool status = convexMesh->getPolygonData(i, face);
-		PX_ASSERT(status);
+		PX_ASSERT( status ); (void)status;
 		totalVerts += face.mNbVerts;
 		totalTriangles += face.mNbVerts - 2;
 	}
@@ -191,7 +191,7 @@ void DecomposedShape::DecomposeConvexMesh( physx::PxShape *shape )
 	{
 		PxHullPolygon face;
 		bool status = convexMesh->getPolygonData(i, face);
-		PX_ASSERT(status);
+		PX_ASSERT(status); (void)status;
 		const PxU8 *faceIndices = indexBuffer + face.mIndexBase;
 		for (PxU32 j = 0; j < face.mNbVerts; j++) {
 			m_vertexBuffer[offset + j] = convexVerts[faceIndices[j]];

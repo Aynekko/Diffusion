@@ -614,17 +614,17 @@ int CHud::MsgFunc_TempEnt( const char *pszName, int iSize, void *pbuf )
 		gHUD.InCar = (READ_BYTE() > 0);
 		gHUD.BreathingEffect = (READ_BYTE() > 0);
 		gHUD.WigglingEffect = (READ_BYTE() > 0);
-		bool ShieldOn = (READ_BYTE() > 0);
+		bool bShieldOn = (READ_BYTE() > 0);
 		gHUD.PlayingDrums = (READ_BYTE() > 0);
 		gHUD.WeaponLowered = (READ_BYTE() > 0);
 		gHUD.CanShoot = (READ_BYTE() > 0);
 		gHUD.DrunkLevel = READ_BYTE();
 		gHUD.m_DroneBars.CanUseDrone = (READ_BYTE() > 0);
 
-		if( !gHUD.ShieldOn && ShieldOn ) // play turn on sound
+		if( !gHUD.ShieldOn && bShieldOn ) // play turn on sound
 			gEngfuncs.pEventAPI->EV_PlaySound( gEngfuncs.GetLocalPlayer()->index, NULL, CHAN_STATIC, "player/shield_on.wav", VOL_NORM, 0, 0, PITCH_NORM );
 
-		gHUD.ShieldOn = ShieldOn;
+		gHUD.ShieldOn = bShieldOn;
 	}
 	break;
 
@@ -764,8 +764,8 @@ int CHud::MsgFunc_TempEnt( const char *pszName, int iSize, void *pbuf )
 		pos.x = READ_COORD();
 		pos.y = READ_COORD();
 		pos.z = READ_COORD();
-		int Count = READ_BYTE();
-		float Speed = READ_BYTE() * 0.01; // speed
+		Count = READ_BYTE();
+		Speed = READ_BYTE() * 0.01; // speed
 		Scale = READ_BYTE();
 		int posRand = READ_BYTE();
 		g_pParticles.Smoke( 0, 0, pos, g_vecZero, Count, Speed, Scale, posRand );

@@ -1370,7 +1370,7 @@ void SENTENCEG_Stop(edict_t *entity, int isentenceg, int ipick)
 	if (isentenceg < 0 || ipick < 0)
 		return;
 	
-	sprintf( buffer, "!%s%d", rgsentenceg[isentenceg].szgroupname, ipick );
+	Q_sprintf( buffer, "!%s%d", rgsentenceg[isentenceg].szgroupname, ipick );
 
 	STOP_SOUND(entity, CHAN_VOICE, buffer);
 }
@@ -1510,7 +1510,7 @@ int SENTENCEG_Lookup(const char *sample, char *sentencenum)
 		if (!stricmp(gszallsentencenames[i], sample+1))
 		{
 			if (sentencenum)
-				sprintf( sentencenum, "!%d", i );
+				Q_sprintf( sentencenum, "!%d", i );
 
 			return i;
 		}

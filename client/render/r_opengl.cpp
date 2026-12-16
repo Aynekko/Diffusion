@@ -406,43 +406,6 @@ static const dllfunc_t binaryshaderfuncs[] =
 #endif // CALLBACK
 
 /*
-========================
-DebugCallback
-
-For ARB_debug_output
-========================
-*/
-static void CALLBACK GL_DebugOutput( GLuint source, GLuint type, GLuint id, GLuint severity, GLint length, const GLcharARB *message, GLvoid *userParam )
-{
-	switch( type )
-	{
-	case GL_DEBUG_TYPE_ERROR_ARB:
-		gEngfuncs.Con_Printf( va( "^1OpenGL Error:^7 %s\n", message ));
-		break;
-	case GL_DEBUG_TYPE_DEPRECATED_BEHAVIOR_ARB:
-		gEngfuncs.Con_Printf( va( "^3OpenGL Warning:^7 %s\n", message ));
-		break;
-	case GL_DEBUG_TYPE_UNDEFINED_BEHAVIOR_ARB:
-		gEngfuncs.Con_Printf( va( "^3OpenGL Warning:^7 %s\n", message ));
-		break;
-	case GL_DEBUG_TYPE_PORTABILITY_ARB:
-		if( developer_level < DEV_EXTENDED )
-			return;
-		gEngfuncs.Con_Printf( va( "^3OpenGL Warning:^7 %s\n", message ));
-		break;
-	case GL_DEBUG_TYPE_PERFORMANCE_ARB:
-		gEngfuncs.Con_Printf( va( "OpenGL Perfomance: %s\n", message ));
-		break;
-	case GL_DEBUG_TYPE_OTHER_ARB:
-	default:
-		if( developer_level < DEV_EXTENDED )
-			return;
-		gEngfuncs.Con_Printf( va( "OpenGL: %s\n", message ));
-		break;
-	}
-}
-
-/*
 =================
 GL_SetExtension
 =================

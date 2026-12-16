@@ -72,7 +72,7 @@ CHalfLifeMultiplay :: CHalfLifeMultiplay()
 			char szCommand[256];
 			
 			ALERT( at_console, "Executing dedicated server config file\n" );
-			sprintf( szCommand, "exec %s\n", servercfgfile );
+			Q_sprintf( szCommand, "exec %s\n", servercfgfile );
 			SERVER_COMMAND( szCommand );
 		}
 	}
@@ -90,7 +90,7 @@ CHalfLifeMultiplay :: CHalfLifeMultiplay()
 			char szCommand[256];
 			
 			ALERT( at_console, "Executing listen server config file\n" );
-			sprintf( szCommand, "exec %s\n", lservercfgfile );
+			Q_sprintf( szCommand, "exec %s\n", lservercfgfile );
 			SERVER_COMMAND( szCommand );
 		}
 	}
@@ -456,7 +456,7 @@ void CGameRules::ManageBots(void)
 				if( bot_respawn[index].is_used )
 				{
 					char cmd[40];
-					sprintf( cmd, "kick \"%s\"\n", bot_respawn[index].name );
+					Q_sprintf( cmd, "kick \"%s\"\n", bot_respawn[index].name );
 					SERVER_COMMAND( cmd );
 					bot_respawn[index].is_used = FALSE;
 					bot_respawn[index].state = BOT_IDLE;

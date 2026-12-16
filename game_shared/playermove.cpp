@@ -702,12 +702,12 @@ void PM_CategorizeTextureType( void )
 		Vector end = start;
 		end[2] -= dir * depth;
 
-		pmtrace_t *tr = pmove->PM_TraceLine( start, end, 0, 2, -1 );
-		if( tr->fraction >= 1.0f || tr->ent < 0 )
+		pmtrace_t *trace = pmove->PM_TraceLine( start, end, 0, 2, -1 );
+		if( trace->fraction >= 1.0f || trace->ent < 0 )
 			continue;
 
 		// onground can be -1 on slopes at speed, so use the entity we actually hit
-		int ground = (pmove->onground != -1) ? pmove->onground : tr->ent;
+		int ground = (pmove->onground != -1) ? pmove->onground : trace->ent;
 
 		const char *pTextureName = pmove->PM_TraceTexture( ground, start, end );
 		if( !pTextureName )
@@ -969,19 +969,19 @@ PM_AddToTouched
 Add's the trace result to touch list, if contact is not already in list.
 ================
 */
-qboolean PM_AddToTouched(pmtrace_t tr, Vector impactvelocity)
+qboolean PM_AddToTouched(pmtrace_t trace, Vector impactvelocity)
 {
 	int i;
 
 	for (i = 0; i < pmove->numtouch; i++)
 	{
-		if (pmove->touchindex[i].ent == tr.ent)
+		if (pmove->touchindex[i].ent == trace.ent)
 			break;
 	}
 	if (i != pmove->numtouch)  // Already in list.
 		return false;
 
-	if( pmove->onground != -1 && tr.ent == pmove->onground )
+	if( pmove->onground != -1 && trace.ent == pmove->onground )
 	{
 		physent_t *pe = &pmove->physents[pmove->onground];
 
@@ -990,7 +990,7 @@ qboolean PM_AddToTouched(pmtrace_t tr, Vector impactvelocity)
 			impactvelocity = g_vecZero;
 	}
 
-	tr.deltavelocity = impactvelocity;
+	trace.deltavelocity = impactvelocity;
 
 	if( pmove->numtouch >= MAX_PHYSENTS )
 	{
@@ -998,7 +998,7 @@ qboolean PM_AddToTouched(pmtrace_t tr, Vector impactvelocity)
 		return false;
 	}
 
-	pmove->touchindex[pmove->numtouch++] = tr;
+	pmove->touchindex[pmove->numtouch++] = trace;
 
 	return true;
 }
@@ -1962,7 +1962,7 @@ PM_CategorizePosition
 void PM_CategorizePosition (void)
 {
 	Vector point;
-	pmtrace_t tr;
+	pmtrace_t trace;
 
 	// if the player hull point one unit down is solid, the player is on ground
 	// see if standing on something solid	
@@ -1994,14 +1994,14 @@ void PM_CategorizePosition (void)
 	else
 	{
 		// Try and move down.
-		tr = pmove->PM_PlayerTrace (pmove->origin, point, PM_NORMAL, -1 );
+		trace = pmove->PM_PlayerTrace (pmove->origin, point, PM_NORMAL, -1 );
 		// If we hit a steep plane, we are not on ground
-		if ( tr.plane.normal[2] < 0.7 && !(pmove->effects & EF_UPSIDEDOWN) )
+		if ( trace.plane.normal[2] < 0.7 && !(pmove->effects & EF_UPSIDEDOWN) )
 			pmove->onground = -1;	// too steep
-		else if( tr.plane.normal[2] > -0.7 && (pmove->effects & EF_UPSIDEDOWN) )
+		else if( trace.plane.normal[2] > -0.7 && (pmove->effects & EF_UPSIDEDOWN) )
 			pmove->onground = -1;	// too steep
 		else
-			pmove->onground = tr.ent;  // Otherwise, point to index of ent under us.
+			pmove->onground = trace.ent;  // Otherwise, point to index of ent under us.
 
 		// If we are on something...
 		if (pmove->onground != -1)
@@ -2009,13 +2009,13 @@ void PM_CategorizePosition (void)
 			// Then we are not in water jump sequence
 			pmove->waterjumptime = 0;
 			// If we could make the move, drop us down that 1 pixel
-			if (pmove->waterlevel < 2 && !tr.startsolid && !tr.allsolid)
-				pmove->origin = tr.endpos;
+			if (pmove->waterlevel < 2 && !trace.startsolid && !trace.allsolid)
+				pmove->origin = trace.endpos;
 		}
 
 		// Standing on an entity other than the world
-		if (tr.ent > 0)   // So signal that we are touching something.
-			PM_AddToTouched(tr, pmove->velocity);
+		if ( trace.ent > 0)   // So signal that we are touching something.
+			PM_AddToTouched( trace, pmove->velocity);
 	}
 }
 
@@ -2390,7 +2390,7 @@ void PM_LadderMove( physent_t *pLadder )
 	qboolean	onFloor;
 	Vector	floor;
 	Vector	modelmins, modelmaxs;
-	pmtrace_t	*tr;
+	pmtrace_t	*pmtr;
 
 	if( pmove->movetype == MOVETYPE_NOCLIP )
 		return;
@@ -2405,9 +2405,9 @@ void PM_LadderMove( physent_t *pLadder )
 	floor.z += pmove->player_mins[pmove->usehull][2] - 1;
 
 	// g-cont. check bmodels ground too
-	tr = pmove->PM_TraceLine( floor, floor, PM_STUDIO_IGNORE, 2, -1 );
+	pmtr = pmove->PM_TraceLine( floor, floor, PM_STUDIO_IGNORE, 2, -1 );
 
-	if( /*pmove->PM_PointContents( floor, NULL ) == CONTENTS_SOLID || */ tr->ent != -1 )
+	if( /*pmove->PM_PointContents( floor, NULL ) == CONTENTS_SOLID || */ pmtr->ent != -1 )
 		onFloor = true;
 	else onFloor = false;
 
@@ -2905,7 +2905,7 @@ void PM_CheckWaterJump (void)
 	Vector	flatforward;
 	Vector	flatvelocity;
 	float curspeed;
-	pmtrace_t tr;
+	pmtrace_t trace;
 	int		savehull;
 
 	// Already water jumping.
@@ -2951,9 +2951,9 @@ void PM_CheckWaterJump (void)
 	// Trace, this trace should use the point sized collision hull
 	savehull = pmove->usehull;
 	pmove->usehull = 2;
-	tr = pmove->PM_PlayerTrace( vecStart, vecEnd, PM_NORMAL, -1 );
+	trace = pmove->PM_PlayerTrace( vecStart, vecEnd, PM_NORMAL, -1 );
 
-	if( tr.fraction < 1.0 && fabs( tr.plane.normal[2] ) < 0.1f ) // Facing a near vertical wall?
+	if( trace.fraction < 1.0 && fabs( trace.plane.normal[2] ) < 0.1f ) // Facing a near vertical wall?
 	{
 		if (pmove->effects & EF_UPSIDEDOWN)
 			vecStart[2] -= pmove->player_maxs[savehull][2] - WJ_HEIGHT;
@@ -2961,10 +2961,10 @@ void PM_CheckWaterJump (void)
 			vecStart[2] += pmove->player_maxs[ savehull ][2] - WJ_HEIGHT;
 
 		vecEnd = vecStart + flatforward * 24;
-		pmove->movedir = tr.plane.normal * -50;
+		pmove->movedir = trace.plane.normal * -50;
 
-		tr = pmove->PM_PlayerTrace( vecStart, vecEnd, PM_NORMAL, -1 );
-		if ( tr.fraction == 1.0 )
+		trace = pmove->PM_PlayerTrace( vecStart, vecEnd, PM_NORMAL, -1 );
+		if ( trace.fraction == 1.0 )
 		{
 			pmove->waterjumptime = 2000;
 			pmove->velocity[2] = 225;

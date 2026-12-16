@@ -406,11 +406,11 @@ int HUD_AddEntity( int type, struct cl_entity_s* ent, const char* modelname )
 				const float dust_speed = (300 * g_fFrametime) / (1 + ent->curstate.fuser1 * 0.002);
 				const float dust_scale = bound( 10, ent->curstate.fuser1 * 0.02, 40 ) + RANDOM_LONG(-3,3);
 				const float dust_randomize_pos = bound( 5, ent->curstate.fuser1 * 0.02, 12);
-				const int type = ent->curstate.iuser1; // 0 asphalt, 1 sand, 2 dirt, 3 watersplash
-				if( type == 3 )
+				const int iType = ent->curstate.iuser1; // 0 asphalt, 1 sand, 2 dirt, 3 watersplash
+				if( iType == 3 )
 					g_pParticles.CreateEffect( 0, "small_splash", ent->curstate.origin, g_vecZero );
 				else
-					g_pParticles.Smoke( ent->index, type, ent->curstate.origin - Vector(0,0,ent->curstate.iuser2 * 0.25), g_vecZero, 1, dust_speed, dust_scale, dust_randomize_pos, 0, Vector(1,1,1), 1000 );
+					g_pParticles.Smoke( ent->index, iType, ent->curstate.origin - Vector(0,0,ent->curstate.iuser2 * 0.25), g_vecZero, 1, dust_speed, dust_scale, dust_randomize_pos, 0, Vector(1,1,1), 1000 );
 
 				tr.ParticleTime[ParticleEntIndex] = tr.time + (1.0f / (1.0f + ent->curstate.fuser1 * 0.1f));
 			}
@@ -656,7 +656,6 @@ int HUD_AddEntity( int type, struct cl_entity_s* ent, const char* modelname )
 
 				const int B_Distance = ent->curstate.iuser4;
 				const int Count = (int)ent->curstate.fuser1 + 1;
-				const int Density = Count * 3 + 6;
 				const float maxHeight = ent->curstate.maxs.z - ent->curstate.mins.z;
 				const int width = ent->curstate.maxs.x - ent->curstate.mins.x;
 				const int depth = ent->curstate.maxs.y - ent->curstate.mins.y;
@@ -818,14 +817,14 @@ int HUD_AddEntity( int type, struct cl_entity_s* ent, const char* modelname )
 
 			if( pl->flags & CF_NOLIGHT_IN_SOLID )
 			{
-				pmtrace_t	tr;
+				pmtrace_t trace;
 
 				// test the lights who stuck in the solid geometry
 				gEngfuncs.pEventAPI->EV_SetTraceHull( 2 );
-				gEngfuncs.pEventAPI->EV_PlayerTrace( origin, origin, PM_STUDIO_IGNORE, -1, &tr );
+				gEngfuncs.pEventAPI->EV_PlayerTrace( origin, origin, PM_STUDIO_IGNORE, -1, &trace );
 
 				// an experimental feature for point lights
-				if( tr.allsolid ) radius = 0.0f;
+				if( trace.allsolid ) radius = 0.0f;
 			}
 
 			if( radius != 0.0f )
@@ -1580,7 +1579,6 @@ static bool LoadHeightMap( indexMap_t *im, int numLayers )
 	const size_t lay_size = im->width * im->height * 4;
 	const size_t img_size = lay_size * depth;
 	byte *layers = (byte *)Mem_Alloc( img_size );
-	byte *pixels = (byte *)src;
 
 	for( int x = 0; x < im->width; x++ )
 	{
@@ -2073,7 +2071,6 @@ void R_NewMap( void )
 		for( j = 0; j < m->numsurfaces; j++ )
 		{
 			msurface_t* fa = m->surfaces + j;
-			texture_t* tex = fa->texinfo->texture;
 			mextrasurf_t* info = fa->info;
 
 			memset( info->subtexture, 0, sizeof( info->subtexture ) );
@@ -2124,7 +2121,7 @@ void R_NewMap( void )
 	#ifdef _OPENMP
 	#pragma omp parallel for
 	#endif
-	for( int i = 0; i < worldmodel->numsurfaces; i++ )
+	for( i = 0; i < worldmodel->numsurfaces; i++ )
 	{
 		msurface_t *surf = &worldmodel->surfaces[i];
 		mextrasurf_t *info = surf->info;
@@ -2150,7 +2147,7 @@ void R_NewMap( void )
 
 	tr.pDrone = NULL;
 
-	for( int i = 0; i < 8192; i++ )
+	for( i = 0; i < 8192; i++ )
 	{
 		if( tr.studio_screen_tex[i] > 0 )
 			FREE_TEXTURE( tr.studio_screen_tex[i] );

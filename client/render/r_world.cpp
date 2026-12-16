@@ -973,31 +973,6 @@ static int Mod_SurfaceCompareInGame( const unsigned short **a, const unsigned sh
 
 /*
 =================
-Mod_SurfaceCompareTrans
-
-compare translucent surfaces
-=================
-*/
-static int Mod_SurfaceCompareTrans( const gl_bmodelface_t *a, const gl_bmodelface_t *b )
-{
-	Vector org1 = RI->currententity->origin + a->surface->info->origin;
-	Vector org2 = RI->currententity->origin + b->surface->info->origin;
-
-	// compare by plane dists
-	float len1 = DotProduct( org1, RI->vforward ) - RI->viewplanedist;
-	float len2 = DotProduct( org2, RI->vforward ) - RI->viewplanedist;
-
-	if( len1 > len2 )
-		return -1;
-	if( len1 < len2 )
-		return 1;
-
-	return 0;
-}
-
-
-/*
-=================
 Mod_FinalizeWorld
 
 build representation table
@@ -1119,51 +1094,6 @@ static void Mod_ResortFaces( void )
 
 /*
 =================
-Mod_ComputeVertexNormal
-
-compute normals if missed
-=================
-*/
-static void Mod_ComputeVertexNormal( msurface_t *surf, mextrasurf_t *esrf )
-{
-	bvert_t *v0, *v1, *v2;
-	Vector areaNormal;
-
-	if( world->normals ) return;
-
-	// build areaweighted normal
-	if( FBitSet( surf->flags, SURF_WATER ) )
-	{
-		for( int j = 0; j < esrf->numindexes; j += 3 )
-		{
-			v0 = &world->vertexes[esrf->firstvertex + esrf->indexes[j + 0]];
-			v1 = &world->vertexes[esrf->firstvertex + esrf->indexes[j + 1]];
-			v2 = &world->vertexes[esrf->firstvertex + esrf->indexes[j + 2]];
-
-			TriangleNormal( v0->vertex, v1->vertex, v2->vertex, areaNormal );
-
-			v0->normal += areaNormal;
-			v1->normal += areaNormal;
-			v2->normal += areaNormal;
-		}
-	}
-	else
-	{
-		// fallback: get the normal from plane
-		for( int i = 0; i < esrf->numverts; i++ )
-		{
-			v0 = &world->vertexes[esrf->firstvertex + i];
-
-			// calc unsmoothed tangent space
-			if( FBitSet( surf->flags, SURF_PLANEBACK ) )
-				v0->normal = -surf->plane->normal;
-			else v0->normal = surf->plane->normal;
-		}
-	}
-}
-
-/*
-=================
 Mod_ComputeFaceTBN
 
 compute smooth TBN with baked normals
@@ -1233,6 +1163,7 @@ Mod_SmoothVertexNormals
 trying to smooth the normals
 =================
 */
+#if 0
 static void Mod_SmoothVertexNormals( void )
 {
 	int i, j, k, l;
@@ -1298,6 +1229,7 @@ static void Mod_SmoothVertexNormals( void )
 	}
 	Msg( "smooth normals: elapsed time %g secs\n", Sys_DoubleTime() - start );
 }
+#endif
 
 /*
 ==================
@@ -1741,7 +1673,7 @@ static void Mod_CreateBufferObject( void )
 	#endif
 	for( i = 0; i < worldmodel->numsurfaces; i++ )
 	{
-		msurface_t *surf = &worldmodel->surfaces[i];
+		surf = &worldmodel->surfaces[i];
 		Mod_ProcessLandscapes( surf, surf->info );
 	}
 
@@ -1750,7 +1682,7 @@ static void Mod_CreateBufferObject( void )
 	#endif
 	for( i = 0; i < worldmodel->numsurfaces; i++ )
 	{
-		msurface_t *surf = &worldmodel->surfaces[i];
+		surf = &worldmodel->surfaces[i];
 		Mod_MappingLandscapes( surf, surf->info );
 	}
 
@@ -2725,7 +2657,6 @@ void R_DrawShadowBrushList( void )
 {
 	int cached_texture = -1;
 	bool flush_buffer = false;
-	plight_t *pl = RI->currentlight;
 	cl_entity_t *e = RI->currententity;
 	int startv, endv;
 
