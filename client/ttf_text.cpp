@@ -5,9 +5,14 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <algorithm>
+#include <ctype.h>
 #include <string>
 #include <unordered_map>
 #include <vector>
+#ifndef _WIN32
+#include <dirent.h>
+#endif
 
 #include "hud.h"
 
@@ -206,7 +211,11 @@ ttf_font_t *TTF_LoadFont( const char *const *files, int numFiles, int pixelHeigh
 	{
 		int len = 0;
 		byte *buf = gEngfuncs.COM_LoadFile( files[i], 5, &len );
-		if( !buf ) continue;
+		if( !buf )
+		{
+			Msg( "^1Fonts^7: can't load \"%s\"\n", files[i] );
+			continue;
+		}
 
 		ttf_face_t face;
 		face.data = (unsigned char *)malloc( len ); // stb keeps pointing into this, so keep our own copy
@@ -215,10 +224,11 @@ ttf_font_t *TTF_LoadFont( const char *const *files, int numFiles, int pixelHeigh
 
 		if( !stbtt_InitFont( &face.info, face.data, stbtt_GetFontOffsetForIndex( face.data, 0 ) ) )
 		{
+			Msg( "^1Fonts^7: \"%s\" is not a usable font\n", files[i] );
 			free( face.data );
 			continue;
 		}
-
+		Msg( "^2Fonts^7: loaded \"%s\" (%d KB)\n", files[i], len / 1024 );
 		f->faces.push_back( face );
 	}
 
@@ -227,13 +237,92 @@ ttf_font_t *TTF_LoadFont( const char *const *files, int numFiles, int pixelHeigh
 		delete f;
 		return NULL;
 	}
-
 	return f;
 }
 
 int TTF_GetCharHeight( void )
 {
 	return gHUD.iCharHeight;
+}
+
+// font folder scan
+static bool TTF_HasFontExtension( const char *name )
+{
+	const size_t n = strlen( name );
+	if( n < 5 ) return false;
+	char ext[5];
+	for( int i = 0; i < 4; i++ ) ext[i] = (char)tolower( (unsigned char)name[n - 4 + i] );
+	ext[4] = 0;
+	return !strcmp( ext, ".ttf" ) || !strcmp( ext, ".otf" ) || !strcmp( ext, ".ttc" );
+}
+
+static bool TTF_NameLess( const std::string &a, const std::string &b )
+{
+	const size_t n = a.size() < b.size() ? a.size() : b.size();
+	for( size_t i = 0; i < n; i++ )
+	{
+		int ca = tolower( (unsigned char)a[i] ), cb = tolower( (unsigned char)b[i] );
+		if( ca != cb ) return ca < cb;
+	}
+	return a.size() < b.size();
+}
+
+static void TTF_ScanDir( const std::string &path, std::vector<std::string> &out )
+{
+#ifdef _WIN32
+	WIN32_FIND_DATAA fd;
+	HANDLE h = FindFirstFileA( (path + "/*").c_str(), &fd );
+	if( h == INVALID_HANDLE_VALUE ) return;
+	do
+	{
+		if( !(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && TTF_HasFontExtension( fd.cFileName ) )
+			out.push_back( fd.cFileName );
+	} while( FindNextFileA( h, &fd ) );
+	FindClose( h );
+#else
+	DIR *d = opendir( path.c_str() );
+	if( !d ) return;
+	while( struct dirent *e = readdir( d ) )
+	{
+		if( e->d_name[0] != '.' && TTF_HasFontExtension( e->d_name ) )
+			out.push_back( e->d_name );
+	}
+	closedir( d );
+#endif
+}
+
+// Loads every .ttf / .otf / .ttc found in <gamedir>/<dir>, sorted by file name (case-insensitive), at most maxFonts.
+// The FIRST file is the primary face (line height, baseline), the others are fallbacks in that order,
+// so control the order with a name prefix: 01_NotoSans-Regular.ttf, 02_NotoSansJP-Regular.ttf, ...
+// Returns NULL when the folder has no usable font.
+ttf_font_t *TTF_LoadFontDir( const char *dir, int pixelHeight, int maxFonts )
+{
+	const char *gamedir = gEngfuncs.pfnGetGameDirectory();
+	std::vector<std::string> names;
+	TTF_ScanDir( std::string( gamedir ? gamedir : "." ) + "/" + dir, names );
+	std::sort( names.begin(), names.end(), TTF_NameLess );
+
+	if( names.empty() )
+	{
+		Msg( "^1Fonts^7: no fonts found in \"%s\"\n", dir );
+		return NULL;
+	}
+
+	if( maxFonts > 0 && (int)names.size() > maxFonts )
+	{
+		Msg( "^3Fonts^7: %d fonts in \"%s\", using the first %d\n", (int)names.size(), dir, maxFonts );
+		names.resize( maxFonts );
+	}
+
+	std::vector<std::string> paths;
+	for( size_t i = 0; i < names.size(); i++ )
+		paths.push_back( std::string( dir ) + "/" + names[i] ); // virtual file system path for COM_LoadFile
+
+	std::vector<const char *> ptrs;
+	for( size_t i = 0; i < paths.size(); i++ )
+		ptrs.push_back( paths[i].c_str() );
+
+	return TTF_LoadFont( &ptrs[0], (int)ptrs.size(), pixelHeight );
 }
 
 void TTF_FreeFont( ttf_font_t *f )

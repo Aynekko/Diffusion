@@ -23,7 +23,7 @@ enum
 
 // files[0] is the primary face, the rest are fallbacks searched in order for missing glyphs.
 // pixelHeight is the line height in pixels at scale 1.0.
-ttf_font_t *TTF_LoadFont( const char *const *files, int numFiles, int pixelHeight );
+ttf_font_t *TTF_LoadFontDir( const char *dir, int pixelHeight, int maxFonts );
 void        TTF_FreeFont( ttf_font_t *font );
 void        TTF_SetFontScale( ttf_font_t *font, float scale );
 

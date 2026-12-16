@@ -142,7 +142,7 @@ static void InitFonts( void )
 	TTF_OnVidRestart();
 
 	if( !g_pTTFDefault )
-		g_pTTFDefault = TTF_LoadFont( g_FontFiles, g_NumFonts, 26 );   // 26 = line height in px at scale 1.0
+		g_pTTFDefault = TTF_LoadFontDir( "fonts", 26, 5 );   // 26 = line height in px at scale 1.0
 
 	if( !g_pTTFDefault )
 	{
