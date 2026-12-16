@@ -167,7 +167,7 @@ int HistoryResource :: DrawAmmoHistory( float flTime )
 {
 	gHUD.GL_HUD_StartConstantSize( true );
 
-	float ypos = ScreenHeight - 200;
+	float ypos = ScreenHeight - (150 * gHUD.fScale );
 
 	for( int i = 0; i < MAX_HISTORY; i++ )
 	{
@@ -192,13 +192,14 @@ int HistoryResource :: DrawAmmoHistory( float flTime )
 				const char *ammoname = (ammotype == 1 ? AmmoNames[wpn_id] : Ammo2Names[wpn_id] );
 
 				// get position, lerp to it
-				ypos -= 30 + TTF_GetCharHeight();
+				ypos -= (30 * gHUD.fScale) + TTF_GetCharHeight();
 				rgAmmoHistory[i].ypos_lerp = lerp( rgAmmoHistory[i].ypos_lerp, ypos, 5 * g_fFrametime );
 				float ypos_new = rgAmmoHistory[i].ypos_lerp;
 
-				float xpos = ScreenWidth - 60;
+				float xpos = ScreenWidth - (60 * gHUD.fScale);
 				client_textmessage_t *pMsg = TextMessageGet( ammoname );
 				int text_width = 0;
+				int text_width_number = 0;
 				const char *pText;			
 
 				// get text length
@@ -215,6 +216,17 @@ int HistoryResource :: DrawAmmoHistory( float flTime )
 
 				if( text_width > 0 )
 				{
+					// include the number width too
+					char szNumString[32];
+					Q_snprintf( szNumString, sizeof( szNumString ), "%d", rgAmmoHistory[i].iCount );
+					const char *pNumberText = szNumString;
+					while( *pNumberText )
+					{
+						unsigned char c = *pNumberText;
+						text_width_number += TextMessageDrawChar( ScreenWidth + 1, ScreenHeight + 1, c, 0, 0, 0 );
+						pNumberText++;
+					}
+
 					// lerp to position
 					rgAmmoHistory[i].x_lerp = lerp( rgAmmoHistory[i].x_lerp, 0.0f, 5 * g_fFrametime * ((i * 0.5f) + 1) );
 					xpos += 300 * rgAmmoHistory[i].x_lerp;
@@ -222,19 +234,27 @@ int HistoryResource :: DrawAmmoHistory( float flTime )
 					// RGB 70 169 255
 					// draw frame and amount
 					float scale = ((rgAmmoHistory[i].DisplayTime - flTime) * 80);
-					FillRoundedRGBA( xpos - text_width - (60 * gHUD.fScale), ypos_new - 10, text_width + (80 * gHUD.fScale), TTF_GetCharHeight() + 20, 10, 0.25f, 0.25f, 0.25f, 0.002f * scale ); // grey frame background
-					FillRoundedRGBA( xpos - text_width - (10 * gHUD.fScale), ypos_new - 5, text_width + (25 * gHUD.fScale), TTF_GetCharHeight() + 10, 10, 0.275f, 0.663f, 1.0f, 0.002f * scale ); // blue frame for text
+					const float space = 10 * gHUD.fScale; // space between number and text's blue frame
+					const float border_w = 10 * gHUD.fScale;
+					const float border_y = border_w;
+					const float blue_frame_width = border_w + text_width + border_w;
+					const float grey_frame_width = border_w + text_width_number + space + blue_frame_width + (border_w * 0.5f);
+					const float x_start = xpos - grey_frame_width;
+					// grey frame background
+					FillRoundedRGBA( x_start, ypos_new - border_y, grey_frame_width, TTF_GetCharHeight() + border_y + border_y, 20, 0.25f, 0.25f, 0.25f, 0.002f * scale );
+					// blue frame for text
+					FillRoundedRGBA( x_start + border_w + text_width_number + space, ypos_new - (border_y * 0.5f), blue_frame_width, TTF_GetCharHeight() + border_y, 16, 0.275f, 0.663f, 1.0f, 0.002f * scale );
+					// the number (ammo count)
 					int r, g, b;
 					UnpackRGB( r, g, b, gHUD.m_iHUDColor );
 					ScaleColors( r, g, b, Q_min( scale, 255 ) );
-					gHUD.DrawHudNumberString( xpos - text_width - (30 * gHUD.fScale), ypos_new, xpos - text_width - (100 * gHUD.fScale), rgAmmoHistory[i].iCount, r, g, b );
+					pNumberText = szNumString;
+					DrawString( x_start + border_w, ypos_new, pNumberText, r, g, b );
 					// draw text
 					pText = pMsg ? pMsg->pMessage : ammoname;
-					int textpos_x = xpos - text_width;
-					
 					r = 255; g = 255; b = 255;
 					ScaleColors( r, g, b, Q_min( scale, 255 ) );
-					DrawString( textpos_x, ypos_new, pText, r, g, b );
+					DrawString( x_start + border_w + text_width_number + space + border_w, ypos_new, pText, r, g, b );
 				}
 			}
 			else if( rgAmmoHistory[i].type == HISTSLOT_WEAP )

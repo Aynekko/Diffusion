@@ -361,15 +361,19 @@ int CHud :: DrawHudStringReverse( int xpos, int ypos, int iMinX, char *szString,
 
 	TTF_ResetUtf8State();
 
+	unsigned char c;
+
 	// iterate throug the string in reverse
 	for( szIt--; szIt != (byte *)(szString - 1); szIt-- )	
 	{
-		int next = xpos - gHUD.m_scrinfo.charWidths[*szIt]; // variable-width fonts look cool
+		c = *szIt;
+	//	int next = xpos - gHUD.m_scrinfo.charWidths[*szIt]; // variable-width fonts look cool
+		int next = xpos - TextMessageDrawChar( ScreenWidth + 1, ScreenHeight + 1, c, 0, 0, 0 );
 		if( next < iMinX )
 			return xpos;
 		xpos = next;
 
-		TextMessageDrawChar( xpos, ypos, *szIt, r, g, b );
+		TextMessageDrawChar( xpos, ypos, c, r, g, b );
 	}
 
 	TTF_FlushText();
