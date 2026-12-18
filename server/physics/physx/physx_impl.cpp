@@ -797,8 +797,7 @@ PxConvexMesh *CPhysicPhysX::ConvexMeshFromStudio( entvars_t *pev, int modelindex
 	}
 
 	pbone = (mstudiobone_t *)((byte *)phdr + phdr->boneindex);
-	matrix4x4	transform, bonematrix, bonetransform[MAXSTUDIOBONES];
-	transform.Identity();
+	matrix4x4 transform, bonematrix, bonetransform[MAXSTUDIOBONES];
 
 	// compute bones for default anim
 	for( int i = 0; i < phdr->numbones; i++ )
@@ -964,7 +963,6 @@ PxTriangleMesh *CPhysicPhysX::TriangleMeshFromStudio( entvars_t *pev, int modeli
 
 	pbone = (mstudiobone_t *)((byte *)phdr + phdr->boneindex);
 	matrix4x4 transform, bonematrix, bonetransform[MAXSTUDIOBONES];
-	transform.Identity();
 
 	// compute bones for default anim
 	for( int i = 0; i < phdr->numbones; i++ )
@@ -2067,7 +2065,6 @@ bool CPhysicPhysX::RagdollComputeReferencePose( studiohdr_t *phdr, matrix4x4 ref
 {
 	mstudiobone_t *pbone = (mstudiobone_t *)((byte *)phdr + phdr->boneindex);
 	matrix4x4 transform, bonematrix;
-	transform.Identity();
 
 	for( int i = 0; i < phdr->numbones; i++ )
 	{
@@ -3055,10 +3052,7 @@ void CPhysicPhysX::RagdollSendBones( RagdollDesc &rag, CBaseEntity *pEntity, int
 	for( int i = 0; i < RAGDOLL_PARTS; i++ )
 	{
 		if( !rag.bodies[i] )
-		{
-			partWorld[i].Identity();
 			continue;
-		}
 
 		PxMat44 poseMat( rag.bodies[i]->getGlobalPose() );
 		partWorld[i] = matrix4x4( const_cast<float *>( poseMat.front() ) );

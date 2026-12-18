@@ -9,6 +9,7 @@
 
 matrix3x3::matrix3x3( void )
 {
+	Identity();
 }
 
 void matrix3x3::Identity( void )
@@ -141,6 +142,7 @@ matrix3x3 matrix3x3 :: Concat( const matrix3x3 mat2 )
 
 matrix3x4::matrix3x4( void )
 {
+	Identity();
 }
 
 void matrix3x4::Identity( void )
@@ -350,6 +352,7 @@ matrix3x4& matrix3x4 :: operator=(const matrix4x4 &vOther)
 
 matrix4x4::matrix4x4( void )
 {
+	Identity();
 }
 
 void matrix4x4::Identity( void )

@@ -261,12 +261,10 @@ void CBaseEntity::InvalidatePhysicsState( int flags, int childflags )
 matrix4x4 CBaseEntity :: GetParentToWorldTransform( void )
 {
 	CBaseEntity *pParent = m_hParent;
-
-	matrix4x4	temp;
+	matrix4x4 temp;
 
 	if( !pParent )
 	{
-		temp.Identity();
 		return temp;
 	}
 

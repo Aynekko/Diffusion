@@ -154,7 +154,7 @@ Setup portal view and near plane
 int R_SetupPortalView( msurface_t *surf, cl_entity_t *camera, matrix4x4 &viewmatrix )
 {
 	cl_entity_t	*ent = surf->info->parent;
-	matrix4x4		surfaceMat, cameraMat, viewMat;
+	matrix4x4 surfaceMat, cameraMat, viewMat;
 	Vector		origin, angles;
 	mplane_t		plane;
 
@@ -165,8 +165,6 @@ int R_SetupPortalView( msurface_t *surf, cl_entity_t *camera, matrix4x4 &viewmat
 		else
 			surfaceMat = matrix4x4( ent->origin, g_vecZero );
 	}
-	else
-		surfaceMat.Identity();
 
 	if( !R_StaticEntity( camera ))
 	{
@@ -175,8 +173,6 @@ int R_SetupPortalView( msurface_t *surf, cl_entity_t *camera, matrix4x4 &viewmat
 		else
 			cameraMat = matrix4x4( camera->origin, g_vecZero );
 	}
-	else
-		cameraMat.Identity();
 
 	// now get the camera origin and orientation
 	viewmatrix = cameraMat;

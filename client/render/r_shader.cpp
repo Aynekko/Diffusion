@@ -3075,11 +3075,10 @@ bool GL_PrecompileUberShaders( int &processed, int &total )
 
 void GL_InitGPUShaders( void )
 {
-	plight_t pl;
+	plight_t pl = {};
 
 	memset( &glsl_programs, 0, sizeof( glsl_programs ));
 	memset( &glsl, 0, sizeof( glsl ));
-	memset( &pl, 0, sizeof( pl ));
 	memset( glsl_programsHashTable, 0, sizeof( glsl_programsHashTable ) );
 	tr.glsl_valid_sequence = 1;
 	num_glsl_programs = 1; // entry #0 isn't used

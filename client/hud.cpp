@@ -308,7 +308,7 @@ void CHud :: VidInit( void )
 	m_HintObjectives.VidInit();
 	m_Cursor.VidInit();
 
-	memset( &gHUD.shake, 0.0f, sizeof( gHUD.shake ) ); // diffusion - reset screen shake
+	gHUD.shake = {}; // diffusion - reset screen shake
 
 	gHUD.GlitchAmount = 0.0f;
 	gHUD.GlitchHoldTime = 0.0f;

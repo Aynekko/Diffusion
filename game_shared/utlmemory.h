@@ -791,7 +791,7 @@ CUtlMemoryAligned<T, nAlignment>::CUtlMemoryAligned( int nGrowSize, int nInitAll
 	CUtlMemory<T>::ValidateGrowSize();
 
 	// Alignment must be a power of two
-	static_assert( (nAlignment & (nAlignment-1)) == 0 );
+	static_assert( (nAlignment & (nAlignment-1)) == 0, "nAlignment must be a power of two" );
 	assert( (nGrowSize >= 0) && (nGrowSize != CUtlMemory<T>::EXTERNAL_BUFFER_MARKER) );
 	if ( CUtlMemory<T>::m_nAllocationCount )
 	{
