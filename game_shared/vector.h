@@ -144,13 +144,13 @@ class Vector	// same data-layout as engine's vec3_t,
 {		// which is a float[3]
 public:
 	// Construction/destruction
-	inline Vector(void)				{ }
-	inline Vector(float X, float Y, float Z)	{ x = X; y = Y; z = Z;                     }
-	inline Vector(const Vector& v)		{ x = v.x; y = v.y; z = v.z;		   }
-	inline Vector( const float *rgfl )		{ x = rgfl[0]; y = rgfl[1]; z = rgfl[2];   }
-	inline Vector(float rgfl[3])			{ x = rgfl[0]; y = rgfl[1]; z = rgfl[2];   }
-	inline Vector( float fill )			{ x = fill; y = fill; z = fill;            }
-	Vector(const physx::PxVec3& v);
+	inline Vector( void ) : x( 0.0f ), y( 0.0f ), z( 0.0f ) {}
+	inline Vector( float X, float Y, float Z )	{ x = X; y = Y; z = Z; }
+	inline Vector( const Vector &v ) { x = v.x; y = v.y; z = v.z; }
+	inline Vector( const float *rgfl ) { x = rgfl[0]; y = rgfl[1]; z = rgfl[2]; }
+	inline Vector( float rgfl[3] ) { x = rgfl[0]; y = rgfl[1]; z = rgfl[2]; }
+	inline Vector( float fill ) { x = fill; y = fill; z = fill; }
+	Vector( const physx::PxVec3 &v );
 
 	// Initialization
 	void Init(float ix=0.0f, float iy=0.0f, float iz=0.0f){ x = ix; y = iy; z = iz; }
