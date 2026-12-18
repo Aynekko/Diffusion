@@ -346,7 +346,7 @@ public:
 	float x, y, z, w;
 
 	// Construction/destruction
-	inline Vector4D( void ) { }
+	inline Vector4D( void ) : x( 0.0f ), y( 0.0f ), z( 0.0f ), w( 0.0f ) {}
 	inline Vector4D( float X, float Y, float Z, float W ) { x = X; y = Y; z = Z; w = W; }
 	inline Vector4D( const Vector4D& v ) { x = v.x; y = v.y; z = v.z, w = v.w; } 
 	inline Vector4D( const float *pFloat ) { x = pFloat[0]; y = pFloat[1]; z = pFloat[2]; w = pFloat[3];}
