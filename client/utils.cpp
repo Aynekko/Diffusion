@@ -695,8 +695,8 @@ bool R_ClipPolygon( int numPoints, Vector *points, const mplane_t *plane, int *n
 	if( !backSide )
 	{
 		*numClipped = numPoints;
-		memcpy( clipped, points, numPoints * sizeof( Vector ));
-
+		for( int i = 0; i < numPoints; i++ )
+			clipped[i] = points[i];
 		return true;
 	}
 
@@ -781,14 +781,16 @@ void R_SplitPolygon( int numPoints, Vector *points, const mplane_t *plane, int *
 	if( !frontSide )
 	{
 		*numBack = numPoints;
-		memcpy( back, points, numPoints * sizeof( Vector ));
+		for( int i = 0; i < numPoints; i++ )
+			back[i] = points[i];
 		return;
 	}
 
 	if( !backSide )
 	{
 		*numFront = numPoints;
-		memcpy( front, points, numPoints * sizeof( Vector ));
+		for( int i = 0; i < numPoints; i++ )
+			front[i] = points[i];
 		return;
 	}
 
@@ -1320,7 +1322,7 @@ void CalcShake( void )
 
 	if( (tr.time > gHUD.shake.time) || gHUD.shake.amplitude <= 0 || gHUD.shake.frequency <= 0 )
 	{
-		memset( &gHUD.shake, 0, sizeof( gHUD.shake ) );
+		gHUD.shake = {};
 		return;
 	}
 

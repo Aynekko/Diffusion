@@ -192,8 +192,6 @@ void CFrustum :: NormalizePlane( int side )
 
 void CFrustum :: ComputeFrustumCorners( Vector corners[8] ) const
 {
-	memset( corners, 0, sizeof( Vector ) * 8 );
-
 	PlanesGetIntersectionPoint( &planes[FRUSTUM_LEFT], &planes[FRUSTUM_TOP], &planes[FRUSTUM_FAR], corners[0] );
 	PlanesGetIntersectionPoint( &planes[FRUSTUM_RIGHT], &planes[FRUSTUM_TOP], &planes[FRUSTUM_FAR], corners[1] );
 	PlanesGetIntersectionPoint( &planes[FRUSTUM_LEFT], &planes[FRUSTUM_BOTTOM], &planes[FRUSTUM_FAR], corners[2] );

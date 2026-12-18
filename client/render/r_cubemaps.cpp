@@ -42,7 +42,7 @@ static void Mod_FreeCubemap( mcubemap_t *m )
 	if( m->texture && m->texture != tr.whiteCubeTexture )
 		FREE_TEXTURE( m->texture );
 
-	memset( m, 0, sizeof( *m ) );
+	*m = mcubemap_t();
 }
 
 /*

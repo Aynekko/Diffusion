@@ -563,7 +563,7 @@ void CL_CreateMove( float frametime, usercmd_t *cmd, int active )
 
 		CL_AdjustAngles( frametime, viewangles );
 
-		memset( cmd, 0, sizeof( *cmd ));
+		memset( (void *)cmd, 0, sizeof( *cmd ) );
 
 		gEngfuncs.SetViewAngles( viewangles );
 

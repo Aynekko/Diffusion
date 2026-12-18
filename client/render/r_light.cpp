@@ -67,7 +67,7 @@ plight_t *CL_AllocPlight( int key )
 	{
 		if( pl->die < tr.time && pl->key == 0 )
 		{
-			memset( pl, 0, sizeof( *pl ));
+			*pl = plight_t();
 			pl->key = key;
 
 			return pl;
@@ -76,7 +76,7 @@ plight_t *CL_AllocPlight( int key )
 
 	// otherwise grab first dlight
 	pl = &cl_plights[0];
-	memset( pl, 0, sizeof( *pl ));
+	*pl = plight_t();
 	pl->key = key;
 
 	return pl;
@@ -398,7 +398,7 @@ CL_DecayLights
 */
 void CL_DecayLights( void )
 {
-	plight_t	*pl;
+	plight_t *pl;
 	int	i;
 
 	for( i = 0, pl = cl_plights; i < MAX_USER_PLIGHTS; i++, pl++ )
@@ -418,7 +418,7 @@ void CL_DecayLights( void )
 		if( pl->radius < 0 ) pl->radius = 0;
 
 		if( pl->die < tr.time || !pl->radius || pl->brightness <= 0.0f ) 
-			memset( pl, 0, sizeof( *pl ));
+			*pl = plight_t();
 	}
 }
 
@@ -513,7 +513,7 @@ void R_PushDlights( void )
 		if( dl->die < tr.time || !dl->radius )
 		{
 			// light is expired. Clear it
-			memset( pl, 0, sizeof( *pl ));
+			*pl = plight_t();
 			continue;
 		}
 

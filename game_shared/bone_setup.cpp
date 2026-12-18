@@ -1678,7 +1678,7 @@ bool CStudioBoneSetup :: IKSequenceError( int iSeq, float flCycle, int iRule, ms
 {
 	int	i;
 
-	memset( ikRule, 0, sizeof( ikcontextikrule_t ));
+	memset( (void *)ikRule, 0, sizeof( ikcontextikrule_t ) );
 	ikRule->start = ikRule->peak = ikRule->tail = ikRule->end = 0;
 
 	const mstudioikrule_t *prevRule = NULL;
