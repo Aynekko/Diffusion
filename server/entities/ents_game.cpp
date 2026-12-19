@@ -699,6 +699,9 @@ void CGameCounter::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE 
 	case USE_RESET:
 		ResetCount();
 		break;
+
+	default:
+		break;
 	}
 	
 	if ( HitLimit() )
