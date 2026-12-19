@@ -683,8 +683,7 @@ void R_RenderSunShadow( void )
 
 	R_PushRefState();
 
-	static plight_t sunPl;
-	memset( &sunPl, 0, sizeof( sunPl ));
+	static plight_t sunPl = {};
 	sunPl.pointlight = false;
 	sunPl.origin = lightOrigin;
 	sunPl.angles = angles;

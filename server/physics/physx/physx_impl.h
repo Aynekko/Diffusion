@@ -148,61 +148,60 @@ class CPhysicPhysX : public IPhysicLayer
 {
 public:
 	CPhysicPhysX();
-	void	InitPhysic( void );
-	void	FreePhysic( void );
-	void	Update( float flTimeDelta );
-	void	EndFrame( void );
-	void	RemoveBody( edict_t *pEdict );
-	void *CreateBodyFromEntity( CBaseEntity *pEntity );
-	void *CreateBoxFromEntity( CBaseEntity *pObject );
-	void *CreateRagdollEntity( CBaseEntity *pObject );
-	void	PrecacheRagdoll( const char *szModelName );
-	void	PrecachePlayerRagdolls( void );
-	void	ReloadRagdollConfigs( void );
-	const char *GetRagdollImpactSound( const char *szModelName, float flForce, float *flVolume );
-	void	SendRagdollPose( CBaseEntity *pPlayer, int entindex );
-	void *CreateKinematicBodyFromEntity( CBaseEntity *pEntity );
-	void *CreateStaticBodyFromEntity( CBaseEntity *pObject );
-	void *CreateTriggerFromEntity( CBaseEntity *pEntity );
-	void *RestoreBody( CBaseEntity *pEntity );
-	void	SaveBody( CBaseEntity *pObject );
-	void	SaveRagdoll( CBaseEntity *pObject );
-	bool	Initialized( void ) { return (m_pPhysics != NULL); }
-	void	SetOrigin( CBaseEntity *pEntity, const Vector &origin );
-	void	SetAngles( CBaseEntity *pEntity, const Vector &angles );
-	void	SetVelocity( CBaseEntity *pEntity, const Vector &velocity );
-	void	SetAvelocity( CBaseEntity *pEntity, const Vector &velocity );
-	void	MoveObject( CBaseEntity *pEntity, const Vector &finalPos );
-	void	RotateObject( CBaseEntity *pEntity, const Vector &finalAngle );
-	void	SetLinearMomentum( CBaseEntity *pEntity, const Vector &momentum );
-	void	AddImpulse( CBaseEntity *pEntity, const Vector &impulse, const Vector &position, float factor );
-	void	AddForce( CBaseEntity *pEntity, const Vector &force, ForceMode mode = ForceMode::Force );
-	void	AddTorque( CBaseEntity *pEntity, const Vector &torque, ForceMode mode = ForceMode::Force );
-	void	SetHoldableTarget( CBaseEntity *pEntity, const Vector &targetOrigin, const Vector4D &targetQuat ) override;
-	void	ClearHoldableTarget( CBaseEntity *pEntity ) override;
-	void	GetTransform( CBaseEntity *pEntity, matrix4x4 &out );
-	void	EnableCollision( CBaseEntity *pEntity, int fEnable );
-	void	MakeKinematic( CBaseEntity *pEntity, int fEnable );
-	int		FLoadTree( char *szMapName );
-	int		CheckBINFile( char *szMapName );
-	int		BuildCollisionTree( char *szMapName );
-	bool	UpdateEntityTransform( CBaseEntity *pEntity );
-	void	UpdateEntityAABB( CBaseEntity *pEntity );
-	bool	UpdateActorPos( CBaseEntity *pEntity );
-	void	SetupWorld( void );
-	void	FreeWorld( void );
-	void	DrawPSpeeds( void );
-
-	void	TeleportCharacter( CBaseEntity *pEntity );
-	void	TeleportActor( CBaseEntity *pEntity );
-	void	MoveCharacter( CBaseEntity *pEntity );
-	void	MoveKinematic( CBaseEntity *pEntity );
-	void	SweepTest( CBaseEntity *pTouch, const Vector &start, const Vector &mins, const Vector &maxs, const Vector &end, struct trace_s *tr );
-	void	SweepEntity( CBaseEntity *pEntity, const Vector &start, const Vector &end, struct gametrace_s *tr );
-	bool	IsBodySleeping( CBaseEntity *pEntity );
-	void *GetCookingInterface( void ) { return m_pCooking; }
-	void *GetPhysicInterface( void ) { return m_pPhysics; }
-	void	PoolProbe( const char *tag );
+	void InitPhysic( void ) override;
+	void FreePhysic( void ) override;
+	void Update( float flTimeDelta ) override;
+	void EndFrame( void ) override;
+	void RemoveBody( edict_t *pEdict ) override;
+	void *CreateBodyFromEntity( CBaseEntity *pEntity ) override;
+	void *CreateBoxFromEntity( CBaseEntity *pObject ) override;
+	void *CreateRagdollEntity( CBaseEntity *pObject ) override;
+	void PrecacheRagdoll( const char *szModelName ) override;
+	void PrecachePlayerRagdolls( void ) override;
+	void ReloadRagdollConfigs( void ) override;
+	const char *GetRagdollImpactSound( const char *szModelName, float flForce, float *flVolume ) override;
+	void SendRagdollPose( CBaseEntity *pPlayer, int entindex ) override;
+	void *CreateKinematicBodyFromEntity( CBaseEntity *pEntity ) override;
+	void *CreateStaticBodyFromEntity( CBaseEntity *pObject ) override;
+	void *CreateTriggerFromEntity( CBaseEntity *pEntity ) override;
+	void *RestoreBody( CBaseEntity *pEntity ) override;
+	void SaveBody( CBaseEntity *pObject ) override;
+	void SaveRagdoll( CBaseEntity *pObject ) override;
+	bool Initialized( void ) override { return (m_pPhysics != NULL); }
+	void SetOrigin( CBaseEntity *pEntity, const Vector &origin ) override;
+	void SetAngles( CBaseEntity *pEntity, const Vector &angles ) override;
+	void SetVelocity( CBaseEntity *pEntity, const Vector &velocity ) override;
+	void SetAvelocity( CBaseEntity *pEntity, const Vector &velocity ) override;
+	void MoveObject( CBaseEntity *pEntity, const Vector &finalPos ) override;
+	void RotateObject( CBaseEntity *pEntity, const Vector &finalAngle ) override;
+	void SetLinearMomentum( CBaseEntity *pEntity, const Vector &momentum ) override;
+	void AddImpulse( CBaseEntity *pEntity, const Vector &impulse, const Vector &position, float factor ) override;
+	void AddForce( CBaseEntity *pEntity, const Vector &force, ForceMode mode = ForceMode::Force ) override;
+	void AddTorque( CBaseEntity *pEntity, const Vector &torque, ForceMode mode = ForceMode::Force ) override;
+	void SetHoldableTarget( CBaseEntity *pEntity, const Vector &targetOrigin, const Vector4D &targetQuat ) override;
+	void ClearHoldableTarget( CBaseEntity *pEntity ) override;
+	void GetTransform( CBaseEntity *pEntity, matrix4x4 &out ) override;
+	void EnableCollision( CBaseEntity *pEntity, int fEnable ) override;
+	void MakeKinematic( CBaseEntity *pEntity, int fEnable ) override;
+	int FLoadTree( char *szMapName ) override;
+	int	CheckBINFile( char *szMapName ) override;
+	int	BuildCollisionTree( char *szMapName ) override;
+	bool UpdateEntityTransform( CBaseEntity *pEntity ) override;
+	void UpdateEntityAABB( CBaseEntity *pEntity ) override;
+	bool UpdateActorPos( CBaseEntity *pEntity ) override;
+	void SetupWorld( void ) override;
+	void FreeWorld( void ) override;
+	void DrawPSpeeds( void ) override;
+	void TeleportCharacter( CBaseEntity *pEntity ) override;
+	void TeleportActor( CBaseEntity *pEntity ) override;
+	void MoveCharacter( CBaseEntity *pEntity ) override;
+	void MoveKinematic( CBaseEntity *pEntity ) override;
+	void SweepTest( CBaseEntity *pTouch, const Vector &start, const Vector &mins, const Vector &maxs, const Vector &end, struct trace_s *tr ) override;
+	void SweepEntity( CBaseEntity *pEntity, const Vector &start, const Vector &end, struct gametrace_s *tr ) override;
+	bool IsBodySleeping( CBaseEntity *pEntity ) override;
+	void *GetCookingInterface( void ) override { return m_pCooking; }
+	void *GetPhysicInterface( void ) override { return m_pPhysics; }
+	void PoolProbe( const char *tag ) override;
 
 private:
 	// misc routines

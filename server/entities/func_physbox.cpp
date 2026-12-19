@@ -131,6 +131,8 @@ void CPhysEntity :: Precache( void )
 		pGibName = "models/ceilinggibs.mdl";
 		PRECACHE_SOUND ("debris/bustceiling.wav");  
 		break;
+	default:
+		break;
 	}
 
 	CBreakable::MaterialSoundPrecache( m_Material );
@@ -254,6 +256,8 @@ void CPhysEntity :: TraceAttack( entvars_t *pevAttacker, float flDamage, Vector 
 			break;
 		case matUnbreakableGlass:
 			UTIL_Ricochet( ptr->vecEndPos, RANDOM_FLOAT(0.5,1.5) );
+			break;
+		default:
 			break;
 		}
 	}
@@ -460,7 +464,6 @@ void CPhysEntity :: Killed( entvars_t *pevAttacker, int iGib )
 	if (fvol > 1.0)
 		fvol = 1.0;
 
-
 	switch (m_Material)
 	{
 	case matGlass:
@@ -522,6 +525,9 @@ void CPhysEntity :: Killed( entvars_t *pevAttacker, int iGib )
 
 	case matCeilingTile:
 		EMIT_SOUND_DYN(ENT(pev), CHAN_VOICE, "debris/bustceiling.wav", fvol, ATTN_NORM, 0, pitch);
+		break;
+	
+	default:
 		break;
 	}
 

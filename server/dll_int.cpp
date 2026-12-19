@@ -516,8 +516,7 @@ void DispatchCreateEntitiesInRestoreList( SAVERESTOREDATA *pSaveData, int levelM
 				ASSERT( i == 0 );
 
 				edict_t *ed = INDEXENT( pTable->id );
-
-				memset( &ed->v, 0, sizeof( entvars_t ) );
+				memset( (void *)&ed->v, 0, sizeof( entvars_t ) );
 				ed->v.pContainingEntity = ed;
 				ed->free = false;
 				pEntity = GetClassPtr( (CWorld *)VARS( ed ) );

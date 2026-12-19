@@ -375,8 +375,7 @@ CParticleSystem :: CParticleSystem( cl_entity_t *ent, const char *szFilename, in
 
 void CParticleSystem :: AllocateParticles( int iParticles )
 {
-	m_pAllParticles = new CParticle[iParticles];
-	memset( m_pAllParticles, 0, sizeof( CParticle ) * iParticles );
+	m_pAllParticles = new CParticle[iParticles]();
 	m_pFreeParticle = m_pAllParticles;
 	m_pActiveParticle = NULL;
 	m_pMainParticle = NULL;

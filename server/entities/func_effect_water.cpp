@@ -95,5 +95,7 @@ void CWaterEffect::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE 
 	case STATE_ON:
 		m_iState = STATE_OFF;
 		break;
+	default:
+		break;
 	}
 }

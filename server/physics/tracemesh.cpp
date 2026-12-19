@@ -28,7 +28,7 @@ GNU General Public License for more details.
 void TraceMesh::SetupTrace( const Vector &start, const Vector &mins, const Vector &maxs, const Vector &end, trace_t *tr )
 {
 	trace = tr;
-	memset( trace, 0, sizeof( *trace ) );
+	*trace = trace_t();
 	trace->fraction = m_flRealFraction = 1.0f;
 
 	m_vecStart = start;

@@ -2006,7 +2006,7 @@ static void Mod_FreeWorld( model_t *mod )
 			R_RemoveGrassForSurface( worldmodel->surfaces[i].info );
 	}
 
-	memset( world, 0, sizeof( gl_world_t ) );
+	memset( (void *)world, 0, sizeof( gl_world_t ) );
 	tr.grass_total_size = 0;
 
 	// free all animations

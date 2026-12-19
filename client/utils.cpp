@@ -695,8 +695,8 @@ bool R_ClipPolygon( int numPoints, Vector *points, const mplane_t *plane, int *n
 	if( !backSide )
 	{
 		*numClipped = numPoints;
-		for( int i = 0; i < numPoints; i++ )
-			clipped[i] = points[i];
+		for( int j = 0; j < numPoints; j++ )
+			clipped[j] = points[j];
 		return true;
 	}
 
@@ -781,16 +781,16 @@ void R_SplitPolygon( int numPoints, Vector *points, const mplane_t *plane, int *
 	if( !frontSide )
 	{
 		*numBack = numPoints;
-		for( int i = 0; i < numPoints; i++ )
-			back[i] = points[i];
+		for( int j = 0; j < numPoints; j++ )
+			back[j] = points[j];
 		return;
 	}
 
 	if( !backSide )
 	{
 		*numFront = numPoints;
-		for( int i = 0; i < numPoints; i++ )
-			front[i] = points[i];
+		for( int j = 0; j < numPoints; j++ )
+			front[j] = points[j];
 		return;
 	}
 

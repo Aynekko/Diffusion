@@ -2634,7 +2634,7 @@ void V_CalcRefdef( struct ref_params_s *pparams )
 		pparams->vieworg = PrevViewOrg;
 
 	// store a local copy in case we need to calc firstperson later
-	memcpy( &tr.viewparams, pparams, sizeof( ref_params_t ) );
+	tr.viewparams = *pparams;
 	g_fFrametime = pparams->frametime;
 	pause = pparams->paused;
 	if( pause ) return;

@@ -448,7 +448,7 @@ void CUtlArray<T, A>::ShiftElementsRight( int elem, int num )
 	assert( IsValidIndex(elem) || ( m_Size == 0 ) || ( num == 0 ));
 	int numToMove = m_Size - elem - num;
 	if ((numToMove > 0) && (num > 0))
-		memmove( &Element(elem+num), &Element(elem), numToMove * sizeof(T) );
+		memmove( (void *)&Element( elem + num ), (const void *)&Element( elem ), numToMove * sizeof( T ) );
 }
 
 template< typename T, class A >
@@ -458,7 +458,7 @@ void CUtlArray<T, A>::ShiftElementsLeft( int elem, int num )
 	int numToMove = m_Size - elem - num;
 	if ((numToMove > 0) && (num > 0))
 	{
-		memmove( &Element(elem), &Element(elem+num), numToMove * sizeof(T) );
+		memmove( (void *)&Element( elem ), (const void *)&Element( elem + num ), numToMove * sizeof( T ) );
 
 #ifdef _DEBUG
 		memset( &Element(m_Size-num), 0xDD, num * sizeof(T) );

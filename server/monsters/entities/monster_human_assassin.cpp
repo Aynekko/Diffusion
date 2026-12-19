@@ -1293,6 +1293,8 @@ Schedule_t *CHAssassin :: GetSchedule ( void )
 				return GetScheduleOfType ( SCHED_ALERT_STAND );
 		}
 		break;
+	default:
+		break;
 	}
 
 	return CBaseMonster :: GetSchedule();
@@ -2171,6 +2173,9 @@ Schedule_t *SecAssAlien::GetSchedule( void )
 			return GetScheduleOfType( SCHED_COMBAT_FACE );
 	}
 	break;
+
+	default:
+		break;
 	}
 
 	return CBaseMonster::GetSchedule();

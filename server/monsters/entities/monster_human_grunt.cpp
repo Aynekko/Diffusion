@@ -3376,7 +3376,11 @@ Schedule_t *CHGrunt::GetSchedule( void )
 
 		if( HasConditions( bits_COND_SEE_ENEMY ) && !HasConditions( bits_COND_CAN_RANGE_ATTACK1 ) )
 			return GetNoShotSchedule();
-	} break;
+	} 
+	break;
+
+	default:
+		break;
 	}
 
 	// no special cases here, call the base class
@@ -4662,7 +4666,11 @@ Schedule_t *CHGruntAlien :: GetSchedule( void )
 
 			if( HasConditions( bits_COND_SEE_ENEMY ) && !HasConditions( bits_COND_CAN_RANGE_ATTACK1 ) )
 				return GetNoShotSchedule();
-		} break;
+		}
+		break;
+
+		default:
+			break;
 	}
 	
 	// no special cases here, call the base class
@@ -6183,6 +6191,10 @@ Schedule_t* CHGruntSecurityGeneral::GetSchedule(void)
 			return GetScheduleOfType(SCHED_GRUNT_ESTABLISH_LINE_OF_FIRE);
 		}
 	}
+	break;
+
+	default:
+		break;
 	}
 
 	// no special cases here, call the base class
@@ -7510,6 +7522,10 @@ Schedule_t *CAndrewGrunt::GetSchedule( void )
 			return GetScheduleOfType( SCHED_GRUNT_ESTABLISH_LINE_OF_FIRE );
 		}
 	}
+	break;
+
+	default:
+		break;
 	}
 
 	// no special cases here, call the base class

@@ -207,7 +207,7 @@ CMultiManager* CMultiManager::Clone(void)
 	CMultiManager* pMulti = GetClassPtr((CMultiManager*)NULL);
 
 	edict_t* pEdict = pMulti->pev->pContainingEntity;
-	memcpy(pMulti->pev, pev, sizeof(*pev));
+	memcpy( (void *)pMulti->pev, (const void *)pev, sizeof( *pev ) );
 	pMulti->pev->pContainingEntity = pEdict;
 
 	pMulti->pev->spawnflags |= SF_MULTIMAN_CLONE;

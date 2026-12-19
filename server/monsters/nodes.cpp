@@ -2455,7 +2455,7 @@ int CGraph :: FLoadGraph ( char *szMapName )
 		// Read the graph class
 		length -= sizeof(CGraph);
 		if (length < 0) goto ShortFile;
-		memcpy(this, pMemFile, sizeof(CGraph));
+		memcpy( (void *)this, pMemFile, sizeof( CGraph ) );
 		pMemFile += sizeof(CGraph);
 
 		// Set the pointers to zero, just in case we run out of memory.
@@ -2477,7 +2477,7 @@ int CGraph :: FLoadGraph ( char *szMapName )
 		// Read in all the nodes
 		length -= sizeof(CNode) * m_cNodes;
 		if (length < 0) goto ShortFile;
-		memcpy(m_pNodes, pMemFile, sizeof(CNode)*m_cNodes);
+		memcpy( (void *)m_pNodes, pMemFile, sizeof( CNode ) * m_cNodes );
 		pMemFile += sizeof(CNode) * m_cNodes;
 		
 		// Malloc for the link pool
@@ -3489,8 +3489,8 @@ void CGraph :: TestRoutingTables( void )
 
 EnoughSaid:
 
-	if (pMyPath) delete pMyPath;
-	if (pMyPath2) delete pMyPath2;
+	delete[] pMyPath;
+	delete[] pMyPath2;
 	pMyPath = 0;
 	pMyPath2 = 0;
 }

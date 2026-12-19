@@ -639,6 +639,8 @@ Schedule_t *CDrone::GetSchedule( void )
 		}
 	}
 	break;
+	default:
+		break;
 	}
 
 	return CSquadMonster::GetSchedule();

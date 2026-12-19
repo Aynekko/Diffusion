@@ -136,7 +136,9 @@ typedef int EOFFSET;
 typedef int BOOL;
 
 // In case this ever changes
-#define M_PI			3.14159265358979323846
+#ifndef M_PI
+#define M_PI 3.14159265358979323846264338327950288
+#endif
 
 // This is the glue that hooks .MAP entity class names to our CPP classes
 // The function is used to intialize / allocate the object for the entity
@@ -252,6 +254,7 @@ typedef enum
 
 typedef enum
 {
+	USE_UNSET = -1,
 	USE_OFF = 0,	// disable entity
 	USE_ON,		// enable entity
 	USE_SET,		// pass entity parm (value)
@@ -262,6 +265,7 @@ typedef enum
 
 typedef enum
 {
+	STATE_UNSET = -1,
 	STATE_OFF = 0,	// disabled, inactive, invisible, closed, or stateless. Or non-alert monster.
 	STATE_ON,		// enabled, active, visible, or open. Or alert monster.
 	STATE_TURN_ON,	// door opening, env_fade fading in, etc.

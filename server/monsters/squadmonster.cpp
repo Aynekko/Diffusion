@@ -630,6 +630,8 @@ MONSTERSTATE CSquadMonster :: GetIdealState ( void )
 		if( HasConditions( bits_COND_NEW_ENEMY ) && InSquad() )
 			SquadMakeEnemy( m_hEnemy );
 		break;
+	default:
+		break;
 	}
 
 	return CBaseMonster :: GetIdealState();

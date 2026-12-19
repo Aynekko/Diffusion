@@ -1759,6 +1759,8 @@ BOOL CBaseEntity :: ShouldToggle( USE_TYPE useType )
 			if( useType == USE_OFF )
 				return FALSE;
 			break;
+		default:
+			break;
 		}
 	}
 	return TRUE;

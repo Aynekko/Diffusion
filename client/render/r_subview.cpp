@@ -245,9 +245,7 @@ int R_SetupScreenView( msurface_t *surf, cl_entity_t *camera, matrix4x4 &viewmat
 
 	if( camera->player && UTIL_IsLocal( camera->curstate.number ))
 	{
-		ref_params_t	viewparams;
-
-		memcpy( &viewparams, &tr.viewparams, sizeof( viewparams ));
+		ref_params_t viewparams = tr.viewparams;
 
 		// player seen through camera. Restore firstperson view here
 		if( tr.viewparams.viewentity > tr.viewparams.maxclients )

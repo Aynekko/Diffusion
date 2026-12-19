@@ -472,6 +472,8 @@ void CBarney :: SetYawSpeed ( void )
 	case ACT_RUN:
 		ys = 180;
 		break;
+	default:
+		break;
 	}
 
 	pev->yaw_speed = ys;
@@ -1049,6 +1051,8 @@ Schedule_t *CBarney :: GetSchedule ( void )
 		// try to say something about smells
 		TrySmellTalk();
 		break;
+	default:
+		break;
 	}
 	
 	return CTalkMonster::GetSchedule();
@@ -1560,6 +1564,8 @@ Activity CAlice::GetSmallFlinchActivity( void )
 		else
 			iSequence = LookupSequence( "rlflinch" );
 		break;
+	default:
+		break;
 	}
 
 	if( iSequence == ACTIVITY_NOT_AVAILABLE )
@@ -1636,8 +1642,7 @@ Schedule_t *CAlice :: GetSchedule ( void )
 			}
 			else
 				return GetScheduleOfType( SCHED_ALICE_TAKECOVER_FAILED );
-		}
-			
+		}		
 	}
 
 	switch( m_MonsterState )
@@ -1790,6 +1795,8 @@ Schedule_t *CAlice :: GetSchedule ( void )
 			// try to say something about smells
 		//	TrySmellTalk();
 		break;
+		default:
+			break;
 	}
 	
 	return CTalkMonster::GetSchedule();
@@ -1979,6 +1986,8 @@ void CAlice::SetActivity( Activity NewActivity )
 			iSequence = LookupSequence( "reload" );
 		else
 			iSequence = LookupSequence( "idle_reload" );
+		break;
+	default:
 		break;
 	}
 

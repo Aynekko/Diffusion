@@ -116,7 +116,7 @@ void CMultiMaster::Spawn(void)
 	// use local states instead
 	if (!globalstate)
 	{
-		m_iSharedState = (STATE)-1;
+		m_iSharedState = STATE_UNSET;
 	}
 
 	if (!FBitSet(pev->spawnflags, SF_WATCHER_START_OFF))
@@ -126,7 +126,7 @@ void CMultiMaster::Spawn(void)
 bool CMultiMaster::CheckState(STATE state, int targetnum)
 {
 	// global state for all targets
-	if (m_iSharedState != -1)
+	if( m_iSharedState != STATE_UNSET )
 	{
 		if (m_iSharedState == state)
 			return TRUE;

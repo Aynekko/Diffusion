@@ -100,9 +100,9 @@ CHalfLifeMultiplay :: CHalfLifeMultiplay()
 	InitServerMessages();
 	InitServerSounds();
 
-	BotCheckTime = gpGlobals->time + 10.0;
+	BotCheckTime = gpGlobals->time + 10.0f;
 	
-	static float previous_time = 999999999;
+	static float previous_time = 1.0e9f;
 	if( previous_time > gpGlobals->time )
 	{
 		for( int index = 0; index < 32; index++ )

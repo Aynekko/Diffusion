@@ -120,7 +120,7 @@ void SV_ClipPMoveToEntity( physent_t *pe, const float *start, float *mins, float
 {
 	// convert physent_t to base entity
 	CBaseEntity *pTouch = CBaseEntity::Instance( INDEXENT( pe->info ));
-	trace_t trace;
+	trace_t trace = {};
 
 	if( !pTouch )
 	{
@@ -130,7 +130,6 @@ void SV_ClipPMoveToEntity( physent_t *pe, const float *start, float *mins, float
 	}
 
 	// make trace default
-	memset( &trace, 0, sizeof( trace ));
 	trace.allsolid = true;
 	trace.fraction = 1.0f;
 	trace.endpos = end;
@@ -138,7 +137,7 @@ void SV_ClipPMoveToEntity( physent_t *pe, const float *start, float *mins, float
 	WorldPhysic->SweepTest( pTouch, start, mins, maxs, end, &trace );
 
 	// convert trace_t into pmtrace_t
-	memcpy( tr, &trace, 48 );
+	memcpy( (void *)tr, (const void *)&trace, 48 );
 	tr->hitgroup = trace.hitgroup;
 
 	if( trace.ent != NULL )

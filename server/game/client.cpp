@@ -2162,7 +2162,7 @@ int AddToFullPack( struct entity_state_s *state, int e, edict_t *ent, edict_t *h
 		UTIL_UnsetGroupTrace();
 	}
 
-	memset( state, 0, sizeof( *state ) );
+	memset( (void *)state, 0, sizeof( *state ) );
 
 	// Assign index so we can track this entity from frame to frame and
 	// delta from it.
@@ -2857,8 +2857,7 @@ to be created during play ( e.g., grenades, ammo packs, projectiles, corpses, et
 void CreateInstancedBaselines ( void )
 {
 	entity_state_t state;
-
-	memset( &state, 0, sizeof( state ) );
+	memset( (void *)&state, 0, sizeof( state ) );
 
 	// Create any additional baselines here for things like grendates, etc.
 	// int iret = ENGINE_INSTANCE_BASELINE( pc->pev->classname, &state );

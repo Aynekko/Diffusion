@@ -49,7 +49,8 @@ void CIKContext :: Init( const CStudioBoneSetup *pBoneSetup, const Vector &angle
 		if( m_target.Count() == 0 )
 		{
 			m_target.SetSize( 12 );
-			memset( m_target.Base(), 0, sizeof( m_target[0] ) * m_target.Count() );
+			for( int i = 0; i < m_target.Count(); i++ )
+				m_target[i] = CIKTarget();
 			ClearTargets();
 		}
 	}
@@ -124,7 +125,8 @@ void CIKContext :: AddDependencies( mstudioseqdesc_t *pseqdesc, int iSequence, f
 		if( m_target.Count() == 0 )
 		{
 			m_target.SetSize( 12 );
-			memset( m_target.Base(), 0, sizeof( m_target[0] ) * m_target.Count());
+			for( int j = 0; j < m_target.Count(); j++ )
+				m_target[j] = CIKTarget();
 			ClearTargets();
 		}
 
@@ -158,7 +160,7 @@ void CIKContext :: AddAutoplayLocks( Vector pos[], Vector4D q[] )
 	}
 
 	int ikOffset = m_ikLock.AddMultipleToTail( m_pBoneSetup->GetNumIKAutoplayLocks() );
-	memset( &m_ikLock[ikOffset], 0, sizeof( ikcontextikrule_t ) * m_pBoneSetup->GetNumIKAutoplayLocks() );
+	memset( (void *)&m_ikLock[ikOffset], 0, sizeof( ikcontextikrule_t ) * m_pBoneSetup->GetNumIKAutoplayLocks() );
 
 	for( int i = 0; i < m_pBoneSetup->GetNumIKAutoplayLocks(); i++ )
 	{
@@ -214,7 +216,7 @@ void CIKContext :: AddSequenceLocks( mstudioseqdesc_t *pseqdesc, Vector pos[], V
 	}
 
 	int ikOffset = m_ikLock.AddMultipleToTail( pseqdesc->numiklocks );
-	memset( &m_ikLock[ikOffset], 0, sizeof( ikcontextikrule_t ) * pseqdesc->numiklocks );
+	memset( (void *)&m_ikLock[ikOffset], 0, sizeof( ikcontextikrule_t ) * pseqdesc->numiklocks );
 
 	for( int i = 0; i < pseqdesc->numiklocks; i++ )
 	{
@@ -800,7 +802,7 @@ void CIKContext :: AddAllLocks( Vector pos[], Vector4D q[] )
 	}
 
 	int ikOffset = m_ikLock.AddMultipleToTail( m_pBoneSetup->GetNumIKChains() );
-	memset( &m_ikLock[ikOffset], 0, sizeof( ikcontextikrule_t ) * m_pBoneSetup->GetNumIKChains() );
+	memset( (void *)&m_ikLock[ikOffset], 0, sizeof( ikcontextikrule_t ) * m_pBoneSetup->GetNumIKChains() );
 
 	for( int i = 0; i < m_pBoneSetup->GetNumIKChains(); i++ )
 	{

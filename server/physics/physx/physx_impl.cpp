@@ -1145,6 +1145,8 @@ PxConvexMesh *CPhysicPhysX::ConvexMeshFromEntity( CBaseEntity *pObject )
 	case mod_studio:
 		pCollision = ConvexMeshFromStudio( pObject->pev, pObject->pev->modelindex, pObject->pev->body, pObject->pev->skin );
 		break;
+	default:
+		break;
 	}
 
 	if( !pCollision && !m_fDisableWarning )
@@ -1195,6 +1197,8 @@ PxTriangleMesh *CPhysicPhysX::TriangleMeshFromEntity( CBaseEntity *pObject )
 		break;
 	case mod_studio:
 		pCollision = TriangleMeshFromStudio( pObject->pev, pObject->pev->modelindex, pObject->pev->body, pObject->pev->skin );
+		break;
+	default:
 		break;
 	}
 
@@ -5963,7 +5967,7 @@ sweeps an entity's box through the scene and returns the first hit, or tests for
 void CPhysicPhysX::SweepEntity( CBaseEntity *pEntity, const Vector &start, const Vector &end, TraceResult *tr )
 {
 	// make trace default
-	memset( tr, 0, sizeof( *tr ) );
+	*tr = TraceResult();
 	tr->flFraction = 1.0f;
 	tr->vecEndPos = end;
 

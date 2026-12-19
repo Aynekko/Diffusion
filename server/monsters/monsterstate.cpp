@@ -35,7 +35,6 @@ void CBaseMonster :: SetState ( MONSTERSTATE State )
 //		ALERT ( at_aiconsole, "State Changed to %d\n", State );
 //	}
 
-	
 	switch( State )
 	{
 	
@@ -47,6 +46,8 @@ void CBaseMonster :: SetState ( MONSTERSTATE State )
 			m_hEnemy = NULL;// not allowed to have an enemy anymore.
 			ALERT ( at_aiconsole, "SetState: m_hEnemy stripped\n" );
 		}
+		break;
+	default:
 		break;
 	}
 
@@ -296,6 +297,9 @@ MONSTERSTATE CBaseMonster :: GetIdealState ( void )
 
 	case MONSTERSTATE_DEAD:
 		m_IdealMonsterState = MONSTERSTATE_DEAD;
+		break;
+
+	default:
 		break;
 	}
 

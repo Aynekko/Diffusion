@@ -36,7 +36,7 @@ void CTriggerRelay::KeyValue(KeyValueData* pkvd)
 		switch (type)
 		{
 		case 0:
-			triggerType = (USE_TYPE)-1;	// -1: will be changed in spawn
+			triggerType = USE_UNSET;	// -1: will be changed in spawn
 			break;
 		case 2:
 			triggerType = USE_TOGGLE;
@@ -74,7 +74,7 @@ void CTriggerRelay::KeyValue(KeyValueData* pkvd)
 
 void CTriggerRelay::Spawn(void)
 {
-	if (triggerType == -1)
+	if( triggerType == USE_UNSET )
 		triggerType = USE_OFF;	// "triggerstate" is present and set to 'OFF'
 	else if (!triggerType)
 		triggerType = USE_ON;	// "triggerstate" is missing - defaulting to 'ON' // diffusion - can this happen?

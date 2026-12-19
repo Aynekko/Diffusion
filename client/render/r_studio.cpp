@@ -511,7 +511,7 @@ void CStudioModelRenderer::ClearInstanceData( bool create )
 	m_pModelInstance->bHasAdditiveMeshes = false;
 
 	ClearBounds( m_pModelInstance->absmin, m_pModelInstance->absmax );
-	memset( &m_pModelInstance->bonecache, 0, sizeof( BoneCache_t ) );
+	m_pModelInstance->bonecache = BoneCache_t();
 	memset( m_pModelInstance->m_protationmatrix, 0, sizeof( matrix3x4 ) );
 	memset( m_pModelInstance->m_pbones, 0, sizeof( matrix3x4 ) * MAXSTUDIOBONES );
 	memset( m_pModelInstance->m_pwpnbones, 0, sizeof( matrix3x4 ) * MAXSTUDIOBONES );
@@ -522,7 +522,7 @@ void CStudioModelRenderer::ClearInstanceData( bool create )
 	memset( m_pModelInstance->m_studiopos, 0, sizeof( Vector ) * MAXSTUDIOBONES );
 	memset( m_pModelInstance->m_weaponquat, 0, sizeof( Vector4D ) * MAXSTUDIOBONES );
 	memset( m_pModelInstance->m_weaponpos, 0, sizeof( Vector ) * MAXSTUDIOBONES );
-	memset( &m_pModelInstance->lighting, 0, sizeof( mstudiolight_t ) );
+	m_pModelInstance->lighting = mstudiolight_t();
 
 	memset( &m_pModelInstance->lerp, 0, sizeof( mstudiolerp_t ) );
 	memset( &m_pModelInstance->m_controller, 0, sizeof( m_pModelInstance->m_controller ) );
@@ -4144,7 +4144,8 @@ samples the ambient light cube at a point from the light probes of its leaf, ret
 */
 static float R_PointAmbientFromLeaf( const Vector &point, float radius, Vector ambient[6] )
 {
-	memset( ambient, 0, sizeof( Vector ) * 6 );
+	for( int i = 0; i < 6; i++ )
+		ambient[i] = Vector( 0.0f );
 
 	if( world->numleaflights <= 0 || !world->leafs )
 	{
