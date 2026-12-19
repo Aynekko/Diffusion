@@ -963,6 +963,165 @@ void PM_UpdateStepSound( int LadderSound = 0 )
 }
 
 /*
+=================
+PM_UpdateTurnStepSound
+
+when the player turns in place on the ground, play a faint footstep (this idea is common, but I got inspired by BioShock)
+=================
+*/
+#define PM_TURNSTEP_DEGREES		35.0f	// accumulated yaw change needed for one step
+#define PM_TURNSTEP_MININTERVAL	0.35	// seconds, hard rate limit between turn steps, to prevent spam
+#define PM_TURNSTEP_RESETTIME	0.3		// seconds without turning - forget accumulated angle
+#define PM_TURNSTEP_MAXSPEED	75.0f	// horizontal speed limit
+#define PM_TURNSTEP_VOLSCALE	0.5f	// play at half volume
+
+struct turnstep_state_t
+{
+	float	prevYaw;
+	float	accum;
+	double	lastCallTime;
+	double	lastTurnTime;
+	double	lastSoundTime;
+	bool	valid;
+};
+
+static turnstep_state_t g_TurnStep[MAX_CLIENTS];
+
+void PM_UpdateTurnStepSound( void )
+{
+	const int idx = pmove->player_index;
+
+	if( idx < 0 || idx >= MAX_CLIENTS )
+		return;
+
+	turnstep_state_t &ts = g_TurnStep[idx];
+	const double now = pmove->Sys_FloatTime();
+
+	// the angle tracks every call, including client prediction replays (runfuncs = 0).
+	// This way, the call that actually has runfuncs set sees the previous command's angle.
+	const float yaw = pmove->cmd.viewangles[YAW];
+	float delta = yaw - ts.prevYaw;
+	const bool wasValid = ts.valid;
+	const double gap = now - ts.lastCallTime;
+
+	ts.prevYaw = yaw;
+	ts.lastCallTime = now;
+	ts.valid = true;
+
+	// only the real (non-replayed) command may accumulate and play sounds,
+	// otherwise the client would count the same rotation several times
+	if( !pmove->runfuncs )
+		return;
+
+	// first call or we haven't been here for a while (spectator, dead, changelevel etc.)
+	if( !wasValid || gap > 0.25 )
+	{
+		ts.accum = 0;
+		return;
+	}
+
+	while( delta > 180.0f ) delta -= 360.0f;
+	while( delta < -180.0f ) delta += 360.0f;
+
+	if( pmove->dead || ( pmove->flags & ( FL_FROZEN | FL_ONTRAIN ) ) )
+	{
+		ts.accum = 0;
+		return;
+	}
+
+	if( pmove->movetype != MOVETYPE_WALK || g_onladder || pmove->onground == -1 )
+	{
+		ts.accum = 0;
+		return;
+	}
+
+#ifdef CLIENT_DLL // stupid
+	if( tr.viewparams.waterlevel == 3 )
+#else
+	if( pmove->waterlevel == 3 )
+#endif
+	{
+		ts.accum = 0;
+		return;
+	}
+
+	Vector hvel = pmove->velocity;
+	hvel[2] = 0;
+
+	if( hvel.Length() >= PM_TURNSTEP_MAXSPEED )
+	{
+		ts.accum = 0;
+		return;
+	}
+
+	// forget partial turns after a pause
+	if( ( now - ts.lastTurnTime ) > PM_TURNSTEP_RESETTIME )
+		ts.accum = 0;
+
+	if( fabsf( delta ) > 0.05f )
+	{
+		ts.lastTurnTime = now;
+		ts.accum += fabsf( delta );
+	}
+
+	if( ts.accum < PM_TURNSTEP_DEGREES )
+		return;
+
+	// rate limit (very fast or scripted rotations): wait but don't build up a bunch of sounds
+	if( ( now - ts.lastSoundTime ) < PM_TURNSTEP_MININTERVAL )
+	{
+		ts.accum = PM_TURNSTEP_DEGREES;
+		return;
+	}
+
+	PM_CategorizeTextureType();
+
+	Vector knee = pmove->origin;
+	Vector feet = pmove->origin;
+	const float height = pmove->player_maxs[pmove->usehull][2] - pmove->player_mins[pmove->usehull][2];
+	knee[2] = pmove->origin[2] - 0.3f * height;
+	feet[2] = pmove->origin[2] - 0.5f * height;
+
+	int step;
+	float fvol;
+
+	if( pmove->PM_PointContents( knee, NULL ) == CONTENTS_WATER )
+	{
+		step = STEP_WADE;
+		fvol = 0.65f;
+	}
+	else if( pmove->PM_PointContents( feet, NULL ) == CONTENTS_WATER )
+	{
+		step = STEP_SLOSH;
+		fvol = 0.2f;
+	}
+	else
+	{
+		step = PM_MapTextureTypeStepType( pmove->chtexturetype );
+
+		switch( pmove->chtexturetype )
+		{
+		case CHAR_TEX_DIRT:	fvol = 0.25f; break;
+		case CHAR_TEX_VENT:	fvol = 0.4f; break;
+		default:			fvol = 0.2f; break;
+		}
+	}
+
+	if( step == STEP_NONE )
+		return;
+
+	fvol *= PM_TURNSTEP_VOLSCALE;
+
+	if( pmove->flags & FL_DUCKING )
+		fvol *= 0.35f;
+
+	PM_PlayStepSound( step, fvol );
+
+	ts.accum = 0;
+	ts.lastSoundTime = now;
+}
+
+/*
 ================
 PM_AddToTouched
 
@@ -3337,6 +3496,7 @@ void PM_PlayerMove ( qboolean server )
 	}
 
 	PM_UpdateStepSound( LadderSound );
+	PM_UpdateTurnStepSound(); // diffusion - turn-in-place footsteps
 
 	if( pmove->movetype == MOVETYPE_NOCLIP ) // diffusion
 		PM_UnDuck();
