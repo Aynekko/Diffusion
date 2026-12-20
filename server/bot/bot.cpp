@@ -802,6 +802,7 @@ void CBot::Spawn( )
 	f_stuck_time = 0;
 	moved_distance = 0;
 	f_next_duck_decision_time = 0;
+	dash_requested = false;
 
 	pBotEnemy = NULL;
 	pBotUser = NULL;
@@ -2592,7 +2593,9 @@ void CBot::BotThink( void )
 	m_hBotEnemy = pBotEnemy;
 	m_hPickupItem = pBotPickupItem;
 
-	g_engfuncs.pfnRunPlayerMove( edict( ), pev->v_angle, f_move_speed, 0, 0, pev->button, 0, gpGlobals->frametime * 1000 );
+	g_engfuncs.pfnRunPlayerMove( edict( ), pev->v_angle, f_move_speed, 0, 0, pev->button, dash_requested ? 200 : 0, gpGlobals->frametime * 1000 );
+
+	dash_requested = false;
 }
 
 //======================================================================
@@ -2759,7 +2762,7 @@ bool CBot::BotTryWaypoint( void )
 					if( m_flStaminaValue > 50 && gpGlobals->time > next_dash_time ) // try dash
 					{
 						pev->button |= IN_FORWARD;
-						pev->impulse = 200;
+						dash_requested = true;
 						next_dash_time = gpGlobals->time + RANDOM_FLOAT( 7.0f, 15.0f );
 					}
 				}

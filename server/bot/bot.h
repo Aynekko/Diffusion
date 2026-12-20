@@ -203,6 +203,8 @@ public:
 
 	float f_duck_release_time;
 
+	bool dash_requested;
+
 	bool IsHoldingAttackButton;
 	float stop_hold_attack_button_time;
 };
