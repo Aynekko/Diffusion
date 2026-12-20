@@ -68,8 +68,8 @@ public:
 	}
 
 	bool ShouldCreak() const;
-	string_t GetBodyModel() const { return (pev->modelindex) ? NULL_STRING : m_iszBodyModel; }
-	string_t GetEndingModel() const { return (pev->modelindex) ? NULL_STRING : m_iszEndingModel; }
+	string_t GetBodyModel() const { return (pev->modelindex) ? iStringNull : m_iszBodyModel; }
+	string_t GetEndingModel() const { return (pev->modelindex) ? iStringNull : m_iszEndingModel; }
 	void GetAlignmentAngles( const Vector& vecTop, const Vector& vecBottom, Vector& vecOut );
 	float GetSegmentLength( int iSegmentIndex ) const;
 	float GetRopeLength() const;

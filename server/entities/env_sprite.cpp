@@ -217,7 +217,7 @@ void CSprite::SpriteMove(void)
 		{
 			UTIL_FireTargets(STRING( m_hGoalEnt->pev->message), this, this, USE_TOGGLE, 0);
 			if ( m_hGoalEnt->HasSpawnFlags(SF_CORNER_FIREONCE))
-				m_hGoalEnt->pev->message = NULL_STRING;
+				m_hGoalEnt->pev->message = iStringNull;
 		}
 
 		if ( m_hGoalEnt->HasSpawnFlags(SF_CORNER_WAITFORTRIG))

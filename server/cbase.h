@@ -322,7 +322,7 @@ public:
 		if( pev == NULL )
 			return "null";
 
-		if( pev->targetname != NULL_STRING ) 
+		if( pev->targetname != iStringNull )
 			return GetTargetname();
 		return GetClassname();
 	}
@@ -567,7 +567,7 @@ public:
 
 	virtual CBaseEntity *Respawn( void ) { return NULL; }
 
-	void	SUB_UseTargets( CBaseEntity *pActivator, USE_TYPE useType, float value, string_t m_iszAltTarget = NULL_STRING );
+	void	SUB_UseTargets( CBaseEntity *pActivator, USE_TYPE useType, float value, string_t m_iszAltTarget = iStringNull );
 	// Do the bounding boxes of these two intersect?
 	int	Intersects( CBaseEntity *pOther );
 	int	AreaIntersect( Vector mins, Vector maxs );
@@ -966,7 +966,7 @@ public:
 	BOOL IsLockedByMaster( CBaseEntity *pActivator );
 
 	// common member functions
-	void SUB_UseTargets( CBaseEntity *pActivator, USE_TYPE useType, float value, string_t m_iszAltTarget = NULL_STRING );
+	void SUB_UseTargets( CBaseEntity *pActivator, USE_TYPE useType, float value, string_t m_iszAltTarget = iStringNull );
 	void DelayThink( void );
 
 	DECLARE_DATADESC();

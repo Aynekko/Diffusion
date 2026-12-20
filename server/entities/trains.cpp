@@ -828,7 +828,7 @@ void CFuncTrain :: Wait( void )
 		UTIL_FireTargets( STRING( pev->netname ), this, this, USE_TOGGLE );
 
 		if( FBitSet( m_hCurrentTarget->pev->spawnflags, SF_CORNER_FIREONCE ))
-			m_hCurrentTarget->pev->message = NULL_STRING;
+			m_hCurrentTarget->pev->message = iStringNull;
 	}
 		
 	// need pointer to LAST target.
@@ -1760,7 +1760,7 @@ void CFuncTrackTrain :: ArriveAtNode( CPathTrack *pNode )
 	{
 		UTIL_FireTargets( pNode->pev->message, this, this, USE_TOGGLE, 0 );
 		if ( FBitSet( pNode->pev->spawnflags, SF_PATH_FIREONCE ) )
-			pNode->pev->message = NULL_STRING;
+			pNode->pev->message = iStringNull;
 	}
 
 	if ( pNode->m_iszFireFow && IsDirForward( ))
@@ -2445,11 +2445,11 @@ void CFuncTrackTrain :: Precache( void )
 	default: pev->noise = UTIL_PrecacheSound( m_sound ); break;
 	}
 
-	if( m_soundStart != NULL_STRING )
+	if( m_soundStart != iStringNull )
 		pev->noise1 = UTIL_PrecacheSound( m_soundStart );
 	else pev->noise1 = UTIL_PrecacheSound( "plats/ttrain_start1.wav" );
 
-	if( m_soundStop != NULL_STRING )
+	if( m_soundStop != iStringNull )
 		pev->noise2 = UTIL_PrecacheSound( m_soundStop );
 	else pev->noise2 = UTIL_PrecacheSound( "plats/ttrain_brake1.wav" );
 }

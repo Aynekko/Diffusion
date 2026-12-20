@@ -102,7 +102,7 @@ void CRope :: Precache( void )
 
 void CRope :: Spawn( void )
 {
-	if( m_iszEndingModel == NULL_STRING )
+	if( m_iszEndingModel == iStringNull )
 		m_iszEndingModel = m_iszBodyModel;
 	m_bMakeSound = true;
 
@@ -130,7 +130,7 @@ void CRope :: Spawn( void )
 		if( i == m_iNumSamples - 2 )
 			pSample = CRopeSegment :: CreateSegment( GetEndingModel( ), 1.0f );
 		else if( i == m_iNumSamples - 1 )
-			pSample = CRopeSegment :: CreateSegment( NULL_STRING, 0.2f );
+			pSample = CRopeSegment :: CreateSegment( iStringNull, 0.2f );
 		else pSample = CRopeSegment :: CreateSegment( GetBodyModel( ), i == 0 ? 0.0f : 1.0f );
 		if( i < ROPE_IGNORE_SAMPLES ) pSample->SetCanBeGrabbed( false );
 
@@ -870,7 +870,7 @@ void CRopeSegment::Spawn(void)
 	pev->solid = SOLID_TRIGGER;
 	RelinkEntity(FALSE);
 
-	if (m_iszModelName != NULL_STRING)
+	if (m_iszModelName != iStringNull )
 	{
 		if (UTIL_GetModelType(pev->modelindex) == mod_studio)
 		{

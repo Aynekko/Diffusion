@@ -1783,7 +1783,7 @@ int UTIL_IsMasterTriggered( string_t sMaster, CBaseEntity *pActivator )
 //========================================================================
 void UTIL_FireTargets( string_t targetName, CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
-	if( targetName != NULL_STRING )
+	if( targetName != iStringNull )
 		UTIL_FireTargets( STRING( targetName ), pActivator, pCaller, useType, value );	
 }
 
@@ -3207,7 +3207,7 @@ void UTIL_WaterMove( CBaseEntity *pEntity )
 
 int UTIL_LoadSoundPreset( int iString )
 {
-	if( iString != NULL_STRING )
+	if( iString != iStringNull )
 	{
 		const char *pString = STRING( iString );
 

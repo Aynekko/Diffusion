@@ -133,7 +133,7 @@ void CTriggerChangeParent::ChangeParent( string_t TargetEnt, string_t NewParent,
 		}
 		else
 		{
-			if( NewParent != NULL_STRING )
+			if( NewParent != iStringNull )
 				pTarget->SetParent( NewParent );
 			else
 				pTarget->SetParent( 0 );

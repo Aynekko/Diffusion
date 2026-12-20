@@ -312,7 +312,7 @@ class CItemGeneric : public CItem
 		if ( pPlayer->HasWeapon( WEAPON_SUIT ))
 		{
 			MESSAGE_BEGIN( MSG_ONE, gmsgItemPickup, NULL, pPlayer->pev );
-				if( pev->netname != NULL_STRING )
+				if( pev->netname != iStringNull )
 					WRITE_STRING( STRING( pev->netname ));
 				else WRITE_STRING( STRING( pev->classname )); 			
 			MESSAGE_END();

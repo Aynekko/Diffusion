@@ -1298,17 +1298,17 @@ void CBaseEntity :: ReportInfo( void )
 {
 	Msg( "class %s[%i] serial %i", GetClassname(), entindex(), edict()->serialnumber );
 
-	if( pev->globalname != NULL_STRING )
+	if( pev->globalname != iStringNull )
 		Msg( ", globalname %s", GetGlobalname());
 
-	if( pev->targetname != NULL_STRING )
+	if( pev->targetname != iStringNull )
 		Msg( ", targetname %s", GetTargetname());
 
-	if( pev->target != NULL_STRING )
+	if( pev->target != iStringNull )
 		Msg( ", target %s", GetTarget());
 
 
-	if( pev->model != NULL_STRING )
+	if( pev->model != iStringNull )
 		Msg( ", model %s", GetModel());
 	
 	Msg( ", state %s", GetStringForState( GetState() )); //LRC

@@ -47,8 +47,6 @@ class CBaseEntity;
 extern void UTIL_Remove( CBaseEntity *pEntity, bool remove_children = false );
 extern CBaseEntity	*CreateEntityByName( const char *className, entvars_t *pev = NULL );
 
-#define NULL_STRING		0
-
 #define ALLOC_STRING	(*g_engfuncs.pfnAllocString)
 
 #ifdef HAVE_STRINGPOOL

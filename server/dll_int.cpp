@@ -504,7 +504,7 @@ void DispatchCreateEntitiesInRestoreList( SAVERESTOREDATA *pSaveData, int levelM
 		pEntity = NULL;
 		pent = NULL;
 
-		if( pTable->classname != NULL_STRING && pTable->size && (!FBitSet( pTable->flags, FENTTABLE_REMOVED ) || !create_world) )
+		if( pTable->classname != iStringNull && pTable->size && (!FBitSet( pTable->flags, FENTTABLE_REMOVED ) || !create_world) )
 		{
 			int	active = FBitSet( pTable->flags, levelMask ) ? 1 : 0;
 
