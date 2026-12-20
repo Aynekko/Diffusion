@@ -2753,6 +2753,7 @@ void UpdateClientData ( const struct edict_s *ent, int sendweapons, struct clien
 	}
 
 	cd->vuser2 = ent->v.vuser2; // predicted dash and stamina
+	cd->vuser3 = ent->v.vuser3; // punchangle damping
 }
 
 //======================================================================================================
