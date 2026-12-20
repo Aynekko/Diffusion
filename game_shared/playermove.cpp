@@ -36,6 +36,7 @@ extern cl_enginefunc_t gEngfuncs;
 #include "r_local.h"
 #include "event_api.h"
 #include "r_quakeparticle.h"
+#include "utils.h"
 #else
 #include "extdll.h"
 #include "eiface.h"
@@ -137,6 +138,19 @@ static char grgchTextureType[CTEXTURESMAX];
 
 int g_onladder = 0;
 
+//============================================================================
+// waterlevel is always zero on client...
+// so this is a weird workaround
+//============================================================================
+int PM_GetWaterLevel( void )
+{
+#ifdef CLIENT_DLL
+	return tr.viewparams.waterlevel;
+#else
+	return pmove->waterlevel;
+#endif
+}
+
 void PM_SwapTextures( int i, int j )
 {
 	char chTemp;
@@ -166,6 +180,148 @@ void PM_SortTextures( void )
 			}
 		}
 	}
+}
+
+#define DASH_DURATION_MS	150.0f
+#define DASH_COOLDOWN_MS	1000.0f
+#define DASH_SPEED_MULT		10.0f
+
+void PM_ResetDash( void )
+{
+	pmove->vuser2[0] = 0;
+	pmove->vuser2[1] = 0;
+}
+
+void PM_Dash( void )
+{
+	// predicted state, stored in vuser2 (rolled back on client replays, copied to/from pev on the server)
+	float &dashTime = pmove->vuser2.x;	// ms left of the dash, 0 = not dashing
+	float &cooldown = pmove->vuser2.y;	// ms left until the next dash is allowed
+	float &staminaval = pmove->vuser2.z;
+
+	const float msec = pmove->cmd.msec;
+
+	if( cooldown > 0.0f )
+		cooldown = max( 0.0f, cooldown - msec );
+
+	// dash in progress
+	if( dashTime > 0.0f )
+	{
+		dashTime -= msec;
+
+		// clamp velocity to not overshoot
+		if( !(pmove->effects & EF_UPSIDEDOWN) && pmove->velocity.z > 500.0f )
+		{
+			pmove->velocity.z *= 0.25f;
+		}
+		else if( pmove->effects & EF_UPSIDEDOWN && pmove->velocity.z < -500.0f )
+		{
+			pmove->velocity.z *= 0.25f;
+		}
+
+		if( dashTime <= 0.0f )
+		{
+			dashTime = 0.0f;
+
+			// dash is over: undo the boost
+			pmove->velocity.x /= DASH_SPEED_MULT;
+			pmove->velocity.y /= DASH_SPEED_MULT;
+			pmove->velocity.z *= 0.2f; // don't throw the player into the floor
+		}
+
+		return;
+	}
+
+	const bool bHasSuit = (Q_atoi( pmove->PM_Info_ValueForKey( pmove->physinfo, "suit" ) ) > 0);
+	const bool bCanDash = (Q_atoi( pmove->PM_Info_ValueForKey( pmove->physinfo, "CanDash" ) ) > 0);
+
+	// start a new dash?
+	if( pmove->cmd.impulse != 200 )
+		return;
+
+#ifdef CLIENT_DLL
+	if( !bCanDash )
+		gHUD.m_Message.MessageAdd( "UTIL_NODASH" );
+#endif
+
+	if( !bHasSuit || !bCanDash || cooldown > 0.0f || staminaval < 1.0f || pmove->velocity.Length2D() <= 100.0f )
+		return;
+
+	if( pmove->cmd.forwardmove == 0 && pmove->cmd.sidemove == 0 )
+		return;
+
+	float dash_spd_mult = DASH_SPEED_MULT;
+	if( staminaval > 30.0f )
+	{
+		staminaval -= 30.0f;
+	}
+	else
+	{
+		dash_spd_mult *= staminaval / 30.0f;
+		staminaval = 0.0f;
+	}
+
+	pmove->velocity.x *= dash_spd_mult;
+	pmove->velocity.y *= dash_spd_mult;
+
+	dashTime = DASH_DURATION_MS;
+	cooldown = DASH_COOLDOWN_MS;
+
+#ifdef CLIENT_DLL
+	// add shake
+	gHUD.shake.amplitude = dash_spd_mult * 0.25f;
+	gHUD.shake.duration = 0.5f;
+	gHUD.shake.frequency = 1000.0f;
+	gHUD.shake.time = tr.time + 0.5f;
+	gHUD.shake.next_shake = 0.0f; // apply immediately
+
+	if( PM_GetWaterLevel() == 3 )
+	{
+		gEngfuncs.pEventAPI->EV_PlaySound( gEngfuncs.GetLocalPlayer()->index, NULL, CHAN_STATIC, "player/dash_underwater.wav", dash_spd_mult * 0.1f, 0, SND_CHANGE_VOL | SND_CHANGE_PITCH, PITCH_NORM );
+		
+		// make bubbles. lots of copypaste from UTIL_WaterLevel etc...
+		Vector mins = pmove->origin - Vector( 64, 64, 64 );
+		Vector maxs = pmove->origin + Vector( 64, 64, 64 );
+		Vector mid = (mins + maxs) * 0.5f;
+		const Vector position = mid;
+		float minz = mid.z;
+		float maxz = mid.z + 1024.0f;
+		Vector midUp = position;
+		midUp.z = minz;
+
+		// set waterlevels
+		float flHeight = 0.0f;
+		if( POINT_CONTENTS( midUp ) != CONTENTS_WATER )
+			flHeight = minz;
+		else
+		{
+			midUp.z = maxz;
+			if( POINT_CONTENTS( midUp ) == CONTENTS_WATER )
+				flHeight = maxz;
+			else
+			{
+				float diff = maxz - minz;
+				while( diff > 1.0 )
+				{
+					midUp.z = minz + diff / 2.0;
+					if( POINT_CONTENTS( midUp ) == CONTENTS_WATER )
+						minz = midUp.z;
+					else
+						maxz = midUp.z;
+
+					diff = maxz - minz;
+				}
+			}
+		}
+
+		flHeight -= mins.z;
+
+		// do bubbles
+		R_Bubbles( mins, maxs, flHeight, 50, 8 );
+	}
+	else
+		gEngfuncs.pEventAPI->EV_PlaySound( gEngfuncs.GetLocalPlayer()->index, NULL, CHAN_STATIC, "player/dash.wav", dash_spd_mult * 0.1f, 0, SND_CHANGE_VOL | SND_CHANGE_PITCH, PITCH_NORM );
+#endif
 }
 
 /*
@@ -419,7 +575,7 @@ void PM_PlayStepSound( int step, float fvol )
 		}
 #ifdef CLIENT_DLL
 		// make dust particles
-		if( !pmove->waterlevel && fvol > 0.2f )
+		if( !PM_GetWaterLevel() && fvol > 0.2f )
 			g_pParticles.Smoke( 0, 1/*sand particle*/, pmove->origin - Vector( 0, 0, height - 2 ), Vector( 0, 0, 5 ), 1, 0.15f, 10, 1 );
 #endif
 		break;
@@ -626,7 +782,7 @@ void PM_PlayStepSound( int step, float fvol )
 		}
 #ifdef CLIENT_DLL
 		// make dust particles
-		if( !pmove->waterlevel && fvol > 0.2f )
+		if( !PM_GetWaterLevel() && fvol > 0.2f )
 			g_pParticles.Smoke( 0, 1/*sand particle*/, pmove->origin - Vector( 0, 0, height - 2 ), Vector( 0, 0, 5 ), 1, 0.15f, 10, 1 );
 #endif
 		break;
@@ -721,7 +877,7 @@ void PM_CategorizeTextureType( void )
 			pTextureName++;
 
 		Q_strncpy( pmove->sztexturename, pTextureName, sizeof( pmove->sztexturename ) );
-		pmove->sztexturename[CBTEXTURENAMEMAX - 1] = 0;
+		pmove->sztexturename[sizeof( pmove->sztexturename ) - 1] = 0;
 		pmove->chtexturetype = PM_FindTextureType( pmove->sztexturename );
 		return;
 	}
@@ -810,17 +966,8 @@ void PM_UpdateStepSound( int LadderSound = 0 )
 	float speed = pmove->velocity.Length();
 
 	// diffusion - don't play step sound when fully submerged and walking on the bottom
-	// UPD - doesn't work. waterlevel is always zero on client...
-	// UPD2 works now with this weird trick! LOL
-//	if( pmove->waterlevel == 3 )
-//		return;
-#ifdef CLIENT_DLL
-	if( tr.viewparams.waterlevel == 3 )
+	if( PM_GetWaterLevel() == 3 )
 		return;
-#else
-	if( pmove->waterlevel == 3 )
-		return;
-#endif
 
 	PM_CategorizeTextureType();
 
@@ -1035,11 +1182,7 @@ void PM_UpdateTurnStepSound( void )
 		return;
 	}
 
-#ifdef CLIENT_DLL // stupid
-	if( tr.viewparams.waterlevel == 3 )
-#else
-	if( pmove->waterlevel == 3 )
-#endif
+	if( PM_GetWaterLevel() == 3 )
 	{
 		ts.accum = 0;
 		return;
@@ -1625,7 +1768,7 @@ void PM_WalkMove( void )
 	}
 
 	// Don't walk up stairs if not on ground.
-	if( oldonground == -1 && ( pmove->waterlevel == 0 || pmove->watertype == CONTENT_FOG ))
+	if( oldonground == -1 && (PM_GetWaterLevel() == 0 || pmove->watertype == CONTENT_FOG) )
 		return;
 
 	if (pmove->waterjumptime)         // If we are jumping out of water, don't do anything more.
@@ -1976,7 +2119,7 @@ void PM_AirMove (void)
 
 qboolean PM_InWater( void )
 {
-	return ( pmove->waterlevel > 1 && pmove->watertype != CONTENT_FOG );
+	return (PM_GetWaterLevel() > 1 && pmove->watertype != CONTENT_FOG);
 }
 
 /*
@@ -2056,7 +2199,7 @@ qboolean PM_CheckWater ()
 		}
 	}
 
-	return pmove->waterlevel > 1;
+	return PM_GetWaterLevel() > 1;
 }
 
 /*
@@ -2168,7 +2311,7 @@ void PM_CategorizePosition (void)
 			// Then we are not in water jump sequence
 			pmove->waterjumptime = 0;
 			// If we could make the move, drop us down that 1 pixel
-			if (pmove->waterlevel < 2 && !trace.startsolid && !trace.allsolid)
+			if( PM_GetWaterLevel() < 2 && !trace.startsolid && !trace.allsolid )
 				pmove->origin = trace.endpos;
 		}
 
@@ -2708,7 +2851,7 @@ void PM_WaterJump (void)
 		return;
 
 	pmove->waterjumptime -= pmove->cmd.msec;
-	if ( pmove->waterjumptime < 0 || !pmove->waterlevel )
+	if ( pmove->waterjumptime < 0 || !PM_GetWaterLevel() )
 	{
 		pmove->waterjumptime = 0;
 		pmove->flags &= ~FL_WATERJUMP;
@@ -2931,7 +3074,7 @@ void PM_Jump (void)
 	}
 
 	// If we are in the water most of the way...
-	if (pmove->waterlevel >= 2 && pmove->watertype != CONTENT_FOG)
+	if( PM_GetWaterLevel() >= 2 && pmove->watertype != CONTENT_FOG )
 	{	// swimming, not jumping
 		pmove->onground = -1;
 
@@ -3166,7 +3309,7 @@ void PM_CheckFalling( void )
 	{
 		float fvol = 0.5;
 
-		if ( pmove->waterlevel > 0 )
+		if( PM_GetWaterLevel() > 0 )
 		{
 		}
 		else if ( pmove->flFallVelocity > PLAYER_MAX_SAFE_FALL_SPEED )
@@ -3208,8 +3351,8 @@ PM_PlayWaterSounds
 void PM_PlayWaterSounds( void )
 {
 	// Did we enter or leave water?
-	if  ( ( pmove->oldwaterlevel == 0 && pmove->waterlevel != 0 && pmove->watertype > CONTENT_FLYFIELD) ||
-		  ( pmove->oldwaterlevel != 0 && pmove->waterlevel == 0 ))
+	if  ( ( pmove->oldwaterlevel == 0 && PM_GetWaterLevel() != 0 && pmove->watertype > CONTENT_FLYFIELD) ||
+		  ( pmove->oldwaterlevel != 0 && PM_GetWaterLevel() == 0 ))
 	{
 		static int last_rand = -1;
 		static int rand = 0;
@@ -3467,9 +3610,9 @@ void PM_PlayerMove ( qboolean server )
 	PM_CategorizePosition();
 
 	// Store off the starting water level
-	pmove->oldwaterlevel = pmove->waterlevel;
+	pmove->oldwaterlevel = PM_GetWaterLevel();
 	if (pmove->watertype > CONTENT_FLYFIELD)
-		pmove->oldwaterlevel = pmove->waterlevel;
+		pmove->oldwaterlevel = PM_GetWaterLevel();
 	else
 		pmove->oldwaterlevel = 0;
 
@@ -3533,6 +3676,7 @@ void PM_PlayerMove ( qboolean server )
 		break;
 
 	case MOVETYPE_NOCLIP:
+		PM_ResetDash();
 		PM_NoClip();
 		break;
 
@@ -3573,6 +3717,7 @@ void PM_PlayerMove ( qboolean server )
 		{
 			PM_WaterJump();
 			PM_FlyMove();
+			PM_ResetDash();
 
 			// Make sure waterlevel is set correctly
 			PM_CheckWater();
@@ -3581,9 +3726,9 @@ void PM_PlayerMove ( qboolean server )
 
 		// If we are swimming in the water, see if we are nudging against a place we can jump up out
 		//  of, and, if so, start out jump.  Otherwise, if we are not moving up, then reset jump timer to 0
-		if ( pmove->waterlevel >= 2 && pmove->watertype != CONTENT_FOG) 
+		if( PM_GetWaterLevel() >= 2 && pmove->watertype != CONTENT_FOG )
 		{
-			if ( pmove->waterlevel == 2 )
+			if( PM_GetWaterLevel() == 2 )
 				PM_CheckWaterJump();
 
 			// If we are falling again, then we must not trying to jump out of water any more.
@@ -3603,6 +3748,8 @@ void PM_PlayerMove ( qboolean server )
 				PM_Jump ();
 			else
 				pmove->oldbuttons &= ~IN_JUMP;
+
+			PM_Dash();
 
 			// Perform regular water movement
 			PM_WaterMove();
@@ -3624,6 +3771,8 @@ void PM_PlayerMove ( qboolean server )
 			}
 			else
 				pmove->oldbuttons &= ~IN_JUMP;
+
+			PM_Dash();
 
 			// Fricion is handled before we add in any base velocity. That way, if we are on a conveyor, 
 			//  we don't slow when standing still, relative to the conveyor.

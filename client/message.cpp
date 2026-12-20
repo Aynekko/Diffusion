@@ -553,6 +553,17 @@ int CHudMessage::MsgFunc_GameTitle( const char *pszName, int iSize, void *pbuf )
 	return 1;
 }
 
+void CHudMessage::MessageAdd( const char *pName )
+{
+	MessageAdd( pName, gHUD.m_flTime );
+
+	// remember the time -- to fix up level transitions
+	m_parms.time = gHUD.m_flTime;
+
+	// turn on drawing
+	m_iFlags |= HUD_ACTIVE;
+}
+
 void CHudMessage::MessageAdd( client_textmessage_t *newMessage )
 {
 	m_parms.time = gHUD.m_flTime;

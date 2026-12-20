@@ -2755,10 +2755,11 @@ bool CBot::BotTryWaypoint( void )
 			{
 				if( !CrouchMove )
 				{
+					float &m_flStaminaValue = pev->vuser2.z;
 					if( m_flStaminaValue > 50 && gpGlobals->time > next_dash_time ) // try dash
 					{
 						pev->button |= IN_FORWARD;
-						DashButton = true;
+						pev->impulse = 200;
 						next_dash_time = gpGlobals->time + RANDOM_FLOAT( 7.0f, 15.0f );
 					}
 				}

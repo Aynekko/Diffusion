@@ -18,24 +18,12 @@ static float cell_width = 1.0f / ((total_cells + ((total_cells - 1) / 4.0f)) / (
 static float cell_height = full_frame_h / 3.0f;
 static float cell_margin = cell_width * 0.25f;
 
-DECLARE_MESSAGE( m_Stamina, Stamina )
-
 int CHudStamina :: Init(void)
 {
 	m_iFlags |= HUD_ACTIVE;
-	HOOK_MESSAGE( Stamina );
 	gHUD.AddHudElem(this);
 	return 1;
 };
-
-int CHudStamina:: MsgFunc_Stamina( const char *pszName,  int iSize, void *pbuf )
-{
-	BEGIN_READ( pszName, pbuf, iSize );
-	m_iStaminaValue = READ_BYTE();
-	END_READ();
-
-	return 1;
-}
 
 int CHudStamina :: VidInit(void)
 {
@@ -93,7 +81,7 @@ int CHudStamina :: Draw(float flTime)
 	float b = 1.0f;
 	float a = 0.65f;
 
-	float stamina_val = m_iStaminaValue;
+	const float stamina_val = gEngfuncs.GetLocalPlayer()->curstate.vuser2[2];
 	
 	if( stamina_val < 25.f )
 	{

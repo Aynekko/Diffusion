@@ -222,7 +222,6 @@ public:
 	int		m_iHideHUD;		// the players hud weapon info is to be hidden
 	int		m_iClientHideHUD;
 	int		m_iClientWeaponID; // new crosshair system is using it, this is client's known m_pActiveItem->m_iId
-	int		m_iClientStamina;
 
 	int m_iClientUseIcon;
 	int m_iUseIcon; // 0 no icon, 1 - blue icon (useable), 2 - green icon (pressed), 3 - busy icon, 4 - denied icon
@@ -472,7 +471,6 @@ public:
 
 	bool	m_bRainNeedsUpdate;		// don't save\restore this
 
-	float	m_flStaminaValue;    // DiffusionSprintKu2zoff
 	float	m_flStaminaWait;
 
 	float	m_fTimeLastHurt;     // DiffusionRegen
@@ -490,13 +488,10 @@ public:
 
 	Vector m_vecLastViewAngles; // Don't allow dead model to rotate until DeathCam or Spawn happen (CopyToBodyQue)
 
-	void Dash(void);
-	Vector DashRememberVelocity;
 	void RegenerateHealth(void);
 	void ManageStamina(void);
 
 	// activated by ClientCommand
-	bool DashButton; // not saved
 	bool ElectroblastButton; // not saved
 
 	float LastDashTime; // last time player dashed

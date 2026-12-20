@@ -19,9 +19,13 @@
   functions dealing with the player
 
   DIFFUSION NOTES:
-  pev->vuser1.x = used for water-on-screen effect!!!
-  pev->vuser1.y = motion blur in the car
-  pev->vuser1.z = monochrome effect (1.0 or less)
+  vuser1.x = used for water-on-screen effect!!!
+  vuser1.y = motion blur in the car
+  vuser1.z = monochrome effect (1.0 or less)
+  vuser2 is used for dash and stamina:
+  vuser2.x = dash time
+  vuser2.y = dash cooldown
+  vuser2.z = stamina
 */
 
 #include "extdll.h"
@@ -163,7 +167,6 @@ BEGIN_DATADESC( CBasePlayer )
 	DEFINE_FIELD( BrokenSuit, FIELD_BOOLEAN ),
 	DEFINE_FIELD( NextBrokenDmgTime, FIELD_TIME ),
 
-	DEFINE_FIELD( m_flStaminaValue, FIELD_FLOAT ), // DiffusionSprint
 	DEFINE_FIELD( m_flStaminaWait, FIELD_TIME ),
 	DEFINE_FIELD( m_fTimeLastHurt, FIELD_TIME ), // DiffusionRegen
 	DEFINE_FIELD( CanRegenerateHealth, FIELD_BOOLEAN ),
@@ -586,6 +589,8 @@ int CBasePlayer :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, 
 
 	if ( bitsDamageType & DMG_BLAST ) // diffusion - screen shakes from explosions, "true" - in air also
 		UTIL_ScreenShakeLocal( this, GetAbsOrigin(), 10.0, 150.0, 1.0, 1200, true );
+
+	float &m_flStaminaValue = pev->vuser2.z;
 
 	// shield doesn't protect from EMP, so this goes first
 	if( bitsDamageType & DMG_EMP )
@@ -1074,6 +1079,8 @@ void CBasePlayer::RemoveAllItems( BOOL removeSuit, BOOL removeCycler )
 
 	// BugFixedHL - Remove deployed satchels
 	DeactivateSatchels(this);
+
+	g_engfuncs.pfnSetPhysicsKeyValue( edict(), "suit", "0" );
 	
 	if ( removeSuit && removeCycler )
 		RemoveAllWeapons();	// clear all the weapons
@@ -1083,6 +1090,7 @@ void CBasePlayer::RemoveAllItems( BOOL removeSuit, BOOL removeCycler )
 		{
 			RemoveAllWeapons();		// clear all the weapons
 			AddWeapon( WEAPON_SUIT );	// leave only suit
+			g_engfuncs.pfnSetPhysicsKeyValue( edict(), "suit", "1" );
 		}
 		else
 			RemoveAllWeapons();		// clear all the weapons
@@ -1105,11 +1113,13 @@ void CBasePlayer::RemoveAllItems( BOOL removeSuit, BOOL removeCycler )
 			RemoveAllWeapons();		// clear all the weapons
 			AddWeapon( WEAPON_CYCLER );
 			AddWeapon( WEAPON_SUIT );
+			g_engfuncs.pfnSetPhysicsKeyValue( edict(), "suit", "1" );
 		}
 		else if( HasWeapon( WEAPON_SUIT ))
 		{
 			RemoveAllWeapons();		// clear all the weapons
 			AddWeapon( WEAPON_SUIT );	// leave only suit
+			g_engfuncs.pfnSetPhysicsKeyValue( edict(), "suit", "1" );
 		}
 		else if( HasWeapon( WEAPON_CYCLER ))
 		{
@@ -1334,7 +1344,6 @@ void CBasePlayer::Killed( entvars_t *pevAttacker, int iGib )
 	
 	// send "health" update message to zero
 	m_iClientHealth = pev->health - 1;
-	m_iClientStamina = 0;
 
 	// Tell Ammo Hud that the player is dead
 	MESSAGE_BEGIN( MSG_ONE, gmsgCurWeapon, NULL, pev );
@@ -2966,6 +2975,22 @@ void CBasePlayer::PreThink( void )
 		BhopEnabled = false;
 	}
 
+	if( g_pGameRules->IsMultiplayer() && HasWeapon( WEAPON_SUIT ) )
+	{
+		// WARNING: this will conflict with player_customize entity.
+		// Most likely there won't be such situation, but keep in mind
+		if( mp_dash.value > 0 && !CanDash )
+		{
+			g_engfuncs.pfnSetPhysicsKeyValue( edict(), "CanDash", "1" );
+			CanDash = true;
+		}
+		else if( mp_dash.value <= 0 && CanDash )
+		{
+			g_engfuncs.pfnSetPhysicsKeyValue( edict(), "CanDash", "0" );
+			CanDash = false;
+		}
+	}
+
 	RegenerateHealth();
 
 	g_pGameRules->PlayerThink( this );
@@ -3009,6 +3034,7 @@ void CBasePlayer::PreThink( void )
 		}
 		else
 		{
+			float &m_flStaminaValue = pev->vuser2.z;
 			if( m_flStaminaValue > 0 )
 			{
 				m_flStaminaValue -= (10.0f / (float)ShieldAvailableLVL) * gpGlobals->frametime;
@@ -3843,6 +3869,7 @@ void CBasePlayer::ManageElectroBlast( void )
 			BlastDMGOverride = true; // don't hit yourself with your own blast
 
 			float flDmg = 150.0f;
+			float &m_flStaminaValue = pev->vuser2.z;
 			if( m_flStaminaValue >= 50.0f )
 			{
 				m_flStaminaValue -= 50.0f;
@@ -4723,8 +4750,6 @@ void CBasePlayer::PostThink()
 	UpdatePlayerSound();
 	
 	ManageStamina();
-
-	Dash();
 	
 	// something bad happened
 	if( HasFlag( F_PLAYER_HASITEM ) && !m_pHoldableItem )
@@ -4905,6 +4930,7 @@ void CBasePlayer::ConsecutiveKillSounds( void )
 //=================================================================
 void CBasePlayer::ManageStamina(void)
 {
+	float &m_flStaminaValue = pev->vuser2.z;
 	// +: "on ground" - stamina not draining while in air, or while ducking and pressing "sprint"
 	if( (pev->button & IN_RUN) && (pev->button & IN_FORWARD) && (m_flStaminaValue > 0) /*&& (pev->flags & FL_ONGROUND)*/ && !(pev->flags & FL_DUCKING) && !DroneControl && (pev->movetype != MOVETYPE_NOCLIP) )
 	{
@@ -5020,124 +5046,6 @@ void CBasePlayer::RegenerateHealth(void)
 		}
 	}
 }
-
-//=====================================================================================
-// Dash: replaces "turn left" command which is not really needed anyway
-// This should be done through playermove I guess, to disable lags in multiplayer...
-//=====================================================================================
-void CBasePlayer::Dash(void)
-{
-	if( Dashed )
-	{
-		// clamp velocity to not overshoot
-		if( !(pev->effects & EF_UPSIDEDOWN) && pev->velocity.z > 500 )
-		{
-			pev->velocity.z *= 0.25f;
-		}
-		else if( pev->effects & EF_UPSIDEDOWN && pev->velocity.z < -500 )
-		{
-			pev->velocity.z *= 0.25f;
-		}
-		
-		if( gpGlobals->time - LastDashTime > 0.15 )
-		{
-			SetAbsVelocity( DashRememberVelocity );
-			pev->friction = 1.0f;
-			DashRememberVelocity = g_vecZero;
-			SendAchievementStatToClient( ACH_DASH, 1, ACHVAL_ADD );
-			Dashed = false;
-		}
-		return;
-	}
-
-	if( !DashButton )
-		return;
-
-	if( g_pGameRules->IsMultiplayer() )
-	{
-		if( mp_dash.value <= 0 )
-		{
-			DashButton = false;
-			UTIL_ShowMessage( "UTIL_NODASH", this );
-			return;
-		}
-	}
-	
-	// player has suit, but dash it not allowed - show the message
-	if( !CanDash && ((pev->button & IN_MOVELEFT) || (pev->button & IN_MOVERIGHT) || (pev->button & IN_BACK) || (pev->button & IN_FORWARD)))
-	{
-		UTIL_ShowMessage( "UTIL_NODASH", this );
-	}
-	
-	bool Dash_OnGround = false; // check if we are touching the ground
-	bool Dash_IsDucking = false; // check if we are ducking
-
-	if( pev->flags & FL_ONGROUND )
-		Dash_OnGround = true;
-
-	if( pev->flags & FL_DUCKING )
-		Dash_IsDucking = true;
-
-	// override the checks in multiplayer
-	if( g_pGameRules->IsMultiplayer() )
-	{
-		Dash_OnGround = true; // allow in air
-		Dash_IsDucking = false; // allow in ducking
-	}
-	else
-		Dash_OnGround = true; // I decided to allow to dash in air in singleplayer now...
-	
-	if (
-			(HasWeapon( WEAPON_SUIT ))			&&
-			(CanDash)							&&
-			Dash_OnGround						&&
-			!Dash_IsDucking						&&
-			(!Dashed)							&&
-			(m_flStaminaValue >= 1.0f)			&&
-			(pev->velocity.Length2D() > 100)	&&
-			(gpGlobals->time > LastDashTime + 1)&&
-			( (pev->button & IN_MOVELEFT) || (pev->button & IN_MOVERIGHT) || (pev->button & IN_BACK) || (pev->button & IN_FORWARD) )
-		)
-	{
-		DashRememberVelocity = GetAbsVelocity();
-		DashRememberVelocity.z *= 0.2; // don't throw player into the floor after dash, if he was falling (MP only)
-
-		float dash_spd_mult = 10.0f;
-		if( m_flStaminaValue > 30.0f )
-		{
-			m_flStaminaValue -= 30.0f;
-		}
-		else
-		{
-			dash_spd_mult *= m_flStaminaValue / 30.0f;
-			m_flStaminaValue = 0.0f;
-		}
-
-		pev->velocity.x *= dash_spd_mult;
-		pev->velocity.y *= dash_spd_mult;
-
-		UTIL_ScreenShakeLocal( this, GetAbsOrigin(), 2.0f * dash_spd_mult * 0.1f, 1000.0, 0.5, 100, true );
-		if( pev->waterlevel == 3 )
-		{
-			EMIT_SOUND( ENT( pev ), CHAN_STATIC, "player/dash_underwater.wav", dash_spd_mult * 0.1f, 1.5f );
-			UTIL_Bubbles( GetAbsOrigin() - Vector( 64, 64, 64 ), GetAbsOrigin() + Vector( 64, 64, 64 ), 50 );
-		}
-		else
-			EMIT_SOUND(ENT(pev), CHAN_STATIC, "player/dash.wav", dash_spd_mult * 0.1f, 1.5f );
-		LastDashTime = gpGlobals->time;
-		Dashed = true;
-		
-		m_flStaminaWait = gpGlobals->time + (50.0f / (m_flStaminaValue * 0.75f));
-
-		if( m_flStaminaWait > gpGlobals->time + 3 )
-			m_flStaminaWait = gpGlobals->time + 3;
-
-		//ALERT(at_console, "After-Dash Wait %.2f\n", m_flStaminaWait - gpGlobals->time);
-	}
-
-	DashButton = false;
-}
-
 
 // checks if the spot is clear of players
 BOOL IsSpawnPointValid( CBaseEntity *pPlayer, CBaseEntity *pSpot )
@@ -5278,7 +5186,7 @@ void CBasePlayer::Spawn( void )
 	m_bitsHUDDamage		= -1;
 	m_bitsDamageType		= 0;
 	m_afPhysicsFlags		= 0;
-	m_flStaminaValue = 100; // DiffusionSprint
+	pev->vuser2.z = 100; // stamina
 	CanRegenerateHealth = true; // DiffusionRegen - health regeneration is enabled by default, player_customize controls this value
 	m_fRegenRemander = 0; // DiffusionRegen
 	m_fLongJump		= FALSE;// no longjump module. 
@@ -5325,7 +5233,6 @@ void CBasePlayer::Spawn( void )
 	m_iClientUseIcon = -1;
 	m_iClientHealth = -1;
 	m_iClientMaxHealth = -1;
-	m_iClientStamina = -1;
 	m_iClientBlastAbilityLVL = -1;
 	m_iClientBlastChargesReady = -1;
 	m_iClientBlastTimer = -1;
@@ -5408,6 +5315,7 @@ void CBasePlayer::Spawn( void )
 	LastDashTime = 0;
 	Dashed = false;
 	CanDash = true;
+	g_engfuncs.pfnSetPhysicsKeyValue( edict(), "CanDash", "1" );
 	CanUse = true;
 	CanElectroBlast = true;
 	CanJump = true;
@@ -5450,7 +5358,6 @@ void CBasePlayer::Spawn( void )
 
 	headyaw = 0.0f;
 
-	DashButton = false;
 	ElectroblastButton = false;
 
 	IsUpsideDown = false; // diffusion - reset ducking, upside-down issues
@@ -5505,9 +5412,15 @@ void CBasePlayer::Spawn( void )
 	// if for whatever reason he doesn't have suit after all that, choose temporary non-suit model
 	// getting item_suit will set body to 0
 	if( !HasWeapon( WEAPON_SUIT ) )
+	{
 		pev->body = 1;
+		g_engfuncs.pfnSetPhysicsKeyValue( edict(), "suit", "0" );
+	}
 	else
+	{
 		pev->body = 0;
+		g_engfuncs.pfnSetPhysicsKeyValue( edict(), "suit", "1" );
+	}
 
 	// clear spectator data
 	pev->iuser1 = pev->iuser2 = 0;
@@ -6280,7 +6193,6 @@ void CBasePlayer :: ForceClientDllUpdate( void )
 	m_iClientMaxHealth = -1;
 	m_iClientBattery = -1;
 	m_iClientSndRoomtype = -1;
-	m_iClientStamina = -1;
 	memset( m_iClientWeapons, -1, MAX_WEAPON_BYTES );
 	m_iStartMessage = 1; // send player init messages
 	m_iTrain |= TRAIN_NEW;  // Force new train message.
@@ -6303,7 +6215,8 @@ extern float g_flWeaponCheat;
 
 void CBasePlayer::ImpulseCommands( )
 {
-	TraceResult	tr;// UNDONE: kill me! This is temporary for PreAlpha CDs
+	TraceResult	tr;
+	float &staminaval = pev->vuser2.z;
 
 	// Handle use events
 	PlayerUse();
@@ -6359,6 +6272,15 @@ void CBasePlayer::ImpulseCommands( )
 				FlashlightTurnOff();
 			else
 				FlashlightTurnOn();
+		}
+		break;
+	case 200: // dash
+		// check if dash is allowed at all
+		if( CanDash && HasWeapon( WEAPON_SUIT ) && staminaval >= 1.0f )
+		{
+			m_flStaminaWait = gpGlobals->time + (50.0f / (staminaval * 0.75f));
+			if( m_flStaminaWait > gpGlobals->time + 3.0f )
+				m_flStaminaWait = gpGlobals->time + 3.0f;
 		}
 		break;
 	case 201:// paint decal
@@ -7186,15 +7108,6 @@ void CBasePlayer :: UpdateClientData( void )
 
 		m_iClientHealth = pev->health;
 		m_iClientMaxHealth = pev->max_health;
-	}
-
-	if( ((int)m_flStaminaValue != m_iClientStamina) )
-	{
-		MESSAGE_BEGIN( MSG_ONE, gmsgStamina, NULL, pev );
-			WRITE_BYTE( (int)m_flStaminaValue );
-		MESSAGE_END();
-
-		m_iClientStamina = (int)m_flStaminaValue;
 	}
 
 	// update blast charge client values when changed

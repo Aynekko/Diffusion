@@ -213,6 +213,7 @@ class CItemSuit : public CItem
 		}
 
 		pPlayer->AddWeapon( WEAPON_SUIT );
+		g_engfuncs.pfnSetPhysicsKeyValue( pPlayer->edict(), "suit", "1" );
 		pPlayer->NextBrokenDmgTime = gpGlobals->time + RANDOM_LONG(10,20); // diffusion - if the suit is broken, damage the player shortly after picking up
 
 		// make sure player model changes to suit model
@@ -220,7 +221,6 @@ class CItemSuit : public CItem
 
 		// force resend to update HUD
 		pPlayer->m_iClientHealth = -1;
-		pPlayer->m_iClientStamina = -1;
 
 		pPlayer->CanTakeEMPDamage = true;
 		return TRUE;

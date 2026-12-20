@@ -88,6 +88,7 @@ edict_t *CGameRules :: GetPlayerSpawnSpot( CBasePlayer *pPlayer )
 	if( FBitSet( pSpawnSpot->pev->spawnflags, 1 ) ) // the START WITH SUIT flag
 	{
 		pPlayer->AddWeapon( WEAPON_SUIT );
+		g_engfuncs.pfnSetPhysicsKeyValue( pPlayer->edict(), "suit", "1" );
 		pPlayer->CanTakeEMPDamage = true;
 	}
 

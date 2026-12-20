@@ -943,6 +943,7 @@ void CHalfLifeMultiplay :: PlayerSpawn( CBasePlayer *pPlayer )
 	CBaseEntity	*pWeaponEntity = NULL;
 
 	pPlayer->AddWeapon( WEAPON_SUIT );
+	g_engfuncs.pfnSetPhysicsKeyValue( pPlayer->edict(), "suit", "1" );
 	pPlayer->CanTakeEMPDamage = true;
 
 	pPlayer->m_iBonusWeaponID = 0;

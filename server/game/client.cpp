@@ -592,10 +592,6 @@ void ClientCommand( edict_t *pEntity )
 	{
 		pPlayer->SelectLastItem();
 	}
-	else if( FIStrEq( pcmd, "dash" ) )
-	{
-		pPlayer->DashButton = true;
-	}
 	else if( FIStrEq( pcmd, "ragdoll_request" ) )
 	{
 		// client asks for the pose of a ragdoll it has no bone data for
@@ -2755,6 +2751,8 @@ void UpdateClientData ( const struct edict_s *ent, int sendweapons, struct clien
 		cd->iuser1 = pev->iuser1;
 		cd->iuser2 = pev->iuser2;
 	}
+
+	cd->vuser2 = ent->v.vuser2; // predicted dash and stamina
 }
 
 //======================================================================================================

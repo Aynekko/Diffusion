@@ -295,6 +295,8 @@ void CPlayerCustomize::Affect( CBasePlayer *pPlayer )
 	case 3: pPlayer->CanDash = false; break; // off
 	}
 
+	g_engfuncs.pfnSetPhysicsKeyValue( pPlayer->edict(), "CanDash", pPlayer->CanDash ? "1" : "0" );
+
 	switch( CanUse )
 	{
 	case 1: pPlayer->CanUse = !pPlayer->CanUse; break;// toggle

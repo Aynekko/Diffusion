@@ -76,7 +76,7 @@ void CEnvBonus::BonusTouch( CBaseEntity *pOther )
 
 	// equip the player
 	pPlayer->pev->health += 25;
-	pPlayer->m_flStaminaValue = 100;
+	pPlayer->pev->vuser2.z = 100; // stamina
 
 	switch( EquipmentRandom )
 	{
