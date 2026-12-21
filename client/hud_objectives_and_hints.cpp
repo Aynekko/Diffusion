@@ -28,9 +28,9 @@ int CHudHintObjective::Init( void )
 	pObjective[1][0] = '\0';
 	client_textmessage_t *DefaultObj = TextMessageGet( default_obj_text );
 	if( DefaultObj )
-		Q_snprintf( pObjective[0], sizeof( pObjective[0] ) - 1, DefaultObj->pMessage );
+		Q_strncpy( pObjective[0], DefaultObj->pMessage, sizeof( pObjective[0] ) );
 	else
-		Q_snprintf( pObjective[0], sizeof( pObjective[0] ) - 1, default_obj_text );
+		Q_strncpy( pObjective[0], default_obj_text, sizeof( pObjective[0] ) );
 	return 1;
 }
 
@@ -58,7 +58,7 @@ void CHudHintObjective::SetupHint( void )
 	if( TitlesMsg )
 	{
 		pHint[0] = '\0';
-		Q_snprintf( pHint, sizeof( pHint ) - 1, TitlesMsg->pMessage );
+		Q_strncpy( pHint, TitlesMsg->pMessage, sizeof( pHint ) );
 	}
 
 	pHint[sizeof( pHint ) - 1] = '\0';
@@ -66,7 +66,7 @@ void CHudHintObjective::SetupHint( void )
 	// now replace the keybindings like #attack# etc.
 	char temp[sizeof( pHint )];
 	UTIL_ReplaceKeyBindings( pHint, sizeof( pHint ), temp );
-	Q_snprintf( pHint, sizeof( pHint ), temp );
+	Q_strncpy( pHint, temp, sizeof( pHint ) );
 
 	// get maximum hint width and height
 	const char *txt = pHint;
@@ -116,12 +116,12 @@ void CHudHintObjective::SetupObjectives( void )
 		TitlesMsg = TextMessageGet( pObjectiveTitle[0] );
 		pObjective[0][0] = '\0';
 		if( TitlesMsg )
-			Q_snprintf( pObjective[0], sizeof( pObjective[0] ) - 1, TitlesMsg->pMessage );
+			Q_strncpy( pObjective[0], TitlesMsg->pMessage, sizeof( pObjective[0] ) );
 		else
-			Q_snprintf( pObjective[0], sizeof( pObjective[0] ) - 1, def_obj );
+			Q_strncpy( pObjective[0], def_obj, sizeof( pObjective[0] ) );
 	}
 	else
-		Q_snprintf( pObjective[0], sizeof( pObjective[0] ) - 1, def_obj );
+		Q_strncpy( pObjective[0], def_obj, sizeof( pObjective[0] ) );
 
 	if( pObjectiveTitle[1][0] != '\0' )
 	{
@@ -129,12 +129,12 @@ void CHudHintObjective::SetupObjectives( void )
 		TitlesMsg = TextMessageGet( pObjectiveTitle[1] );
 		pObjective[1][0] = '\0';
 		if( TitlesMsg )
-			Q_snprintf( pObjective[1], sizeof( pObjective[1] ) - 1, TitlesMsg->pMessage );
+			Q_strncpy( pObjective[1], TitlesMsg->pMessage, sizeof( pObjective[1] ) );
 		else
-			pObjective[1][0] = '\0'; // secondary objective can be missing, just null it
+			Q_strncpy( pObjective[1], "", sizeof( pObjective[1] ) ); // secondary objective can be missing, just null it
 	}
 	else
-		pObjective[1][0] = '\0';
+		Q_strncpy( pObjective[1], "", sizeof( pObjective[1] ) );
 
 	// get dimensions for objective frame, accounting both objectives
 	const char *txt;
@@ -215,7 +215,7 @@ int CHudHintObjective::MsgFunc_Hint( const char *pszName, int iSize, void *pbuf 
 	switch( get )
 	{
 	case 0:
-		Q_snprintf( pHint, 64, READ_STRING() );
+		Q_strncpy( pHint, READ_STRING(), sizeof( pHint ) );
 		SetupHint();
 		// prepare to draw the hint
 		hint_drawstart_time = tr.time;
@@ -225,8 +225,8 @@ int CHudHintObjective::MsgFunc_Hint( const char *pszName, int iSize, void *pbuf 
 		gEngfuncs.pEventAPI->EV_PlaySound( 0, Vector( 0, 0, 0 ), CHAN_STATIC, "player/hint.wav", 1.0, 0, 0, 100 );
 		break;
 	case 1:
-		Q_snprintf( pObjectiveTitle[0], 64, READ_STRING() );
-		Q_snprintf( pObjectiveTitle[1], 64, READ_STRING() );
+		Q_strncpy( pObjectiveTitle[0], READ_STRING(), sizeof( pObjectiveTitle[0] ) );
+		Q_strncpy( pObjectiveTitle[1], READ_STRING(), sizeof( pObjectiveTitle[1] ) );
 		SetupObjectives();
 		break;
 	}

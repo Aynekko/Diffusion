@@ -59,89 +59,56 @@ char *UTIL_LocalizeKey( const char *key )
 	return NULL;
 }
 
-void UTIL_ReplaceKeyBindings( const char *inbuf, int inbufsizebytes, char *outbuf )
+void UTIL_ReplaceKeyBindings( const char *inbuf, int outbufsizebytes, char *outbuf )
 {
-	// copy to a new buf if there are vars
-	outbuf[0] = '\0';
-
-	if( !inbuf || !inbuf[0] )
+	if( !outbuf || outbufsizebytes <= 0 )
 		return;
 
-	int pos = 0;
-	const char *inbufend = NULL;
-	if( inbufsizebytes > 0 )
-	{
-		inbufend = inbuf + (inbufsizebytes / 2);
-	}
+	outbuf[0] = '\0';
 
-	while( inbuf != inbufend && *inbuf != 0 )
+	if( !inbuf )
+		return;
+
+	while( *inbuf )
 	{
-		// check for variables
 		if( *inbuf == '#' )
 		{
-			++inbuf;
-
-			const char *end = strchr( inbuf, '#' );
-			if( end && (end != inbuf) ) // make sure we handle ## in the string, which should be treated in the output as #
+			// ## is a literal #
+			if( inbuf[1] == '#' )
 			{
-				end++; // I'm not sure if this is correct, but without it '#lastinv#' becomes 'lastin' etc. (last letter missing)
-				char token[64];
-				Q_strncpy( token, inbuf, end - inbuf );
-				token[end - inbuf] = 0;
-				end--; // and this
+				Q_strncat( outbuf, "#", outbufsizebytes );
+				inbuf += 2;
+				continue;
+			}
 
-				inbuf += end - inbuf;
+			char token[64];
+			int len = (int)strcspn( inbuf + 1, "#\n" ); // a variable can't span lines
 
-				// lookup key names
-				char binding[64];
-				Q_strncpy( binding, token, sizeof( binding ));
+			if( inbuf[1 + len] == '#' && len < (int)sizeof( token ) )
+			{
+				Q_strncpy( token, inbuf + 1, len + 1 ); // size includes the terminator
 
-				const char *key = gEngfuncs.Key_LookupBinding( binding );
-				if( !key )
-				{
-					key = "< not bound >";
-				}
+				const char *key = gEngfuncs.Key_LookupBinding( token );
 
-				//!! change some key names into better names
 				char friendlyName[64];
-				bool bAddBrackets = true;
-				Q_snprintf( friendlyName, sizeof( friendlyName ), "%s", key );
+				Q_strncpy( friendlyName, key ? key : "< not bound >", sizeof( friendlyName ) );
 				V_strupr( friendlyName );
 
-				char *locName = UTIL_LocalizeKey( friendlyName );
-				if( !locName )
-					locName = friendlyName;
+				const char *locName = UTIL_LocalizeKey( friendlyName );
 
-				outbuf[pos] = '\0';
-				if( bAddBrackets )
-				{
-					Q_strcat( outbuf, "[" );
-					pos += 1;
-				}
-				Q_strcat( outbuf, locName );
-				pos += static_cast<int>(strlen( locName ));
-				if( bAddBrackets )
-				{
-					Q_strcat( outbuf, "]" );
-					pos += 1;
-				}
-			}
-			else
-			{
-				outbuf[pos] = *inbuf;
-				++pos;
+				Q_strncat( outbuf, "[", outbufsizebytes );
+				Q_strncat( outbuf, locName ? locName : friendlyName, outbufsizebytes );
+				Q_strncat( outbuf, "]", outbufsizebytes );
+
+				inbuf += len + 2; // skip both # and the name
+				continue;
 			}
 		}
-		else
-		{
-			outbuf[pos] = *inbuf;
-			++pos;
-		}
 
-		++inbuf;
+		// ordinary character, or a # without a pair
+		char ch[2] = { *inbuf++, '\0' };
+		Q_strncat( outbuf, ch, outbufsizebytes );
 	}
-
-	outbuf[pos] = '\0';
 }
 
 /*
