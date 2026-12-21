@@ -167,6 +167,7 @@ cvar_t *cl_crosshair_reloading;
 cvar_t *cl_crosshair_scale;
 cvar_t *cl_useicon;
 cvar_t *cl_oldammohud;
+cvar_t *cl_spreesounds;
 cvar_t *room_type;
 cvar_t *room_type_auto;
 cvar_t *r_blur;
@@ -356,6 +357,7 @@ void V_Init( void )
 	cl_crosshair_scale = CVAR_REGISTER( "cl_crosshair_scale", "1.0", FCVAR_ARCHIVE );
 	cl_useicon = CVAR_REGISTER( "cl_useicon", "1", FCVAR_ARCHIVE );
 	cl_oldammohud = CVAR_REGISTER( "cl_oldammohud", "0", FCVAR_ARCHIVE ); // Camblu request
+	cl_spreesounds = CVAR_REGISTER( "cl_spreesounds", "1", FCVAR_ARCHIVE );
 	cl_largehud = CVAR_REGISTER( "cl_largehud", "2", FCVAR_ARCHIVE );
 	cl_centerhud = CVAR_REGISTER( "cl_centerhud", "0", FCVAR_ARCHIVE );
 

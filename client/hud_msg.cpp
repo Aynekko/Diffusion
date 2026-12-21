@@ -565,6 +565,23 @@ void DCL( int index )
 
 }
 
+static const char *const pKillingSpreeSounds[] =
+{
+	"server/spree_killingspree.wav",
+	"server/spree_dominating.wav",
+	"server/spree_rampage.wav",
+	"server/spree_godlike.wav",
+	"server/spree_wickedsick.wav",
+	"server/snd_headshot.wav",
+	"server/snd_spree_ended.wav",
+	"server/snd_doublekill.wav",
+	"server/snd_triplekill.wav",
+	"server/snd_multikill.wav",
+	"server/snd_megakill.wav",
+	"server/snd_ultrakill.wav",
+	"server/snd_monsterkill.wav"
+};
+
 //=======================================================================================
 // diffusion - temp ents which I moved from engine to here
 //=======================================================================================
@@ -1048,25 +1065,8 @@ int CHud::MsgFunc_TempEnt( const char *pszName, int iSize, void *pbuf )
 	case TE_UNREALSOUND:
 	{
 		Mode = READ_BYTE();
-		if( 1 ) // TODO - add cvar
-		{
-			switch( Mode )
-			{
-			case 1: gEngfuncs.pEventAPI->EV_PlaySound( 0, NULL, CHAN_STATIC, "server/spree_killingspree.wav", VOL_NORM, 0, 0, PITCH_NORM ); break;
-			case 2: gEngfuncs.pEventAPI->EV_PlaySound( 0, NULL, CHAN_STATIC, "server/spree_dominating.wav", VOL_NORM, 0, 0, PITCH_NORM ); break;
-			case 3: gEngfuncs.pEventAPI->EV_PlaySound( 0, NULL, CHAN_STATIC, "server/spree_rampage.wav", VOL_NORM, 0, 0, PITCH_NORM ); break;
-			case 4: gEngfuncs.pEventAPI->EV_PlaySound( 0, NULL, CHAN_STATIC, "server/spree_godlike.wav", VOL_NORM, 0, 0, PITCH_NORM ); break;
-			case 5: gEngfuncs.pEventAPI->EV_PlaySound( 0, NULL, CHAN_STATIC, "server/spree_wickedsick.wav", VOL_NORM, 0, 0, PITCH_NORM ); break;
-			case 6: gEngfuncs.pEventAPI->EV_PlaySound( 0, NULL, CHAN_STATIC, "server/snd_headshot.wav", VOL_NORM, 0, 0, PITCH_NORM ); break;
-			case 7: gEngfuncs.pEventAPI->EV_PlaySound( 0, NULL, CHAN_STATIC, "server/snd_spree_ended.wav", VOL_NORM, 0, 0, PITCH_NORM ); break;
-			case 8: gEngfuncs.pEventAPI->EV_PlaySound( 0, NULL, CHAN_STATIC, "server/snd_doublekill.wav", VOL_NORM, 0, 0, PITCH_NORM ); break;
-			case 9: gEngfuncs.pEventAPI->EV_PlaySound( 0, NULL, CHAN_STATIC, "server/snd_triplekill.wav", VOL_NORM, 0, 0, PITCH_NORM ); break;
-			case 10: gEngfuncs.pEventAPI->EV_PlaySound( 0, NULL, CHAN_STATIC, "server/snd_multikill.wav", VOL_NORM, 0, 0, PITCH_NORM ); break;
-			case 11: gEngfuncs.pEventAPI->EV_PlaySound( 0, NULL, CHAN_STATIC, "server/snd_megakill.wav", VOL_NORM, 0, 0, PITCH_NORM ); break;
-			case 12: gEngfuncs.pEventAPI->EV_PlaySound( 0, NULL, CHAN_STATIC, "server/snd_ultrakill.wav", VOL_NORM, 0, 0, PITCH_NORM ); break;
-			case 13: gEngfuncs.pEventAPI->EV_PlaySound( 0, NULL, CHAN_STATIC, "server/snd_monsterkill.wav", VOL_NORM, 0, 0, PITCH_NORM ); break;
-			}
-		}
+		if( cl_spreesounds->value > 0 && Mode > 0 && Mode <= SIZEOFARRAY( pKillingSpreeSounds ) )
+			gEngfuncs.pEventAPI->EV_PlaySound( 0, NULL, CHAN_STATIC, pKillingSpreeSounds[Mode - 1], VOL_NORM, 0, 0, PITCH_NORM );
 	}
 	break;
 

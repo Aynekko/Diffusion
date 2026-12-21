@@ -122,6 +122,7 @@ extern cvar_t *cl_crosshair_reloading;
 extern cvar_t *cl_crosshair_scale;
 extern cvar_t *cl_useicon;
 extern cvar_t *cl_oldammohud;
+extern cvar_t *cl_spreesounds;
 extern cvar_t *room_type;
 extern cvar_t *room_type_auto;
 extern cvar_t *ui_is_active; // internal cvar
