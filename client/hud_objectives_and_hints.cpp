@@ -38,7 +38,7 @@ int CHudHintObjective::VidInit( void )
 {
 	m_iFlags |= HUD_ACTIVE;
 	pHint[0] = '\0';
-	custom_char_height = TTF_GetCharHeight() + 5; // add some space between lines
+	custom_char_height = TTF_GetCharHeight() + (5.0f * gHUD.fScale); // add some space between lines
 	hint_alpha = 0.0f;
 	HintImage = LOAD_TEXTURE( "sprites/diffusion/hint.dds", NULL, 0, 0 );
 	hint_drawstart_time = 0.0f;
@@ -94,11 +94,12 @@ void CHudHintObjective::SetupHint( void )
 		txt++;
 	}
 
-	// make sure icon won't draw beyond the hint frame
+	// add the last line's height
+	hint_height += custom_char_height;
+
+	// make sure the icon won't draw beyond the hint frame
 	if( hint_height < HINT_ICON_SIZE )
 		hint_height = HINT_ICON_SIZE;
-	else // add last line height
-		hint_height += custom_char_height;
 }
 
 void CHudHintObjective::SetupObjectives( void )
