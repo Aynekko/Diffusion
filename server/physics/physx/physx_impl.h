@@ -24,6 +24,7 @@ GNU General Public License for more details.
 #include <memory>
 #include <vector>
 #include <map>
+#include <set>
 #include <string>
 #include "io_streams.h"
 #include "error_stream.h"
@@ -255,6 +256,7 @@ private:
 	int m_numPendingRagdolls;
 	RagdollConfigEntry m_ragdollConfigs[MAX_RAGDOLL_CONFIGS];
 	int m_numRagdollConfigs;
+	std::set<std::string> m_ragdollNoConfig; // lowercase model names with no usable config file
 	float m_flRagdollUpdateTime;
 	bool m_fLoaded;	// collision tree is loaded and actual
 	bool m_fDisableWarning;	// some warnings will be swallowed

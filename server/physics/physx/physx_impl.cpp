@@ -64,6 +64,8 @@ static const double k_SimulationStepSize = 1.0 / 100.0;
 CPhysicPhysX	g_physicPhysX;
 IPhysicLayer *WorldPhysic = &g_physicPhysX;
 
+static RagdollConfig s_invalidConfig; // stub
+
 /*
 =================
 CPhysicPhysX
@@ -1624,13 +1626,22 @@ const RagdollConfig *CPhysicPhysX::GetRagdollConfig( const char *szModelName )
 		return NULL;
 	}
 
-	// parsed configs are cached per model, negative results included
+	std::string key( szModelName );
+	for( char &c : key ) c = (char)tolower( (unsigned char)c );
+
+	// parsed configs are cached per model
 	for( int i = 0; i < m_numRagdollConfigs; i++ )
 	{
 		if( !Q_stricmp( m_ragdollConfigs[i].modelName, szModelName ) )
 		{
 			return &m_ragdollConfigs[i].config;
 		}
+	}
+
+	// known to have no config file: don't touch the filesystem again, don't use a cache slot
+	if( m_ragdollNoConfig.count( key ) )
+	{
+		return &s_invalidConfig;
 	}
 
 	RagdollConfig config;
@@ -1668,7 +1679,12 @@ const RagdollConfig *CPhysicPhysX::GetRagdollConfig( const char *szModelName )
 	int length = 0;
 	char *pfile = (char *)LOAD_FILE( szConfigPath, &length );
 
-	if( pfile )
+	if( !pfile )
+	{
+		m_ragdollNoConfig.insert( key );
+		return &s_invalidConfig;
+	}
+	else
 	{
 		char token[256];
 		char *pdata = pfile;
@@ -2055,6 +2071,7 @@ void CPhysicPhysX::ReloadRagdollConfigs( void )
 {
 	int count = m_numRagdollConfigs;
 	m_numRagdollConfigs = 0;
+	m_ragdollNoConfig.clear();
 	ALERT( at_console, "ragdoll_reload: %i configs dropped\n", count );
 }
 
@@ -5554,6 +5571,7 @@ void CPhysicPhysX::FreeWorld()
 	m_numRagdolls = 0;
 	m_numPendingRagdolls = 0;
 	m_numRagdollConfigs = 0;
+	m_ragdollNoConfig.clear();
 	m_flRagdollUpdateTime = 0.0f;
 
 	PxActorTypeFlags actorFlags = (
