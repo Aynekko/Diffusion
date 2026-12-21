@@ -471,8 +471,7 @@ int HUD_AddEntity( int type, struct cl_entity_s* ent, const char* modelname )
 			case 0: // sparks
 				if( tr.time < tr.ParticleTime[ParticleEntIndex] )
 					break;
-				g_pParticles.CreateEffect( ParticleEntIndex, "env_spark.part1", ent->curstate.origin, g_vecZero );
-				g_pParticles.CreateEffect( ParticleEntIndex, "env_spark.part2", ent->curstate.origin, g_vecZero );
+				g_pParticles.CreateEffect( ParticleEntIndex, "env_spark", ent->curstate.origin, g_vecZero );
 				tr.ParticleTime[ParticleEntIndex] = tr.time + ent->curstate.fuser1;
 				break;
 			case 1: // metal_spark
@@ -1454,7 +1453,7 @@ void HUD_StudioEvent( const struct mstudioevent_s* event, const struct cl_entity
 		R_MuzzleDynLight( entity, (float *)&entity->attachment[0], WeaponID );
 		g_pParticles.GunSmoke( 0, (float *)&entity->attachment[0], velocity, WeaponID );
 		if( WeaponID == WEAPON_SHOTGUN || WeaponID == WEAPON_SHOTGUN_XM )
-			g_pParticles.CreateEffect( 0, "env_spark.part2", entity->attachment[0], g_vecZero );
+			g_pParticles.CreateEffect( 0, "env_spark", entity->attachment[0], g_vecZero );
 		break;
 	case 5002:
 		if( !(RI->params & RP_SHADOWPASS) )

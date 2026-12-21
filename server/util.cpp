@@ -3289,3 +3289,25 @@ void Sys_FreeLibrary( dllhandle_t *handle )
 #endif
 	*handle = NULL;
 }
+
+void SET_MODEL( edict_t *e, const char *m )
+{
+	if( m && m[0] )
+	{
+		(*g_engfuncs.pfnSetModel)(e, m);
+		return;
+	}
+
+	if( FNullEnt( e ) ) // also covers worldspawn
+	{
+		ALERT( at_warning, "SET_MODEL: empty model on null entity or world\n" );
+		return;
+	}
+
+	entvars_t *pev = &e->v;
+
+	ALERT( at_warning, "SET_MODEL: empty model! classname \"%s\", targetname \"%s\", origin (%.0f %.0f %.0f)\n",
+		pev->classname ? STRING( pev->classname ) : "<none>",
+		pev->targetname ? STRING( pev->targetname ) : "<none>",
+		pev->origin.x, pev->origin.y, pev->origin.z );
+}

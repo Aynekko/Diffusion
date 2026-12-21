@@ -828,8 +828,7 @@ int CHud::MsgFunc_TempEnt( const char *pszName, int iSize, void *pbuf )
 		pos.y = READ_COORD();
 		pos.z = READ_COORD();
 	//	gEngfuncs.pEfxAPI->R_SparkShower( pos );
-		g_pParticles.CreateEffect( 0, "env_spark.part1", pos, g_vecZero );
-		g_pParticles.CreateEffect( 0, "env_spark.part2", pos, g_vecZero );
+		g_pParticles.CreateEffect( 0, "env_spark", pos, g_vecZero );
 	}
 	break;
 

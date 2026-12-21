@@ -546,9 +546,6 @@ void CDrone::Precache()
 	PRECACHE_SOUND( "buttons/spark1.wav" );
 	PRECACHE_SOUND( "buttons/spark2.wav" );
 	PRECACHE_SOUND( "buttons/spark3.wav" );
-	PRECACHE_SOUND( "buttons/spark4.wav" );
-	PRECACHE_SOUND( "buttons/spark5.wav" );
-	PRECACHE_SOUND( "buttons/spark6.wav" );
 
 	PRECACHE_SOUND( "drone/drone_running.wav" );
 
@@ -2521,7 +2518,6 @@ void CDroneAlien::Precache()
 		PRECACHE_MODEL( "models/npc/drone_alien.mdl" );
 
 	PRECACHE_MODEL( "sprites/muzzle_shock.spr" );
-	PRECACHE_SOUND( "shocktrooper/shock_trooper_attack.wav" );
 	PRECACHE_SOUND( "drone/aliendrone_shoot1.wav" );
 	PRECACHE_SOUND( "drone/aliendrone_shoot2.wav" );
 	PRECACHE_SOUND( "drone/aliendrone_shoot3.wav" );

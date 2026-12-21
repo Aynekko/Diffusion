@@ -254,7 +254,7 @@ void GameDLLInit( void )
 
 	// server debug drawing support requires build up to 1940
 	g_debugdraw = CVAR_GET_POINTER( "phys_debug" );
-	g_physdebug = CVAR_GET_POINTER( "qphys_debug" );
+	g_physdebug = NULL;// CVAR_GET_POINTER( "qphys_debug" ); // non-existent, probably needs to be removed
 	p_speeds = CVAR_GET_POINTER( "p_speeds" );
 	g_allow_physx = CVAR_GET_POINTER( "sv_allow_PhysX" );
 

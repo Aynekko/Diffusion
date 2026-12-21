@@ -1229,13 +1229,14 @@ void CAlice::Precache( void )
 	PRECACHE_SOUND("barney/ba_attack1.wav" );
 	PRECACHE_SOUND("barney/ba_attack2.wav" );
 
-	PRECACHE_SOUND("alice/pain1.wav");
-	PRECACHE_SOUND("alice/pain2.wav");
-	PRECACHE_SOUND("alice/pain3.wav");
+	// not implemented (yet?)
+//	PRECACHE_SOUND("alice/pain1.wav");
+//	PRECACHE_SOUND("alice/pain2.wav");
+//	PRECACHE_SOUND("alice/pain3.wav");
 
-	PRECACHE_SOUND("alice/die1.wav");
-	PRECACHE_SOUND("alice/die2.wav");
-	PRECACHE_SOUND("alice/die3.wav");
+//	PRECACHE_SOUND("alice/die1.wav");
+//	PRECACHE_SOUND("alice/die2.wav");
+//	PRECACHE_SOUND("alice/die3.wav");
 
 	PRECACHE_SOUND("barney/ba_reload1.wav");
 	

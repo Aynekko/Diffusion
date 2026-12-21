@@ -2632,8 +2632,6 @@ void CHGrunt :: Precache()
 	PRECACHE_SOUND( "weapons/shotgun_npc_d.wav" );
 	PRECACHE_SOUND( "weapons/soldier_throw.wav" ); // grenade toss sound
 
-	PRECACHE_SOUND("zombie/claw_miss2.wav");// because we use the basemonster SWIPE animation event
-
 	// get voice pitch
 	if( !m_voicePitch ) m_voicePitch = 97 + RANDOM_LONG(0,6);
 
@@ -4042,7 +4040,6 @@ void CHGruntAlien :: Precache()
 	PRECACHE_SOUND( "hgrunt/ag_pain2.wav" );
 	PRECACHE_SOUND( "hgrunt/ag_pain3.wav" );
 	PRECACHE_SOUND( "hgrunt/ag_pain4.wav" );
-	PRECACHE_SOUND( "hgrunt/ag_pain5.wav" );
 
 	PRECACHE_SOUND( "hgrunt/ag_nade_beep.wav" );
 
@@ -4055,8 +4052,6 @@ void CHGruntAlien :: Precache()
 	PRECACHE_SOUND( "weapons/alien_hks1_d.wav" );
 	PRECACHE_SOUND( "weapons/alien_hks2_d.wav" );
 	PRECACHE_SOUND( "weapons/alien_reload1.wav" );
-
-	PRECACHE_SOUND("zombie/claw_miss2.wav");// because we use the basemonster SWIPE animation event
 
 	// get voice pitch
 	if( !m_voicePitch ) m_voicePitch = 97 + RANDOM_LONG(0,6);
@@ -5436,8 +5431,6 @@ void CHGruntSecurityGeneral::Precache()
 	PRECACHE_SOUND( "weapons/shotgun_npc.wav" );
 	PRECACHE_SOUND( "weapons/shotgun_npc_d.wav" );
 
-	PRECACHE_SOUND("zombie/claw_miss2.wav");// because we use the basemonster SWIPE animation event
-
 	PRECACHE_MODEL( HGRUNT_FLASHLIGHT_SPR );
 
 	UTIL_PrecacheOther("monster_security_drone");
@@ -6581,8 +6574,6 @@ void CHGruntSecurity::Precache()
 	PRECACHE_SOUND( "weapons/shotgun_npc_d.wav" );
 	PRECACHE_SOUND("weapons/soldier_throw.wav"); // grenade toss sound
 
-	PRECACHE_SOUND("zombie/claw_miss2.wav");// because we use the basemonster SWIPE animation event
-
 	// get voice pitch
 	if( !m_voicePitch ) m_voicePitch = 97 + RANDOM_LONG(0, 6);
 
@@ -6794,8 +6785,6 @@ void CAndrewGrunt::Precache()
 
 	PRECACHE_SOUND( "weapons/shotgun_npc.wav" );
 	PRECACHE_SOUND( "weapons/shotgun_npc_d.wav" );
-
-	PRECACHE_SOUND( "zombie/claw_miss2.wav" );// because we use the basemonster SWIPE animation event
 
 	PRECACHE_SOUND( "hgrunt/rich_warp.wav" );
 	PRECACHE_SOUND( "hgrunt/rich_rocket.wav" );
