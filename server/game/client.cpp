@@ -437,7 +437,7 @@ void Host_Say( edict_t *pEntity, int teamonly )
 	char* pc;
 	for ( pc = p; pc != NULL && *pc != 0; pc++ )
 	{
-		if ( !isspace( *pc ) )
+		if( !isspace( static_cast<unsigned char>(*pc) ) )
 		{
 			pc = NULL;	// we've found an alphanumeric character,  so text is valid
 			break;
