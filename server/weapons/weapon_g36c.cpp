@@ -36,6 +36,7 @@ public:
 	void Holster( void );
 	void Reload( void );
 	void WeaponIdle( void );
+	void InspectWeapon( void );
 
 	void ResetZoom( void );
 	void SetWeaponZoom( int iZoom );
@@ -309,6 +310,15 @@ void CWeaponG36C::WeaponIdle( void )
 	m_fZoomInUse = 0;
 
 	m_pPlayer->GetAutoaimVector( AUTOAIM_5DEGREES );
+}
+
+void CWeaponG36C::InspectWeapon( void )
+{
+	if( gpGlobals->time < m_flNextInspectTime )
+		return;
+
+	SendWeaponAnim( G36C_INSPECT );
+	m_flNextInspectTime = gpGlobals->time + 5.0f;
 }
 
 class CG36CAmmoClip : public CBasePlayerAmmo

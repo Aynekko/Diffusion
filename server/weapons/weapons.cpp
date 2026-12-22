@@ -843,9 +843,9 @@ void CBasePlayerWeapon::ItemPostFrame( void )
 		m_fInReload = FALSE;
 	}
 	
-	if ((m_pPlayer->pev->button & IN_ATTACK2) && CanAttack( m_flNextSecondaryAttack, gpGlobals->time, UseDecrement() ))
-	{	
-		if ( pszAmmo2() && !m_pPlayer->m_rgAmmo[SecondaryAmmoIndex()] )
+	if( (m_pPlayer->pev->button & IN_ATTACK2) && CanAttack( m_flNextSecondaryAttack, gpGlobals->time, UseDecrement() ) )
+	{
+		if( pszAmmo2() && !m_pPlayer->m_rgAmmo[SecondaryAmmoIndex()] )
 			m_fFireOnEmpty = TRUE;
 
 		if( m_pPlayer->CanShoot )
@@ -853,16 +853,21 @@ void CBasePlayerWeapon::ItemPostFrame( void )
 		m_pPlayer->pev->button &= ~IN_ATTACK2;
 		AskedForReload = false; // cancel the delayed reload - player decided to attack
 	}
-	else if ((m_pPlayer->pev->button & IN_ATTACK) && CanAttack( m_flNextPrimaryAttack, gpGlobals->time, UseDecrement() ) )
+	else if( (m_pPlayer->pev->button & IN_ATTACK) && CanAttack( m_flNextPrimaryAttack, gpGlobals->time, UseDecrement() ) )
 	{
-		if ( (m_iClip == 0 && pszAmmo1()) || (iMaxClip() == -1 && !m_pPlayer->m_rgAmmo[PrimaryAmmoIndex()] ) )
+		if( (m_iClip == 0 && pszAmmo1()) || (iMaxClip() == WEAPON_NOCLIP && !m_pPlayer->m_rgAmmo[PrimaryAmmoIndex()]) )
 			m_fFireOnEmpty = TRUE;
 		if( m_pPlayer->CanShoot )
 			PrimaryAttack();
 		m_pPlayer->pev->button &= ~IN_ATTACK;
 		AskedForReload = false; // cancel the delayed reload - player decided to attack
 	}
-	else if ( AskedForReload && iMaxClip() != WEAPON_NOCLIP && !m_fInReload && m_flNextPrimaryAttack < gpGlobals->time && m_flNextSecondaryAttack < gpGlobals->time )
+	else if( AskedForReload && ((iMaxClip() != WEAPON_NOCLIP && m_iClip == iMaxClip()) || iMaxClip() == WEAPON_NOCLIP) )
+	{
+		InspectWeapon();
+		AskedForReload = false;
+	}
+	else if( AskedForReload && iMaxClip() != WEAPON_NOCLIP && !m_fInReload && m_flNextPrimaryAttack < gpGlobals->time && m_flNextSecondaryAttack < gpGlobals->time )
 	{
 		// reload when reload is pressed, or if no buttons are down and weapon is empty.
 		Reload();
@@ -1195,13 +1200,17 @@ BOOL CBasePlayerWeapon :: DefaultDeploy( const char *szViewModel, const char *sz
 	if( szAnimExt ) // diffusion - this could cause crash
 		Q_strncpy( m_pPlayer->m_szAnimExtention, szAnimExt, sizeof( m_pPlayer->m_szAnimExtention ) );
 	else
-		ALERT(at_warning, "DefaultDeploy: Got 0 at m_szAnimExtention for \"%s\"!\n", szViewModel);
+	{
+		m_pPlayer->m_szAnimExtention[0] = '\0';
+		ALERT( at_warning, "DefaultDeploy: Got 0 at m_szAnimExtention for \"%s\"!\n", szViewModel );
+	}
 
 	SendWeaponAnim( iAnim, skiplocal, body );
 
 	m_pPlayer->m_flNextAttack = gpGlobals->time + DEFAULT_DEPLOY_TIME;
 
 	AskedForReload = false;
+	m_flNextInspectTime = 0;
 
 	MESSAGE_BEGIN( MSG_ONE, gmsgTempEnt, NULL, m_pPlayer->pev );
 		WRITE_BYTE( TE_RELOAD_CIRCLE );

@@ -402,6 +402,7 @@ enum WeaponG36C_e
 	G36C_DRAW,
 	G36C_SHOOT,
 	G36C_RELOAD_EMPTY,
+	G36C_INSPECT
 };
 
 enum gauss_e
