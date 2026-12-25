@@ -285,7 +285,7 @@ public:
 	virtual void LowAmmoMsg(CBasePlayer* pPlayer);
 	virtual void CycleWeaponZoom( void ){ return; };
 	virtual void SetWeaponZoom( int iZoom ){ return; };
-	virtual void InspectWeapon( void ) { return; };
+	virtual bool InspectWeapon( void ) { return false; };
 	
 	int	PrimaryAmmoIndex(); 
 	int	SecondaryAmmoIndex(); 

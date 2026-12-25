@@ -862,9 +862,9 @@ void CBasePlayerWeapon::ItemPostFrame( void )
 		m_pPlayer->pev->button &= ~IN_ATTACK;
 		AskedForReload = false; // cancel the delayed reload - player decided to attack
 	}
-	else if( AskedForReload && ((iMaxClip() != WEAPON_NOCLIP && m_iClip == iMaxClip()) || iMaxClip() == WEAPON_NOCLIP) )
+	else if( AskedForReload && InspectWeapon() )
 	{
-		InspectWeapon();
+		// inspecting is decided per each weapon's code
 		AskedForReload = false;
 	}
 	else if( AskedForReload && iMaxClip() != WEAPON_NOCLIP && !m_fInReload && m_flNextPrimaryAttack < gpGlobals->time && m_flNextSecondaryAttack < gpGlobals->time )

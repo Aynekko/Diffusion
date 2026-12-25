@@ -36,7 +36,7 @@ public:
 	void Holster( void );
 	void Reload( void );
 	void WeaponIdle( void );
-	void InspectWeapon( void );
+	bool InspectWeapon( void );
 
 	void ResetZoom( void );
 	void SetWeaponZoom( int iZoom );
@@ -254,6 +254,7 @@ void CWeaponG36C::SetWeaponZoom( int iZoom )
 		WRITE_BYTE( WEAPON_G36C );
 		MESSAGE_END();
 		m_pPlayer->m_flFOV = G36C_MAX_ZOOM;
+		SendWeaponAnim( G36C_IDLE ); // set this, to prevent crosshair from drifting because of active "inspect" or other animations
 	}
 }
 
@@ -294,13 +295,16 @@ void CWeaponG36C::Reload( void )
 {
 	CLIENT_COMMAND(m_pPlayer->edict(), "-reload\n");
 
-	if( m_fInZoom )
-		ResetZoom();
+	int result = 0;
 
 	if( !m_iClip )
-		DefaultReload( 30, G36C_RELOAD_EMPTY, G36C_RELOADEMPTY_TIME );
+		result = DefaultReload( 30, G36C_RELOAD_EMPTY, G36C_RELOADEMPTY_TIME );
 	else
-		DefaultReload( 30, G36C_RELOAD, G36C_RELOAD_TIME );
+		result = DefaultReload( 30, G36C_RELOAD, G36C_RELOAD_TIME );
+
+	// reset zoom only if we can actually reload
+	if( result && m_fInZoom )
+		ResetZoom();
 }
 
 void CWeaponG36C::WeaponIdle( void )
@@ -312,13 +316,23 @@ void CWeaponG36C::WeaponIdle( void )
 	m_pPlayer->GetAutoaimVector( AUTOAIM_5DEGREES );
 }
 
-void CWeaponG36C::InspectWeapon( void )
+bool CWeaponG36C::InspectWeapon( void )
 {
 	if( gpGlobals->time < m_flNextInspectTime )
-		return;
+		return false;
 
+	if( m_fInZoom )
+		return false;
+
+	if( m_iClip < G36C_MAX_CLIP && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] )
+		return false;
+
+	// inspecting is allowed only if we can't reload:
+	// no ammo in the backpack, or the clip is full
 	SendWeaponAnim( G36C_INSPECT );
 	m_flNextInspectTime = gpGlobals->time + 5.0f;
+
+	return true;
 }
 
 class CG36CAmmoClip : public CBasePlayerAmmo
