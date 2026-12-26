@@ -542,6 +542,9 @@ bool CShotgun::InspectWeapon( void )
 	if( m_fInReload )
 		return false;
 
+	if( m_iClip < SHOTGUN_MAX_CLIP && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] )
+		return false;
+
 	SendWeaponAnim( SHOTGUN_ANIM_INSPECT );
 	m_flNextInspectTime = gpGlobals->time + 5.0f;
 
