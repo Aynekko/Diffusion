@@ -34,6 +34,7 @@ public:
 	void Holster( void );
 	void Reload( void );
 	void WeaponIdle( void );
+	bool InspectWeapon( void );
 };
 
 LINK_ENTITY_TO_CLASS( weapon_python, CDeagle );
@@ -82,7 +83,6 @@ void CDeagle::Spawn( void )
 	FallInit();// get ready to fall down.
 }
 
-
 void CDeagle::Precache( void )
 {
 	PRECACHE_MODEL("models/weapons/v_deagle.mdl");
@@ -110,7 +110,6 @@ BOOL CDeagle::Deploy( )
 	return DefaultDeploy( "models/weapons/v_deagle.mdl", "models/weapons/p_deagle.mdl", DEAGLE_DRAW, "python" );
 }
 
-
 void CDeagle::Holster( void )
 {
 	m_pPlayer->m_flNextAttack = gpGlobals->time + 1.0;
@@ -132,13 +131,7 @@ void CDeagle::PrimaryAttack()
 	if (m_iClip <= 0)
 	{
 		CLIENT_COMMAND(m_pPlayer->edict(), "-attack\n");
-	//	if (!m_fFireOnEmpty)
-	//		Reload( );
-	//	else
-	//		EMIT_SOUND(ENT(m_pPlayer->pev), CHAN_WEAPON, "weapons/357_cock1.wav", 0.8, ATTN_NORM);
-	//		m_flNextPrimaryAttack = gpGlobals->time + 0.15;
 		PlayEmptySound();
-
 		return;
 	}
 
@@ -151,7 +144,7 @@ void CDeagle::PrimaryAttack()
 	if( m_iClip == 1 )
 		SendWeaponAnim( DEAGLE_FIRE_EMPTY );
 	else
-		SendWeaponAnim( DEAGLE_FIRE1 );
+		SendWeaponAnim( DEAGLE_FIRE );
 
 	m_iClip--;
 
@@ -162,15 +155,6 @@ void CDeagle::PrimaryAttack()
 	if( m_pPlayer->LoudWeaponsRestricted )
 		m_pPlayer->FireLoudWeaponRestrictionEntity();
 
-//	switch(RANDOM_LONG(0,1))
-//	{
-//	case 0:
-//		EMIT_SOUND(ENT(m_pPlayer->pev), CHAN_WEAPON, "weapons/357_shot1.wav", RANDOM_FLOAT(0.8, 0.9), ATTN_NORM);
-//		break;
-//	case 1:
-//		EMIT_SOUND(ENT(m_pPlayer->pev), CHAN_WEAPON, "weapons/357_shot2.wav", RANDOM_FLOAT(0.8, 0.9), ATTN_NORM);
-//		break;
-//	}
 	PlayClientSound( m_pPlayer, WEAPON_DEAGLE );
 
 	UTIL_MakeVectors( m_pPlayer->pev->v_angle + m_pPlayer->pev->punchangle );
@@ -204,7 +188,6 @@ void CDeagle::PrimaryAttack()
 	vecShellVelocity, m_pPlayer->GetAbsAngles().y, SHELL_50AE, TE_BOUNCE_SHELL ); 
 }
 
-
 void CDeagle::Reload( void )
 {
 	CLIENT_COMMAND(m_pPlayer->edict(), "-reload\n");
@@ -215,12 +198,27 @@ void CDeagle::Reload( void )
 		DefaultReload( 7, DEAGLE_RELOAD, DEAGLE_RELOAD_TIME );
 }
 
-
 void CDeagle::WeaponIdle( void )
 {
 	ResetEmptySound( );
 
 	m_pPlayer->GetAutoaimVector( AUTOAIM_10DEGREES );
+}
+
+bool CDeagle::InspectWeapon( void )
+{
+	if( gpGlobals->time < m_flNextInspectTime )
+		return false;
+
+	if( m_iClip < DEAGLE_MAX_CLIP && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] )
+		return false;
+
+	// inspecting is allowed only if we can't reload:
+	// no ammo in the backpack, or the clip is full
+	SendWeaponAnim( DEAGLE_INSPECT );
+	m_flNextInspectTime = gpGlobals->time + 5.0f;
+
+	return true;
 }
 
 class CDeagleAmmo : public CBasePlayerAmmo

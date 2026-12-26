@@ -35,8 +35,7 @@ public:
 	BOOL Deploy( void );
 	void Reload( void );
 	void WeaponIdle( void );
-
-	bool ResetSilencer; // saverestore issues
+	bool InspectWeapon( void );
 };
 
 LINK_ENTITY_TO_CLASS( weapon_glock, CBeretta );
@@ -155,39 +154,13 @@ void CBeretta::GlockFire( float flSpread , float flCycleTime, BOOL fUseAutoAim )
 	EjectBrass ( m_pPlayer->EyePosition() + gpGlobals->v_up * -12 + gpGlobals->v_forward * 24 + gpGlobals->v_right * 6,
 	vecShellVelocity, m_pPlayer->GetAbsAngles().y, SHELL_9MM, TE_BOUNCE_SHELL ); 
 
-	// silenced
-	if (pev->body == 1)
-	{
-		m_pPlayer->m_iWeaponVolume = QUIET_GUN_VOLUME;
-		m_pPlayer->m_iWeaponFlash = DIM_GUN_FLASH;
+	m_pPlayer->m_iWeaponVolume = NORMAL_GUN_VOLUME;
+	m_pPlayer->m_iWeaponFlash = NORMAL_GUN_FLASH;
+	m_pPlayer->pev->effects |= EF_MUZZLEFLASH;
+	PlayClientSound( m_pPlayer, WEAPON_BERETTA );
 
-		switch(RANDOM_LONG(0,1))
-		{
-		case 0:
-			EMIT_SOUND(ENT(m_pPlayer->pev), CHAN_WEAPON, "weapons/pl_gun1.wav", RANDOM_FLOAT(0.9, 1.0), ATTN_NORM);
-			break;
-		case 1:
-			EMIT_SOUND(ENT(m_pPlayer->pev), CHAN_WEAPON, "weapons/pl_gun2.wav", RANDOM_FLOAT(0.9, 1.0), ATTN_NORM);
-			break;
-		}
-	}
-	else
-	{
-		// non-silenced
-		m_pPlayer->m_iWeaponVolume = NORMAL_GUN_VOLUME;
-		m_pPlayer->m_iWeaponFlash = NORMAL_GUN_FLASH;
-		m_pPlayer->pev->effects |= EF_MUZZLEFLASH;
-	//	switch( RANDOM_LONG(0,2) )
-	//	{
-	//	case 0: EMIT_SOUND_DYN(ENT(m_pPlayer->pev), CHAN_WEAPON, "weapons/pistol1.wav", RANDOM_FLOAT(0.92, 1.0), ATTN_NORM, 0, 90 + RANDOM_LONG(0,12)); break;
-	//	case 1: EMIT_SOUND_DYN(ENT(m_pPlayer->pev), CHAN_WEAPON, "weapons/pistol2.wav", RANDOM_FLOAT(0.92, 1.0), ATTN_NORM, 0, 90 + RANDOM_LONG(0,12)); break;
-	//	case 2: EMIT_SOUND_DYN(ENT(m_pPlayer->pev), CHAN_WEAPON, "weapons/pistol3.wav", RANDOM_FLOAT(0.92, 1.0), ATTN_NORM, 0, 90 + RANDOM_LONG(0,12)); break;
-	//	}
-		PlayClientSound( m_pPlayer, WEAPON_BERETTA );
-
-		if( m_pPlayer->LoudWeaponsRestricted )
-			m_pPlayer->FireLoudWeaponRestrictionEntity();
-	}
+	if( m_pPlayer->LoudWeaponsRestricted )
+		m_pPlayer->FireLoudWeaponRestrictionEntity();
 
 	Vector vecSrc = m_pPlayer->GetGunPosition( );
 	Vector vecAiming;
@@ -226,7 +199,7 @@ void CBeretta::GlockFire( float flSpread , float flCycleTime, BOOL fUseAutoAim )
 
 void CBeretta::Reload( void )
 {
-	int iResult;
+	int iResult = 0;
 
 	CLIENT_COMMAND(m_pPlayer->edict(), "-reload\n");
 
@@ -242,24 +215,7 @@ void CBeretta::Reload( void )
 }
 
 void CBeretta::WeaponIdle( void )
-{
-	if( !ResetSilencer )
-	{
-	//	SendWeaponAnim( BERETTA_IDLE1 );
-		ResetSilencer = true;
-	}
-	
-	if( m_pPlayer->LoudWeaponsRestricted && pev->body == 0 )
-	{
-		pev->body = 1;
-		SendWeaponAnim( BERETTA_IDLE1 );
-	}
-	else if( !m_pPlayer->LoudWeaponsRestricted && pev->body == 1 )
-	{
-		pev->body = 0;
-		SendWeaponAnim( BERETTA_IDLE1 );
-	}
-	
+{	
 	ResetEmptySound( );
 
 	m_pPlayer->GetAutoaimVector( AUTOAIM_10DEGREES );
@@ -268,27 +224,29 @@ void CBeretta::WeaponIdle( void )
 		return;
 
 	// only idle if the slid isn't back
-	if (m_iClip != 0)
+	if( m_iClip != 0 )
 	{
-		int iAnim;
-		float flRand = RANDOM_FLOAT(0, 1);
-		if (flRand <= 0.3 + 0 * 0.75)
-		{
-			iAnim = BERETTA_IDLE3;
-			m_flTimeWeaponIdle = gpGlobals->time + 49.0 / 16;
-		}
-		else if (flRand <= 0.6 + 0 * 0.875)
-		{
-			iAnim = BERETTA_IDLE1;
-			m_flTimeWeaponIdle = gpGlobals->time + 60.0 / 16.0;
-		}
-		else
-		{
-			iAnim = BERETTA_IDLE2;
-			m_flTimeWeaponIdle = gpGlobals->time + 40.0 / 16.0;
-		}
-		SendWeaponAnim( iAnim );
+		if( pev->sequence != BERETTA_IDLE )
+			SendWeaponAnim( BERETTA_IDLE );
+
+		m_flTimeWeaponIdle = gpGlobals->time + 5.0f;
 	}
+}
+
+bool CBeretta::InspectWeapon( void )
+{
+	if( gpGlobals->time < m_flNextInspectTime )
+		return false;
+
+	if( m_iClip < BERETTA_MAX_CLIP && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] )
+		return false;
+
+	// inspecting is allowed only if we can't reload:
+	// no ammo in the backpack, or the clip is full
+	SendWeaponAnim( BERETTA_INSPECT );
+	m_flNextInspectTime = gpGlobals->time + 5.0f;
+
+	return true;
 }
 
 class CBerettaAmmo : public CBasePlayerAmmo

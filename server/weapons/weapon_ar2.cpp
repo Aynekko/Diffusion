@@ -35,6 +35,7 @@ public:
 	int SecondaryAmmoIndex( void );
 	BOOL Deploy( void );
 	void WeaponIdle( void );
+	bool InspectWeapon( void );
 };
 
 LINK_ENTITY_TO_CLASS( weapon_ar2, C_AR2 );
@@ -287,6 +288,17 @@ void C_AR2::WeaponIdle( void )
 	SendWeaponAnim( AR2_IDLE );
 
 	m_flTimeWeaponIdle = gpGlobals->time + RANDOM_FLOAT ( 10, 15 );// how long till we do this again.
+}
+
+bool C_AR2::InspectWeapon( void )
+{
+	if( gpGlobals->time < m_flNextInspectTime )
+		return false;
+
+	SendWeaponAnim( AR2_INSPECT );
+	m_flNextInspectTime = gpGlobals->time + 5.0f;
+
+	return true;
 }
 
 

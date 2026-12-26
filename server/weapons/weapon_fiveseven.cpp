@@ -34,6 +34,7 @@ public:
 	BOOL Deploy( void );
 	void Reload( void );
 	void WeaponIdle( void );
+	bool InspectWeapon( void );
 };
 
 LINK_ENTITY_TO_CLASS( weapon_fiveseven, CWpnFiveSeven );
@@ -205,12 +206,31 @@ void CWpnFiveSeven::WeaponIdle( void )
 
 	m_pPlayer->GetAutoaimVector( AUTOAIM_10DEGREES );
 
-	if (m_flTimeWeaponIdle > gpGlobals->time)
+	if( m_flTimeWeaponIdle > gpGlobals->time || m_flNextInspectTime > gpGlobals->time )
 		return;
 
 	// only idle if the slid isn't back
-	if (m_iClip != 0)
-		SendWeaponAnim( WPN57_IDLE );
+	if( m_iClip != 0 )
+	{
+		if( pev->sequence != WPN57_IDLE )
+			SendWeaponAnim( WPN57_IDLE );
+	}
+}
+
+bool CWpnFiveSeven::InspectWeapon( void )
+{
+	if( gpGlobals->time < m_flNextInspectTime )
+		return false;
+
+	if( m_iClip < FIVESEVEN_MAX_CLIP && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] )
+		return false;
+
+	// inspecting is allowed only if we can't reload:
+	// no ammo in the backpack, or the clip is full
+	SendWeaponAnim( WPN57_INSPECT );
+	m_flNextInspectTime = gpGlobals->time + 5.0f;
+
+	return true;
 }
 
 class CWpnFiveSevenAmmo : public CBasePlayerAmmo

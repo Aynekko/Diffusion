@@ -37,6 +37,7 @@ public:
 	BOOL Deploy( void );
 	void Reload( void );
 	void WeaponIdle( void );
+	bool InspectWeapon( void );
 	void ResetZoom( void );
 	void CycleWeaponZoom( void );
 	void SetWeaponZoom( int iZoom );
@@ -253,6 +254,7 @@ void CSniperRifle::SetWeaponZoom( int iZoom )
 		WRITE_BYTE( WEAPON_SNIPER );
 		MESSAGE_END();
 		m_pPlayer->m_flFOV = SNIPER_MID_ZOOM;
+		SendWeaponAnim( SNIPER_IDLE );
 	}
 	else if( iZoom == 2 ) // zoom to max level (fov 10)
 	{
@@ -332,6 +334,25 @@ void CSniperRifle::WeaponIdle( void )
 //	SendWeaponAnim( ANIM_IDLE );
 
 //	m_flTimeWeaponIdle = gpGlobals->time + RANDOM_FLOAT( 10, 15 );// how long till we do this again.
+}
+
+bool CSniperRifle::InspectWeapon( void )
+{
+	if( gpGlobals->time < m_flNextInspectTime )
+		return false;
+
+	if( m_pPlayer->ZoomState > 0 )
+		return false;
+
+	if( m_iClip < SNIPER_MAX_CLIP && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] )
+		return false;
+
+	// inspecting is allowed only if we can't reload:
+	// no ammo in the backpack, or the clip is full
+	SendWeaponAnim( SNIPER_INSPECT );
+	m_flNextInspectTime = gpGlobals->time + 5.0f;
+
+	return true;
 }
 
 

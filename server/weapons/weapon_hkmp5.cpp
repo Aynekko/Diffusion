@@ -34,6 +34,7 @@ public:
 	BOOL Deploy( void );
 	void Reload( void );
 	void WeaponIdle( void );
+	bool InspectWeapon( void );
 };
 
 LINK_ENTITY_TO_CLASS( weapon_hkmp5, CWeaponHKMP5 );
@@ -137,17 +138,11 @@ void CWeaponHKMP5::PrimaryAttack()
 	if( m_pPlayer->LoudWeaponsRestricted )
 		m_pPlayer->FireLoudWeaponRestrictionEntity();
 
-	SendWeaponAnim( HKMP5_FIRE1 + RANDOM_LONG(0,2));
+	SendWeaponAnim( HKMP5_FIRE );
 
 	// player "shoot" animation
 	m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
 
-//	switch( RANDOM_LONG(0,2) )
-//	{
-//	case 0:	EMIT_SOUND_DYN(ENT(m_pPlayer->pev), CHAN_WEAPON, "weapons/mp5-1.wav", 1, ATTN_NORM, 0, 94 + RANDOM_LONG(0,0xf));	break;
-//	case 1:	EMIT_SOUND_DYN(ENT(m_pPlayer->pev), CHAN_WEAPON, "weapons/mp5-2.wav", 1, ATTN_NORM, 0, 94 + RANDOM_LONG(0,0xf));	break;
-//	case 2: EMIT_SOUND_DYN(ENT(m_pPlayer->pev), CHAN_WEAPON, "weapons/mp5-3.wav", 1, ATTN_NORM, 0, 94 + RANDOM_LONG(0,0xf));	break;
-//	}
 	PlayClientSound( m_pPlayer, WEAPON_HKMP5, 0, (m_iClip <= 12 ? m_iClip : 0) );
 
 	UTIL_MakeVectors( m_pPlayer->pev->v_angle + m_pPlayer->pev->punchangle );
@@ -220,16 +215,22 @@ void CWeaponHKMP5::Reload( void )
 void CWeaponHKMP5::WeaponIdle( void )
 {
 	ResetEmptySound( );
-/*
-	m_pPlayer->GetAutoaimVector( AUTOAIM_5DEGREES );
+}
 
-	if (m_flTimeWeaponIdle > gpGlobals->time)
-		return;
+bool CWeaponHKMP5::InspectWeapon( void )
+{
+	if( gpGlobals->time < m_flNextInspectTime )
+		return false;
 
-	SendWeaponAnim( HKMP5_IDLE );
+	if( m_iClip < MP5_MAX_CLIP && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] )
+		return false;
 
-	m_flTimeWeaponIdle = gpGlobals->time + RANDOM_FLOAT ( 10, 15 );// how long till we do this again.
-*/
+	// inspecting is allowed only if we can't reload:
+	// no ammo in the backpack, or the clip is full
+	SendWeaponAnim( HKMP5_INSPECT );
+	m_flNextInspectTime = gpGlobals->time + 5.0f;
+
+	return true;
 }
 
 class CHKMP5AmmoClip : public CBasePlayerAmmo

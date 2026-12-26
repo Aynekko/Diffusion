@@ -21,6 +21,7 @@ public:
 	BOOL Deploy();
 	void Reload( void );
 	void WeaponIdle( void );
+	bool InspectWeapon( void );
 	int m_fInReload;
 	float m_flNextReload;
 
@@ -371,4 +372,18 @@ void CShotgunXM::WeaponIdle( void )
 			SendWeaponAnim( iAnim );*/
 		}
 	}
+}
+
+bool CShotgunXM::InspectWeapon( void )
+{
+	if( gpGlobals->time < m_flNextInspectTime )
+		return false;
+
+	if( m_fInReload )
+		return false;
+
+	SendWeaponAnim( SHOTGUNXM_INSPECT );
+	m_flNextInspectTime = gpGlobals->time + 5.0f;
+
+	return true;
 }

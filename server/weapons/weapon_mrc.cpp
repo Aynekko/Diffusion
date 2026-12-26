@@ -36,6 +36,7 @@ public:
 	BOOL Deploy( void );
 	void Reload( void );
 	void WeaponIdle( void );
+	bool InspectWeapon( void );
 };
 
 LINK_ENTITY_TO_CLASS( weapon_mrc, CMRC );
@@ -159,17 +160,11 @@ void CMRC::PrimaryAttack()
 	if( m_pPlayer->LoudWeaponsRestricted )
 		m_pPlayer->FireLoudWeaponRestrictionEntity();
 
-	SendWeaponAnim( MRC_FIRE1 + RANDOM_LONG(0,2));
+	SendWeaponAnim( MRC_FIRE );
 
 	// player "shoot" animation
 	m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
 
-//	switch( RANDOM_LONG(0,2) )
-//	{
-//	case 0:	EMIT_SOUND_DYN(ENT(m_pPlayer->pev), CHAN_WEAPON, "weapons/hks1.wav", 1, ATTN_NORM, 0, 94 + RANDOM_LONG(0,0xf));	break;
-//	case 1:	EMIT_SOUND_DYN(ENT(m_pPlayer->pev), CHAN_WEAPON, "weapons/hks2.wav", 1, ATTN_NORM, 0, 94 + RANDOM_LONG(0,0xf));	break;
-//	case 2: EMIT_SOUND_DYN(ENT(m_pPlayer->pev), CHAN_WEAPON, "weapons/hks3.wav", 1, ATTN_NORM, 0, 94 + RANDOM_LONG(0,0xf));	break;
-//	}
 	PlayClientSound( m_pPlayer, WEAPON_MRC, 0, (m_iClip <= 15 ? m_iClip : 0) );
 
 	UTIL_MakeVectors( m_pPlayer->pev->v_angle + m_pPlayer->pev->punchangle );
@@ -287,29 +282,22 @@ void CMRC::Reload( void )
 void CMRC::WeaponIdle( void )
 {
 	ResetEmptySound( );
+}
 
-	m_pPlayer->GetAutoaimVector( AUTOAIM_5DEGREES );
-	/*
-	if (m_flTimeWeaponIdle > gpGlobals->time)
-		return;
+bool CMRC::InspectWeapon( void )
+{
+	if( gpGlobals->time < m_flNextInspectTime )
+		return false;
 
-	int iAnim;
-	switch ( RANDOM_LONG( 0, 1 ) )
-	{
-	case 0:	
-		iAnim = MRC_LONGIDLE;
-		break;
-	
-	default:
-	case 1:
-		iAnim = MRC_IDLE1;
-		break;
-	}
+	if( m_iClip < MRC_MAX_CLIP && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] )
+		return false;
 
-	SendWeaponAnim( iAnim );
+	// inspecting is allowed only if we can't reload:
+	// no ammo in the backpack, or the clip is full
+	SendWeaponAnim( MRC_INSPECT );
+	m_flNextInspectTime = gpGlobals->time + 5.0f;
 
-	m_flTimeWeaponIdle = gpGlobals->time + RANDOM_FLOAT ( 10, 15 );// how long till we do this again.
-	*/
+	return true;
 }
 
 class CMRCAmmoClip : public CBasePlayerAmmo
@@ -360,7 +348,7 @@ class CMRCChainammo : public CBasePlayerAmmo
 	}
 	BOOL AddAmmo( CBaseEntity *pOther ) 
 	{ 
-		int bResult = (pOther->GiveAmmo( AMMO_CHAINBOX_GIVE, g_WpnAmmo[WEAPON_MRC], MRC_MAX_CARRY ) != -1);
+		int bResult = (pOther->GiveAmmo( AMMO_CHAINBOX_GIVE, g_WpnAmmo[WEAPON_MRC], MRC_MAX_CARRY ) != -1) ? 1 : 0;
 
 		if (bResult)
 		//	EMIT_SOUND(ENT(pev), CHAN_ITEM, "items/9mmclip1.wav", 1, ATTN_NORM);

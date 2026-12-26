@@ -52,7 +52,7 @@ bool CheckForLocalWeaponShootAnimation( int seq )
 		else if( seq == HKMP5_DRAW ) // caught deploy anim!
 			localanim_NextPAttackTime = tr.time + HKMP5_DEPLOY_TIME;
 
-		if( seq < HKMP5_FIRE1 ) // only interested in FIRE animations
+		if( seq != HKMP5_FIRE ) // only interested in FIRE animations
 			return false;
 		else
 			return true;
@@ -63,7 +63,7 @@ bool CheckForLocalWeaponShootAnimation( int seq )
 		else if( seq == MRC_DEPLOY ) // caught deploy anim!
 			localanim_NextPAttackTime = localanim_NextSAttackTime = tr.time + MRC_DEPLOY_TIME;
 
-		if( seq < MRC_FIRE1 && seq != MRC_LAUNCH ) // only interested in FIRE animations
+		if( seq != MRC_FIRE && seq != MRC_LAUNCH ) // only interested in FIRE animations
 			return false;
 		else
 			return true;
@@ -93,12 +93,12 @@ bool CheckForLocalWeaponShootAnimation( int seq )
 	case WEAPON_CROSSBOW:
 		if( seq == CROSSBOW_RELOAD ) // caught reload anim!
 			localanim_NextPAttackTime = tr.time + CROSSBOW_RELOAD_TIME;
-		else if( seq == CROSSBOW_DRAW1 || seq == CROSSBOW_DRAW2 ) // caught deploy anim! // FIXME - bNeedPump is not accounted here...
+		else if( seq == CROSSBOW_DRAW || seq == CROSSBOW_DRAW_EMPTY ) // caught deploy anim! // FIXME - bNeedPump is not accounted here...
 			localanim_NextPAttackTime = tr.time + DEFAULT_DEPLOY_TIME;
-		else if( seq == CROSSBOW_FIRE2 ) // caught drawback anim!
+		else if( seq == CROSSBOW_BOLTBACK ) // caught drawback anim!
 			localanim_NextPAttackTime = tr.time + CROSSBOW_PUMP_TIME;
 
-		if( seq != CROSSBOW_FIRE1 ) // only interested in FIRE animations
+		if( seq != CROSSBOW_FIRE || seq != CROSSBOW_FIRELAST ) // only interested in FIRE animations
 			return false;
 		else
 			return true;
@@ -111,7 +111,7 @@ bool CheckForLocalWeaponShootAnimation( int seq )
 		else if( seq == DEAGLE_DRAW ) // caught deploy anim!
 			localanim_NextPAttackTime = tr.time + DEAGLE_DEPLOY_TIME;
 
-		if( seq != DEAGLE_FIRE1 && seq != DEAGLE_FIRE_EMPTY ) // only interested in FIRE animations
+		if( seq != DEAGLE_FIRE && seq != DEAGLE_FIRE_EMPTY ) // only interested in FIRE animations
 			return false;
 		else
 			return true;
@@ -285,7 +285,7 @@ void V_LocalWeaponAnimations( struct ref_params_s *pparams )
 	case WEAPON_HKMP5:
 		if( Attack1 && !Underwater )
 		{
-			WeaponAnim( RANDOM_LONG( HKMP5_FIRE1, HKMP5_FIRE3 ), 0 );
+			WeaponAnim( HKMP5_FIRE, 0 );
 			switch( RANDOM_LONG( 0, 2 ) )
 			{
 			case 0: gEngfuncs.pEventAPI->EV_PlaySound( player->index, player->origin, CHAN_WEAPON, "weapons/mp5-1.wav", VOL_NORM, 0.6, 0, RANDOM_LONG( 98, 103 ) ); break;
@@ -300,7 +300,7 @@ void V_LocalWeaponAnimations( struct ref_params_s *pparams )
 	case WEAPON_MRC:
 		if( Attack1 && !Underwater )
 		{
-			WeaponAnim( RANDOM_LONG( MRC_FIRE1, MRC_FIRE3 ), 0 );
+			WeaponAnim( MRC_FIRE, 0 );
 			switch( RANDOM_LONG( 0, 2 ) )
 			{
 			case 0: gEngfuncs.pEventAPI->EV_PlaySound( player->index, player->origin, CHAN_WEAPON, "weapons/hks1.wav", VOL_NORM, 0.6, 0, RANDOM_LONG( 98, 103 ) ); break;
@@ -364,9 +364,9 @@ void V_LocalWeaponAnimations( struct ref_params_s *pparams )
 		if( Attack1 )
 		{
 			if( CurrentPAmmoClip == 1 ) // last bolt
-				WeaponAnim( CROSSBOW_FIRE3, 0 );
+				WeaponAnim( CROSSBOW_FIRELAST, 0 );
 			else
-				WeaponAnim( CROSSBOW_FIRE1, 0 );
+				WeaponAnim( CROSSBOW_FIRE, 0 );
 			gEngfuncs.pEventAPI->EV_PlaySound( player->index, player->origin, CHAN_WEAPON, "weapons/xbow_shoot.wav", VOL_NORM, 0.6, 0, RANDOM_LONG( 98, 103 ) );
 			localanim_NextPAttackTime = tr.time + CROSSBOW_NEXT_PA_TIME + 1.0f; // extended to make room for drawback animation
 		}
@@ -377,7 +377,7 @@ void V_LocalWeaponAnimations( struct ref_params_s *pparams )
 			if( CurrentPAmmoClip == 1 ) // last bullet
 				WeaponAnim( DEAGLE_FIRE_EMPTY, 0 );
 			else
-				WeaponAnim( DEAGLE_FIRE1, 0 );
+				WeaponAnim( DEAGLE_FIRE, 0 );
 			gEngfuncs.pEventAPI->EV_PlaySound( player->index, player->origin, CHAN_WEAPON, "weapons/deagle_shot1.wav", VOL_NORM, 0.6, 0, RANDOM_LONG( 98, 103 ) );
 			localanim_NextPAttackTime = tr.time + DEAGLE_NEXT_PA_TIME;
 			R_MakeWeaponShake( WEAPON_DEAGLE, 0, true );

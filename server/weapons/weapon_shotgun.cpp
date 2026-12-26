@@ -41,6 +41,7 @@ public:
 	BOOL Deploy( );
 	void Reload( void );
 	void WeaponIdle( void );
+	bool InspectWeapon( void );
 	int m_fInReload;
 	float m_flNextReload;
 	int PostShell; // diffusion - this value will decide whether to eject 1 or 2 shells
@@ -531,6 +532,20 @@ void CShotgun::WeaponIdle( void )
 			}
 		}
 	}
+}
+
+bool CShotgun::InspectWeapon( void )
+{
+	if( gpGlobals->time < m_flNextInspectTime )
+		return false;
+
+	if( m_fInReload )
+		return false;
+
+	SendWeaponAnim( SHOTGUN_INSPECT );
+	m_flNextInspectTime = gpGlobals->time + 5.0f;
+
+	return true;
 }
 
 class CShotgunAmmo : public CBasePlayerAmmo
