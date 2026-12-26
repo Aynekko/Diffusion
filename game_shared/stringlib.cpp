@@ -71,7 +71,7 @@ bool Q_isdigit( const char *str )
 {
 	if( str && *str )
 	{
-		while( isdigit( *str )) str++;
+		while( isdigit( (unsigned char)*str ) ) str++;
 		if( !*str ) return true;
 	}
 	return false;
@@ -306,34 +306,30 @@ float Q_atof( const char *str )
 
 void Q_atov( float *vec, const char *str, size_t siz )
 {
-	const char *pstr, *pfront;
-	int	j;
-
 	memset( vec, 0, sizeof( *vec ) * siz );
-	pstr = pfront = str;
+	if( !str ) return;
 
-	for( j = 0; j < siz; j++ )
+	for( size_t j = 0; j < siz; j++ )
 	{
-		vec[j] = Q_atof( pfront );
-		// valid separator is space
-		while( *pstr && *pstr != ' ' )
-			pstr++;
-		if( !*pstr ) break;
-		pstr++;
-		pfront = pstr;
+		while( *str == ' ' ) str++;
+		if( !*str ) break;
+
+		vec[j] = Q_atof( str );
+
+		while( *str && *str != ' ' ) str++;
 	}
 }
 
 char *Q_strchr( const char *s, char c )
 {
-	int	len = Q_strlen( s );
+	if( !s ) return NULL;
 
-	while( len-- )
+	for( ; *s; s++ )
 	{
-		if( *++s == c )
+		if( *s == c )
 			return (char *)s;
 	}
-	return 0;
+	return NULL;
 }
 
 char *Q_strrchr( const char *s, char c )
@@ -365,8 +361,8 @@ int Q_strnicmp( const char *s1, const char *s2, int n )
 	do {
 		if( !n-- ) return 0; // strings are equal until end point
 
-		c1 = *s1++;
-		c2 = *s2++;
+		c1 = (unsigned char)*s1++;
+		c2 = (unsigned char)*s2++;
 		
 		if( c1 != c2 )
 		{
@@ -382,7 +378,7 @@ int Q_strnicmp( const char *s1, const char *s2, int n )
 
 int Q_strncmp( const char *s1, const char *s2, int n )
 {
-	int		c1, c2;
+	int c1, c2;
 
 	if( s1 == NULL )
 	{
@@ -393,11 +389,12 @@ int Q_strncmp( const char *s1, const char *s2, int n )
 		return 1;
 	
 	do {
-		c1 = *s1++;
-		c2 = *s2++;
-
 		// strings are equal until end point
 		if( !n-- ) return 0;
+
+		c1 = (unsigned char)*s1++;
+		c2 = (unsigned char)*s2++;
+
 		if( c1 != c2 ) return c1 < c2 ? -1 : 1;
 
 	} while( c1 );
@@ -456,6 +453,8 @@ char *Q_stristr( const char *string, const char *string2 )
 
 int Q_vsnprintf( char *buffer, size_t buffersize, const char *format, va_list args )
 {
+	if( !buffersize ) return -1;
+
 	int result = vsnprintf( buffer, buffersize, format, args );
 
 	if( result < 0 || result >= buffersize )
