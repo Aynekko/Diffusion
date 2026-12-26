@@ -726,3 +726,35 @@ inline bool UTIL_SoundExists( char *filename )
 		return true;
 	return false;
 }
+
+// folder is relative to sound/, for example "weapons/g36c"
+// does not include subfolders!
+inline void PRECACHE_SOUND_FOLDER( const char *folder )
+{
+	static const char *extensions[] = { "wav", "mp3" };
+
+	if( !g_physfuncs.pfnGetFilesList )
+	{
+		ALERT( at_error, "PRECACHE_SOUND_FOLDER: pfnGetFilesList is not available\n" );
+		return;
+	}
+
+	for( int i = 0; i < 2; i++ )
+	{
+		char pattern[256];
+		Q_snprintf( pattern, sizeof( pattern ), "sound/%s/*.%s", folder, extensions[i] );
+
+		int numFiles = 0;
+		char **files = g_physfuncs.pfnGetFilesList( pattern, &numFiles, FALSE );
+
+		for( int j = 0; j < numFiles; j++ )
+		{
+			const char *name = files[j];
+
+			if( !Q_strnicmp( name, "sound/", 6 ) )
+				name += 6;
+
+			PRECACHE_SOUND( name );
+		}
+	}
+}

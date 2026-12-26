@@ -1453,61 +1453,16 @@ void ClientPrecache( void )
 	// setup precaches always needed
 	PRECACHE_SOUND("player/sprayer.wav");			// spray paint sound for PreAlpha
 	
-	PRECACHE_SOUND("player/fallpain1.wav");		
+	PRECACHE_SOUND("player/fallpain1.wav");	
 	PRECACHE_SOUND("player/fallpain2.wav");
 	
-	PRECACHE_SOUND("footsteps/step1.wav");		// walk on concrete
-	PRECACHE_SOUND("footsteps/step2.wav");
-	PRECACHE_SOUND("footsteps/step3.wav");
-	PRECACHE_SOUND("footsteps/step4.wav");
-	PRECACHE_SOUND("footsteps/step5.wav");
-	PRECACHE_SOUND("footsteps/step6.wav");
-
-	PRECACHE_SOUND("footsteps/metal1.wav");		// walk on metal
-	PRECACHE_SOUND("footsteps/metal2.wav");
-	PRECACHE_SOUND("footsteps/metal3.wav");
-	PRECACHE_SOUND("footsteps/metal4.wav");
-
-	PRECACHE_SOUND("footsteps/dirt1.wav");		// walk on dirt
-	PRECACHE_SOUND("footsteps/dirt2.wav");
-	PRECACHE_SOUND("footsteps/dirt3.wav");
-	PRECACHE_SOUND("footsteps/dirt4.wav");
-
-	PRECACHE_SOUND("footsteps/duct1.wav");		// walk in duct
-	PRECACHE_SOUND("footsteps/duct2.wav");
-	PRECACHE_SOUND("footsteps/duct3.wav");
-	PRECACHE_SOUND("footsteps/duct4.wav");
-
-	PRECACHE_SOUND("footsteps/grate1.wav");		// walk on grate
-	PRECACHE_SOUND("footsteps/grate2.wav");
-	PRECACHE_SOUND("footsteps/grate3.wav");
-	PRECACHE_SOUND("footsteps/grate4.wav");
-
-	PRECACHE_SOUND("footsteps/slosh1.wav");		// walk in shallow water
-	PRECACHE_SOUND("footsteps/slosh2.wav");
-	PRECACHE_SOUND("footsteps/slosh3.wav");
-	PRECACHE_SOUND("footsteps/slosh4.wav");
-
-	PRECACHE_SOUND("footsteps/tile1.wav");		// walk on tile
-	PRECACHE_SOUND("footsteps/tile2.wav");
-	PRECACHE_SOUND("footsteps/tile3.wav");
-	PRECACHE_SOUND("footsteps/tile4.wav");
-	PRECACHE_SOUND("footsteps/tile5.wav");
+	PRECACHE_SOUND_FOLDER( "footsteps" );
 
 	PRECACHE_SOUND("player/pl_swim1.wav");		// breathe bubbles
 	PRECACHE_SOUND("player/pl_swim2.wav");
 	PRECACHE_SOUND("player/pl_swim3.wav");
 	PRECACHE_SOUND("player/pl_swim4.wav");
 
-	PRECACHE_SOUND("footsteps/ladder1.wav");	// climb ladder rung
-	PRECACHE_SOUND("footsteps/ladder2.wav");
-	PRECACHE_SOUND("footsteps/ladder3.wav");
-	PRECACHE_SOUND("footsteps/ladder4.wav");
-
-	PRECACHE_SOUND("footsteps/wade1.wav");		// wade in water
-	PRECACHE_SOUND("footsteps/wade2.wav");
-	PRECACHE_SOUND("footsteps/wade3.wav");
-	PRECACHE_SOUND("footsteps/wade4.wav");
 //------------------------------------------------------------------------------------
 	// diffusion additions - more step sounds
 
@@ -1521,78 +1476,8 @@ void ClientPrecache( void )
 	PRECACHE_SOUND("player/water_out3.wav");
 //	PRECACHE_SOUND( "player/fling_whoosh.wav" );
 
-	PRECACHE_SOUND("footsteps/wood1.wav");
-	PRECACHE_SOUND("footsteps/wood2.wav");
-	PRECACHE_SOUND("footsteps/wood3.wav");
-	PRECACHE_SOUND("footsteps/wood4.wav");
-	PRECACHE_SOUND("footsteps/wood5.wav");
-	PRECACHE_SOUND("footsteps/wood6.wav");
-
-	PRECACHE_SOUND("footsteps/snow1.wav");
-	PRECACHE_SOUND("footsteps/snow2.wav");
-	PRECACHE_SOUND("footsteps/snow3.wav");
-	PRECACHE_SOUND("footsteps/snow4.wav");
-	PRECACHE_SOUND("footsteps/snow5.wav");
-	PRECACHE_SOUND("footsteps/snow6.wav");
-
-	PRECACHE_SOUND("footsteps/carpet1.wav");
-	PRECACHE_SOUND("footsteps/carpet2.wav");
-	PRECACHE_SOUND("footsteps/carpet3.wav");
-	PRECACHE_SOUND("footsteps/carpet4.wav");
-	PRECACHE_SOUND("footsteps/carpet5.wav");
-	PRECACHE_SOUND("footsteps/carpet6.wav");
-
-	PRECACHE_SOUND("footsteps/grass1.wav");
-	PRECACHE_SOUND("footsteps/grass2.wav");
-	PRECACHE_SOUND("footsteps/grass3.wav");
-	PRECACHE_SOUND("footsteps/grass4.wav");
-	PRECACHE_SOUND("footsteps/grass5.wav");
-	PRECACHE_SOUND("footsteps/grass6.wav");
-
-	PRECACHE_SOUND("footsteps/gravel1.wav");
-	PRECACHE_SOUND("footsteps/gravel2.wav");
-	PRECACHE_SOUND("footsteps/gravel3.wav");
-	PRECACHE_SOUND("footsteps/gravel4.wav");
-	PRECACHE_SOUND("footsteps/gravel5.wav");
-	PRECACHE_SOUND("footsteps/gravel6.wav");
-
-	PRECACHE_SOUND("footsteps/glass1.wav");
-	PRECACHE_SOUND("footsteps/glass2.wav");
-	PRECACHE_SOUND("footsteps/glass3.wav");
-	PRECACHE_SOUND("footsteps/glass4.wav");
-	PRECACHE_SOUND("footsteps/glass5.wav");
-	PRECACHE_SOUND("footsteps/glass6.wav");
-
-	PRECACHE_SOUND( "footsteps/ladder_wood1.wav" );
-	PRECACHE_SOUND( "footsteps/ladder_wood2.wav" );
-	PRECACHE_SOUND( "footsteps/ladder_wood3.wav" );
-	PRECACHE_SOUND( "footsteps/ladder_wood4.wav" );
-
 	// new hit sounds
-	PRECACHE_SOUND("hits/glass1.wav");
-	PRECACHE_SOUND("hits/glass2.wav");
-	PRECACHE_SOUND("hits/glass3.wav");
-	PRECACHE_SOUND("hits/glass4.wav");
-
-	PRECACHE_SOUND("hits/concrete1.wav");
-	PRECACHE_SOUND("hits/concrete2.wav");
-	PRECACHE_SOUND("hits/concrete3.wav");
-	PRECACHE_SOUND("hits/concrete4.wav");
-
-	PRECACHE_SOUND("hits/metal1.wav");
-	PRECACHE_SOUND("hits/metal2.wav");
-	PRECACHE_SOUND("hits/metal3.wav");
-	PRECACHE_SOUND("hits/metal4.wav");
-
-	PRECACHE_SOUND("hits/dirt1.wav");
-	PRECACHE_SOUND("hits/dirt2.wav");
-	PRECACHE_SOUND("hits/dirt3.wav");
-	PRECACHE_SOUND("hits/dirt4.wav");
-
-	PRECACHE_SOUND("hits/wood1.wav");
-	PRECACHE_SOUND("hits/wood2.wav");
-	PRECACHE_SOUND("hits/wood3.wav");
-	PRECACHE_SOUND("hits/wood4.wav");
+	PRECACHE_SOUND_FOLDER( "hits" );
 
 	PRECACHE_SOUND("player/dash.wav");
 	PRECACHE_SOUND( "player/dash_underwater.wav" );
@@ -1705,6 +1590,9 @@ void ClientPrecache( void )
 	PRECACHE_SOUND( "server/snd_megakill.wav" );
 	PRECACHE_SOUND("server/snd_ultrakill.wav" );
 	PRECACHE_SOUND( "server/snd_monsterkill.wav" );
+
+	// weapon inspect sounds
+	PRECACHE_SOUND_FOLDER( "physics/cloth" );
 }
 
 /*

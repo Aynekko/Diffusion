@@ -282,10 +282,11 @@ void C_AR2::WeaponIdle( void )
 
 	m_pPlayer->GetAutoaimVector( AUTOAIM_5DEGREES );
 
-	if (m_flTimeWeaponIdle > gpGlobals->time)
+	if( m_flTimeWeaponIdle > gpGlobals->time || m_flNextInspectTime > gpGlobals->time )
 		return;
 
-	SendWeaponAnim( AR2_ANIM_IDLE );
+	if( pev->sequence != AR2_ANIM_IDLE )
+		SendWeaponAnim( AR2_ANIM_IDLE );
 
 	m_flTimeWeaponIdle = gpGlobals->time + RANDOM_FLOAT ( 10, 15 );// how long till we do this again.
 }
@@ -296,7 +297,7 @@ bool C_AR2::InspectWeapon( void )
 		return false;
 
 	SendWeaponAnim( AR2_ANIM_INSPECT );
-	m_flNextInspectTime = gpGlobals->time + 5.0f;
+	m_flNextInspectTime = gpGlobals->time + 6.0f;
 
 	return true;
 }

@@ -363,10 +363,10 @@ int Q_strnicmp( const char *s1, const char *s2, int n )
 		return 1;
 
 	do {
+		if( !n-- ) return 0; // strings are equal until end point
+
 		c1 = *s1++;
 		c2 = *s2++;
-
-		if( !n-- ) return 0; // strings are equal until end point
 		
 		if( c1 != c2 )
 		{

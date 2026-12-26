@@ -101,6 +101,9 @@ void CShotgun::Precache( void )
 	
 	PRECACHE_SOUND ("weapons/357_cock1.wav"); // gun empty sound
 	PRECACHE_SOUND( "weapons/shotgun_pump.wav" );
+	// inspect sounds
+	PRECACHE_SOUND( "weapons/shotgun_inspect_pump1.wav" );
+	PRECACHE_SOUND( "weapons/shotgun_inspect_pump2.wav" );
 }
 
 int CShotgun::AddToPlayer( CBasePlayer *pPlayer )

@@ -773,12 +773,6 @@ void CWorld :: Precache( void )
 	
 	PRECACHE_MODEL( "models/hgibs.mdl" );
 	PRECACHE_MODEL( "models/agibs.mdl" );
-
-	PRECACHE_SOUND ("hits/ric1.wav");
-	PRECACHE_SOUND ("hits/ric2.wav");
-	PRECACHE_SOUND ("hits/ric3.wav");
-	PRECACHE_SOUND ("hits/ric4.wav");
-	PRECACHE_SOUND ("hits/ric5.wav");
 //
 // Setup light animation tables. 'a' is total darkness, 'z' is maxbright.
 //
