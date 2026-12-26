@@ -143,7 +143,7 @@ BOOL CSniperRifle::Deploy()
 	m_flTimeWeaponIdle = gpGlobals->time + 5.0;
 	m_flNextPrimaryAttack = gpGlobals->time + SNIPER_DEPLOY_TIME;
 	m_flNextSecondaryAttack = gpGlobals->time + SNIPER_DEPLOY_TIME;
-	return DefaultDeploy( "models/weapons/v_sniper.mdl", "models/weapons/p_sniper.mdl", SNIPER_DRAW, "bow" );
+	return DefaultDeploy( "models/weapons/v_sniper.mdl", "models/weapons/p_sniper.mdl", SNIPER_ANIM_DRAW, "bow" );
 }
 
 void CSniperRifle::PrimaryAttack()
@@ -177,7 +177,7 @@ void CSniperRifle::PrimaryAttack()
 	if( m_pPlayer->LoudWeaponsRestricted )
 		m_pPlayer->FireLoudWeaponRestrictionEntity();
 
-	SendWeaponAnim( SNIPER_SHOOT );
+	SendWeaponAnim( SNIPER_ANIM_SHOOT );
 
 	// player "shoot" animation
 	m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
@@ -254,7 +254,7 @@ void CSniperRifle::SetWeaponZoom( int iZoom )
 		WRITE_BYTE( WEAPON_SNIPER );
 		MESSAGE_END();
 		m_pPlayer->m_flFOV = SNIPER_MID_ZOOM;
-		SendWeaponAnim( SNIPER_IDLE );
+		SendWeaponAnim( SNIPER_ANIM_IDLE );
 	}
 	else if( iZoom == 2 ) // zoom to max level (fov 10)
 	{
@@ -317,9 +317,9 @@ void CSniperRifle::Reload( void )
 		ResetZoom();
 
 	if( !m_iClip )
-		DefaultReload( SNIPER_MAX_CLIP, SNIPER_RELOAD_EMPTY, SNIPER_RELOADEMPTY_TIME );
+		DefaultReload( SNIPER_MAX_CLIP, SNIPER_ANIM_RELOAD_EMPTY, SNIPER_RELOADEMPTY_TIME );
 	else
-		DefaultReload( SNIPER_MAX_CLIP, SNIPER_RELOAD, SNIPER_RELOAD_TIME );
+		DefaultReload( SNIPER_MAX_CLIP, SNIPER_ANIM_RELOAD, SNIPER_RELOAD_TIME );
 }
 
 void CSniperRifle::WeaponIdle( void )
@@ -349,7 +349,7 @@ bool CSniperRifle::InspectWeapon( void )
 
 	// inspecting is allowed only if we can't reload:
 	// no ammo in the backpack, or the clip is full
-	SendWeaponAnim( SNIPER_INSPECT );
+	SendWeaponAnim( SNIPER_ANIM_INSPECT );
 	m_flNextInspectTime = gpGlobals->time + 5.0f;
 
 	return true;

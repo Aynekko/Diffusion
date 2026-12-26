@@ -119,7 +119,7 @@ BOOL CWeaponG36C::Deploy( )
 {
 	m_flTimeWeaponIdle = gpGlobals->time + 5.0;
 	m_flNextPrimaryAttack = m_flNextSecondaryAttack = gpGlobals->time + G36C_DEPLOY_TIME;
-	return DefaultDeploy( "models/weapons/v_g36c.mdl", "models/weapons/p_g36c.mdl", G36C_DRAW, "mp5" );
+	return DefaultDeploy( "models/weapons/v_g36c.mdl", "models/weapons/p_g36c.mdl", G36C_ANIM_DRAW, "mp5" );
 }
 
 void CWeaponG36C::Holster( void )
@@ -171,7 +171,7 @@ void CWeaponG36C::PrimaryAttack()
 
 	m_pPlayer->pev->effects |= EF_MUZZLEFLASH;
 
-	SendWeaponAnim( G36C_SHOOT );
+	SendWeaponAnim( G36C_ANIM_SHOOT );
 
 	// player "shoot" animation
 	m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
@@ -254,7 +254,7 @@ void CWeaponG36C::SetWeaponZoom( int iZoom )
 		WRITE_BYTE( WEAPON_G36C );
 		MESSAGE_END();
 		m_pPlayer->m_flFOV = G36C_MAX_ZOOM;
-		SendWeaponAnim( G36C_IDLE ); // set this, to prevent crosshair from drifting because of active "inspect" or other animations
+		SendWeaponAnim( G36C_ANIM_IDLE ); // set this, to prevent crosshair from drifting because of active "inspect" or other animations
 	}
 }
 
@@ -298,9 +298,9 @@ void CWeaponG36C::Reload( void )
 	int result = 0;
 
 	if( !m_iClip )
-		result = DefaultReload( 30, G36C_RELOAD_EMPTY, G36C_RELOADEMPTY_TIME );
+		result = DefaultReload( 30, G36C_ANIM_RELOAD_EMPTY, G36C_RELOADEMPTY_TIME );
 	else
-		result = DefaultReload( 30, G36C_RELOAD, G36C_RELOAD_TIME );
+		result = DefaultReload( 30, G36C_ANIM_RELOAD, G36C_RELOAD_TIME );
 
 	// reset zoom only if we can actually reload
 	if( result && m_fInZoom )
@@ -329,7 +329,7 @@ bool CWeaponG36C::InspectWeapon( void )
 
 	// inspecting is allowed only if we can't reload:
 	// no ammo in the backpack, or the clip is full
-	SendWeaponAnim( G36C_INSPECT );
+	SendWeaponAnim( G36C_ANIM_INSPECT );
 	m_flNextInspectTime = gpGlobals->time + 5.0f;
 
 	return true;

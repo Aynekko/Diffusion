@@ -100,7 +100,7 @@ BOOL CBeretta::Deploy( )
 
 	m_flTimeWeaponIdle = gpGlobals->time + 5.0;
 	m_flNextPrimaryAttack = m_flNextSecondaryAttack = gpGlobals->time + BERETTA_DEPLOY_TIME;
-	return DefaultDeploy( "models/weapons/v_beretta.mdl", "models/weapons/p_beretta.mdl", BERETTA_DRAW, "onehanded" );
+	return DefaultDeploy( "models/weapons/v_beretta.mdl", "models/weapons/p_beretta.mdl", BERETTA_ANIM_DRAW, "onehanded" );
 }
 
 void CBeretta::SecondaryAttack( void )
@@ -138,9 +138,9 @@ void CBeretta::GlockFire( float flSpread , float flCycleTime, BOOL fUseAutoAim )
 	m_iClip--;
 
 	if (m_iClip != 0)
-		SendWeaponAnim( BERETTA_SHOOT );
+		SendWeaponAnim( BERETTA_ANIM_SHOOT );
 	else
-		SendWeaponAnim( BERETTA_SHOOT_EMPTY );
+		SendWeaponAnim( BERETTA_ANIM_SHOOT_EMPTY );
 
 	// player "shoot" animation
 	m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
@@ -204,9 +204,9 @@ void CBeretta::Reload( void )
 	CLIENT_COMMAND(m_pPlayer->edict(), "-reload\n");
 
 	if (m_iClip == 0)
-		iResult = DefaultReload( BERETTA_MAX_CLIP, BERETTA_RELOAD, BERETTA_RELOADEMPTY_TIME );
+		iResult = DefaultReload( BERETTA_MAX_CLIP, BERETTA_ANIM_RELOAD, BERETTA_RELOADEMPTY_TIME );
 	else
-		iResult = DefaultReload( BERETTA_MAX_CLIP, BERETTA_RELOAD_NOT_EMPTY, BERETTA_RELOAD_TIME );
+		iResult = DefaultReload( BERETTA_MAX_CLIP, BERETTA_ANIM_RELOAD_NOT_EMPTY, BERETTA_RELOAD_TIME );
 
 	if (iResult)
 	{
@@ -226,8 +226,8 @@ void CBeretta::WeaponIdle( void )
 	// only idle if the slid isn't back
 	if( m_iClip != 0 )
 	{
-		if( pev->sequence != BERETTA_IDLE )
-			SendWeaponAnim( BERETTA_IDLE );
+		if( pev->sequence != BERETTA_ANIM_IDLE )
+			SendWeaponAnim( BERETTA_ANIM_IDLE );
 
 		m_flTimeWeaponIdle = gpGlobals->time + 5.0f;
 	}
@@ -243,7 +243,7 @@ bool CBeretta::InspectWeapon( void )
 
 	// inspecting is allowed only if we can't reload:
 	// no ammo in the backpack, or the clip is full
-	SendWeaponAnim( BERETTA_INSPECT );
+	SendWeaponAnim( BERETTA_ANIM_INSPECT );
 	m_flNextInspectTime = gpGlobals->time + 5.0f;
 
 	return true;

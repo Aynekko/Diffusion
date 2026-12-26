@@ -118,7 +118,7 @@ BOOL C_AR2::Deploy( )
 {
 	m_flTimeWeaponIdle = gpGlobals->time + 5.0;
 	m_flNextPrimaryAttack = m_flNextSecondaryAttack = gpGlobals->time + AR2_DEPLOY_TIME;
-	return DefaultDeploy( "models/weapons/v_ar2.mdl", "models/weapons/p_ar2.mdl", AR2_DEPLOY, "mp5" );
+	return DefaultDeploy( "models/weapons/v_ar2.mdl", "models/weapons/p_ar2.mdl", AR2_ANIM_DEPLOY, "mp5" );
 }
 
 void C_AR2::PrimaryAttack()
@@ -148,7 +148,7 @@ void C_AR2::PrimaryAttack()
 	if( m_pPlayer->LoudWeaponsRestricted )
 		m_pPlayer->FireLoudWeaponRestrictionEntity();
 
-	SendWeaponAnim( AR2_FIRE );
+	SendWeaponAnim( AR2_ANIM_FIRE );
 
 	// player "shoot" animation
 	m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
@@ -242,7 +242,7 @@ void C_AR2::SecondaryAttack( void )
 			
 	m_pPlayer->m_rgAmmo[m_iSecondaryAmmoType]--;
 
-	SendWeaponAnim( AR2_LAUNCH );
+	SendWeaponAnim( AR2_ANIM_LAUNCH );
 
 	// player "shoot" animation
 	m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
@@ -285,7 +285,7 @@ void C_AR2::WeaponIdle( void )
 	if (m_flTimeWeaponIdle > gpGlobals->time)
 		return;
 
-	SendWeaponAnim( AR2_IDLE );
+	SendWeaponAnim( AR2_ANIM_IDLE );
 
 	m_flTimeWeaponIdle = gpGlobals->time + RANDOM_FLOAT ( 10, 15 );// how long till we do this again.
 }
@@ -295,7 +295,7 @@ bool C_AR2::InspectWeapon( void )
 	if( gpGlobals->time < m_flNextInspectTime )
 		return false;
 
-	SendWeaponAnim( AR2_INSPECT );
+	SendWeaponAnim( AR2_ANIM_INSPECT );
 	m_flNextInspectTime = gpGlobals->time + 5.0f;
 
 	return true;

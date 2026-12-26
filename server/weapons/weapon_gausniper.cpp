@@ -178,7 +178,7 @@ BOOL CGauss::Deploy( void )
 
 	m_flNextPrimaryAttack = gpGlobals->time + 1.0f;
 
-	return DefaultDeploy( "models/weapons/v_gausniper.mdl", "models/weapons/p_gausniper.mdl", GAUSNIPER_DRAW, "gauss" );
+	return DefaultDeploy( "models/weapons/v_gausniper.mdl", "models/weapons/p_gausniper.mdl", GAUSNIPER_ANIM_DRAW, "gauss" );
 }
 
 void CGauss::Holster( void )
@@ -188,7 +188,7 @@ void CGauss::Holster( void )
 
 	m_pPlayer->m_flNextAttack = gpGlobals->time + 0.5;
 
-	SendWeaponAnim( GAUSNIPER_HOLSTER );
+	SendWeaponAnim( GAUSNIPER_ANIM_HOLSTER );
 
 	EMIT_SOUND(ENT(m_pPlayer->pev), CHAN_WEAPON, "common/null.wav", 0, ATTN_NORM);
 
@@ -264,7 +264,7 @@ void CGauss::SetWeaponZoom( int iZoom )
 		WRITE_BYTE( WEAPON_GAUSS );
 		MESSAGE_END();
 		m_pPlayer->m_flFOV = GAUSS_MID_ZOOM;
-		SendWeaponAnim( GAUSNIPER_IDLE );
+		SendWeaponAnim( GAUSNIPER_ANIM_IDLE );
 	}
 	else if( iZoom == 2 ) // zoom to max level (fov 10)
 	{
@@ -352,7 +352,7 @@ void CGauss::StartFire( void )
 
 //	m_pPlayer->SetAbsVelocity( m_pPlayer->GetAbsVelocity() - gpGlobals->v_forward * flDamage * 1 );
 
-	SendWeaponAnim( GAUSNIPER_FIRE );
+	SendWeaponAnim( GAUSNIPER_ANIM_FIRE );
 
 	// player "shoot" animation
 	m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
@@ -627,7 +627,7 @@ bool CGauss::InspectWeapon( void )
 	if( m_pPlayer->ZoomState > 0 )
 		return false;
 
-	SendWeaponAnim( GAUSNIPER_INSPECT );
+	SendWeaponAnim( GAUSNIPER_ANIM_INSPECT );
 	m_flNextInspectTime = gpGlobals->time + 5.0f;
 
 	return true;

@@ -108,7 +108,7 @@ BOOL CWeaponHKMP5::Deploy( )
 {
 	m_flTimeWeaponIdle = gpGlobals->time + 5.0;
 	m_flNextPrimaryAttack = m_flNextSecondaryAttack = gpGlobals->time + HKMP5_DEPLOY_TIME;
-	return DefaultDeploy( "models/weapons/v_mp5.mdl", "models/weapons/p_mp5.mdl", HKMP5_DRAW, "mp5" );
+	return DefaultDeploy( "models/weapons/v_mp5.mdl", "models/weapons/p_mp5.mdl", HKMP5_ANIM_DRAW, "mp5" );
 }
 
 void CWeaponHKMP5::PrimaryAttack()
@@ -138,7 +138,7 @@ void CWeaponHKMP5::PrimaryAttack()
 	if( m_pPlayer->LoudWeaponsRestricted )
 		m_pPlayer->FireLoudWeaponRestrictionEntity();
 
-	SendWeaponAnim( HKMP5_FIRE );
+	SendWeaponAnim( HKMP5_ANIM_FIRE );
 
 	// player "shoot" animation
 	m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
@@ -207,9 +207,9 @@ void CWeaponHKMP5::Reload( void )
 	CLIENT_COMMAND(m_pPlayer->edict(), "-reload\n");
 
 	if( !m_iClip )
-		DefaultReload( 30, HKMP5_RELOAD_EMPTY, HKMP5_RELOADEMPTY_TIME );
+		DefaultReload( 30, HKMP5_ANIM_RELOAD_EMPTY, HKMP5_RELOADEMPTY_TIME );
 	else
-		DefaultReload( 30, HKMP5_RELOAD, HKMP5_RELOAD_TIME );
+		DefaultReload( 30, HKMP5_ANIM_RELOAD, HKMP5_RELOAD_TIME );
 }
 
 void CWeaponHKMP5::WeaponIdle( void )
@@ -227,7 +227,7 @@ bool CWeaponHKMP5::InspectWeapon( void )
 
 	// inspecting is allowed only if we can't reload:
 	// no ammo in the backpack, or the clip is full
-	SendWeaponAnim( HKMP5_INSPECT );
+	SendWeaponAnim( HKMP5_ANIM_INSPECT );
 	m_flNextInspectTime = gpGlobals->time + 5.0f;
 
 	return true;

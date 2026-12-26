@@ -323,9 +323,9 @@ BOOL CSatchel::Deploy( void )
 	m_flTimeWeaponIdle = gpGlobals->time + 4.0;
 
 	if ( m_chargeReady )
-		return DefaultDeploy( "models/weapons/v_satchel_radio.mdl", "models/weapons/p_satchel_radio.mdl", SATCHEL_RADIO_DRAW, "hive" );
+		return DefaultDeploy( "models/weapons/v_satchel_radio.mdl", "models/weapons/p_satchel_radio.mdl", SATCHEL_RADIO_ANIM_DRAW, "hive" );
 
-	return DefaultDeploy( "models/weapons/v_satchel.mdl", "models/weapons/p_satchel.mdl", SATCHEL_DRAW, "trip" );
+	return DefaultDeploy( "models/weapons/v_satchel.mdl", "models/weapons/p_satchel.mdl", SATCHEL_ANIM_DRAW, "trip" );
 }
 
 void CSatchel::Holster( void )
@@ -333,9 +333,9 @@ void CSatchel::Holster( void )
 	m_pPlayer->m_flNextAttack = gpGlobals->time + 0.5;
 	
 	if (m_chargeReady)
-		SendWeaponAnim( SATCHEL_RADIO_HOLSTER );
+		SendWeaponAnim( SATCHEL_RADIO_ANIM_HOLSTER );
 	else
-		SendWeaponAnim( SATCHEL_DROP );
+		SendWeaponAnim( SATCHEL_ANIM_DROP );
 
 	EMIT_SOUND(ENT(m_pPlayer->pev), CHAN_WEAPON, "common/null.wav", 0, ATTN_NORM);
 
@@ -363,7 +363,7 @@ void CSatchel::PrimaryAttack( void )
 	break;
 	case 1:
 	{
-		SendWeaponAnim(SATCHEL_RADIO_FIRE);
+		SendWeaponAnim(SATCHEL_RADIO_ANIM_FIRE);
 
 		edict_t* edPlayer = m_pPlayer->edict();
 		CBaseEntity* pSatchel = NULL;
@@ -439,7 +439,7 @@ void CSatchel::Throw( void )
 
 		m_pPlayer->pev->viewmodel = MAKE_STRING("models/weapons/v_satchel_radio.mdl");
 		m_pPlayer->pev->weaponmodel = MAKE_STRING("models/weapons/p_satchel_radio.mdl");
-		SendWeaponAnim( SATCHEL_RADIO_DRAW );
+		SendWeaponAnim( SATCHEL_RADIO_ANIM_DRAW );
 
 		// player "shoot" animation
 		m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
@@ -458,12 +458,12 @@ void CSatchel::WeaponIdle( void )
 	switch( m_chargeReady )
 	{
 	case 0:
-		SendWeaponAnim( SATCHEL_FIDGET1 );
+		SendWeaponAnim( SATCHEL_ANIM_FIDGET1 );
 		// use tripmine animations
 		strcpy( m_pPlayer->m_szAnimExtention, "trip" );
 		break;
 	case 1:
-		SendWeaponAnim( SATCHEL_RADIO_FIDGET1 );
+		SendWeaponAnim( SATCHEL_RADIO_ANIM_FIDGET1 );
 		// use hivehand animations
 		strcpy( m_pPlayer->m_szAnimExtention, "hive" );
 		break;
@@ -477,7 +477,7 @@ void CSatchel::WeaponIdle( void )
 
 		m_pPlayer->pev->viewmodel = MAKE_STRING("models/weapons/v_satchel.mdl");
 		m_pPlayer->pev->weaponmodel = MAKE_STRING("models/weapons/p_satchel.mdl");
-		SendWeaponAnim( SATCHEL_DRAW );
+		SendWeaponAnim( SATCHEL_ANIM_DRAW );
 
 		// use tripmine animations
 		strcpy( m_pPlayer->m_szAnimExtention, "trip" );

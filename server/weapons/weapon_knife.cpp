@@ -81,13 +81,13 @@ BOOL CKnife::Deploy( )
 	m_flNextPrimaryAttack = gpGlobals->time + KNIFE_DEPLOY_TIME;
 	m_flNextSecondaryAttack = gpGlobals->time + KNIFE_DEPLOY_TIME;
 	m_flTimeWeaponIdle = gpGlobals->time + 5.0;
-	return DefaultDeploy( "models/weapons/v_knife.mdl", "models/weapons/p_knife.mdl", KNIFE_DRAW, "crowbar" );
+	return DefaultDeploy( "models/weapons/v_knife.mdl", "models/weapons/p_knife.mdl", KNIFE_ANIM_DRAW, "crowbar" );
 }
 
 void CKnife::Holster( void )
 {
 	m_pPlayer->m_flNextAttack = gpGlobals->time + 0.5;
-	SendWeaponAnim( KNIFE_HOLSTER );
+	SendWeaponAnim( KNIFE_ANIM_HOLSTER );
 	BaseClass::Holster();
 }
 
@@ -125,7 +125,7 @@ void CKnife::PrimaryAttack( void )
 	}
 
 	m_pPlayer->m_iWeaponVolume = QUIET_GUN_VOLUME;
-	SendWeaponAnim( KNIFE_ATTACK1HIT );
+	SendWeaponAnim( KNIFE_ANIM_ATTACK1HIT );
 	m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
 	m_flNextPrimaryAttack = m_flNextSecondaryAttack = gpGlobals->time + KNIFE_NEXT_PA_TIME;
 }
@@ -155,7 +155,7 @@ void CKnife::SecondaryAttack( void )
 	}
 
 	m_pPlayer->m_iWeaponVolume = QUIET_GUN_VOLUME;
-	SendWeaponAnim( KNIFE_ATTACK2HIT );
+	SendWeaponAnim( KNIFE_ANIM_ATTACK2HIT );
 	m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
 	m_flNextPrimaryAttack = m_flNextSecondaryAttack = gpGlobals->time + KNIFE_NEXT_SA_TIME;
 }

@@ -86,7 +86,7 @@ BOOL CWpnFiveSeven::Deploy( )
 {
 	m_flTimeWeaponIdle = gpGlobals->time + 5.0;
 	m_flNextPrimaryAttack = m_flNextSecondaryAttack = gpGlobals->time + WPN57_DEPLOY_TIME;
-	return DefaultDeploy( "models/weapons/v_fiveseven.mdl", "models/weapons/p_fiveseven.mdl", WPN57_DEPLOY, "onehanded" );
+	return DefaultDeploy( "models/weapons/v_fiveseven.mdl", "models/weapons/p_fiveseven.mdl", WPN57_ANIM_DEPLOY, "onehanded" );
 }
 
 void CWpnFiveSeven::PrimaryAttack( void )
@@ -129,9 +129,9 @@ void CWpnFiveSeven::FiveSevenFire( float flSpread , float flCycleTime, BOOL fUse
 		m_pPlayer->FireLoudWeaponRestrictionEntity();
 
 	if (m_iClip != 0)
-		SendWeaponAnim( WPN57_SHOOT );
+		SendWeaponAnim( WPN57_ANIM_SHOOT );
 	else
-		SendWeaponAnim( WPN57_SHOOT_EMPTY );
+		SendWeaponAnim( WPN57_ANIM_SHOOT_EMPTY );
 
 	// player "shoot" animation
 	m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
@@ -193,9 +193,9 @@ void CWpnFiveSeven::Reload( void )
 	CLIENT_COMMAND(m_pPlayer->edict(), "-reload\n");
 
 	if( m_iClip )
-		DefaultReload( FIVESEVEN_MAX_CLIP, WPN57_RELOAD, WPN57_RELOAD_TIME );
+		DefaultReload( FIVESEVEN_MAX_CLIP, WPN57_ANIM_RELOAD, WPN57_RELOAD_TIME );
 	else
-		DefaultReload( FIVESEVEN_MAX_CLIP, WPN57_RELOAD_EMPTY, WPN57_RELOADEMPTY_TIME );
+		DefaultReload( FIVESEVEN_MAX_CLIP, WPN57_ANIM_RELOAD_EMPTY, WPN57_RELOADEMPTY_TIME );
 
 	m_flTimeWeaponIdle = gpGlobals->time + RANDOM_FLOAT ( 10, 15 );
 }
@@ -212,8 +212,8 @@ void CWpnFiveSeven::WeaponIdle( void )
 	// only idle if the slid isn't back
 	if( m_iClip != 0 )
 	{
-		if( pev->sequence != WPN57_IDLE )
-			SendWeaponAnim( WPN57_IDLE );
+		if( pev->sequence != WPN57_ANIM_IDLE )
+			SendWeaponAnim( WPN57_ANIM_IDLE );
 	}
 }
 
@@ -227,7 +227,7 @@ bool CWpnFiveSeven::InspectWeapon( void )
 
 	// inspecting is allowed only if we can't reload:
 	// no ammo in the backpack, or the clip is full
-	SendWeaponAnim( WPN57_INSPECT );
+	SendWeaponAnim( WPN57_ANIM_INSPECT );
 	m_flNextInspectTime = gpGlobals->time + 5.0f;
 
 	return true;

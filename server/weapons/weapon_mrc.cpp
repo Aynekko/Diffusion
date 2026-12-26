@@ -130,7 +130,7 @@ BOOL CMRC::Deploy( )
 {
 	m_flTimeWeaponIdle = gpGlobals->time + 5.0;
 	m_flNextPrimaryAttack = m_flNextSecondaryAttack = gpGlobals->time + MRC_DEPLOY_TIME;
-	return DefaultDeploy( "models/weapons/v_mrc.mdl", "models/weapons/p_mrc.mdl", MRC_DEPLOY, "mp5" );
+	return DefaultDeploy( "models/weapons/v_mrc.mdl", "models/weapons/p_mrc.mdl", MRC_ANIM_DEPLOY, "mp5" );
 }
 
 void CMRC::PrimaryAttack()
@@ -160,7 +160,7 @@ void CMRC::PrimaryAttack()
 	if( m_pPlayer->LoudWeaponsRestricted )
 		m_pPlayer->FireLoudWeaponRestrictionEntity();
 
-	SendWeaponAnim( MRC_FIRE );
+	SendWeaponAnim( MRC_ANIM_FIRE );
 
 	// player "shoot" animation
 	m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
@@ -249,7 +249,7 @@ void CMRC::SecondaryAttack( void )
 			
 	m_pPlayer->m_rgAmmo[m_iSecondaryAmmoType]--;
 
-	SendWeaponAnim( MRC_LAUNCH );
+	SendWeaponAnim( MRC_ANIM_LAUNCH );
 
 	// player "shoot" animation
 	m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
@@ -276,7 +276,7 @@ void CMRC::SecondaryAttack( void )
 void CMRC::Reload( void )
 {
 	CLIENT_COMMAND(m_pPlayer->edict(), "-reload\n");
-	DefaultReload( MRC_MAX_CLIP, MRC_RELOAD, MRC_RELOAD_TIME );
+	DefaultReload( MRC_MAX_CLIP, MRC_ANIM_RELOAD, MRC_RELOAD_TIME );
 }
 
 void CMRC::WeaponIdle( void )
@@ -294,7 +294,7 @@ bool CMRC::InspectWeapon( void )
 
 	// inspecting is allowed only if we can't reload:
 	// no ammo in the backpack, or the clip is full
-	SendWeaponAnim( MRC_INSPECT );
+	SendWeaponAnim( MRC_ANIM_INSPECT );
 	m_flNextInspectTime = gpGlobals->time + 5.0f;
 
 	return true;

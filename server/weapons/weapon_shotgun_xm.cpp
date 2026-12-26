@@ -116,13 +116,13 @@ BOOL CShotgunXM::Deploy()
 		if( m_iClip > 0 )
 		{
 			m_flNextPrimaryAttack = gpGlobals->time + SHOTGUNXM_DRAWRELOADEMPTY_FINISH_TIME;
-			return DefaultDeploy( "models/weapons/v_m1014.mdl", "models/weapons/p_m1014.mdl", SHOTGUNXM_DRAW_AFTER_RELOAD, "shotgun" );
+			return DefaultDeploy( "models/weapons/v_m1014.mdl", "models/weapons/p_m1014.mdl", SHOTGUNXM_ANIM_DRAW_AFTER_RELOAD, "shotgun" );
 		}
 		else
-			return DefaultDeploy( "models/weapons/v_m1014.mdl", "models/weapons/p_m1014.mdl", SHOTGUNXM_DRAW, "shotgun" );
+			return DefaultDeploy( "models/weapons/v_m1014.mdl", "models/weapons/p_m1014.mdl", SHOTGUNXM_ANIM_DRAW, "shotgun" );
 	}
 	else
-		return DefaultDeploy( "models/weapons/v_m1014.mdl", "models/weapons/p_m1014.mdl", SHOTGUNXM_DRAW, "shotgun" );
+		return DefaultDeploy( "models/weapons/v_m1014.mdl", "models/weapons/p_m1014.mdl", SHOTGUNXM_ANIM_DRAW, "shotgun" );
 }
 
 void CShotgunXM::PrimaryAttack()
@@ -140,12 +140,12 @@ void CShotgunXM::PrimaryAttack()
 		CLIENT_COMMAND( m_pPlayer->edict(), "-attack\n" );
 		if( bUseAfterReloadEmpty )
 		{
-			SendWeaponAnim( SHOTGUNXM_END_RELOAD_EMPTY );
+			SendWeaponAnim( SHOTGUNXM_ANIM_END_RELOAD_EMPTY );
 			m_flNextPrimaryAttack = m_flNextSecondaryAttack = gpGlobals->time + SHOTGUNXM_RELOADEMPTY_FINISH_TIME;
 		}
 		else
 		{
-			SendWeaponAnim( SHOTGUNXM_END_RELOAD );
+			SendWeaponAnim( SHOTGUNXM_ANIM_END_RELOAD );
 			m_flNextPrimaryAttack = m_flNextSecondaryAttack = gpGlobals->time + SHOTGUNXM_RELOAD_FINISH_TIME;
 		}
 		m_fInReload = 0;
@@ -187,7 +187,7 @@ void CShotgunXM::PrimaryAttack()
 		m_iClip--;
 		m_pPlayer->pev->effects |= EF_MUZZLEFLASH;
 
-		SendWeaponAnim( SHOTGUNXM_FIRE );
+		SendWeaponAnim( SHOTGUNXM_ANIM_FIRE );
 
 		// player "shoot" animation
 		m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
@@ -247,7 +247,7 @@ void CShotgunXM::Reload( void )
 	// check to see if we're ready to reload
 	if( m_fInReload == 0 )
 	{
-		SendWeaponAnim( SHOTGUNXM_START_RELOAD );
+		SendWeaponAnim( SHOTGUNXM_ANIM_START_RELOAD );
 		m_fInReload = 1;
 		m_pPlayer->m_flNextAttack = gpGlobals->time + SHOTGUNXM_STARTRELOAD_TIME;
 		m_flTimeWeaponIdle = gpGlobals->time + SHOTGUNXM_STARTRELOAD_TIME;
@@ -265,7 +265,7 @@ void CShotgunXM::Reload( void )
 
 		m_fInReload = 2;
 
-		SendWeaponAnim( SHOTGUNXM_RELOAD );
+		SendWeaponAnim( SHOTGUNXM_ANIM_RELOAD );
 
 		// Add them to the clip
 		m_iClip++;
@@ -289,12 +289,12 @@ void CShotgunXM::Reload( void )
 			{
 				if( bUseAfterReloadEmpty )
 				{
-					SendWeaponAnim( SHOTGUNXM_END_RELOAD_EMPTY );
+					SendWeaponAnim( SHOTGUNXM_ANIM_END_RELOAD_EMPTY );
 					m_flNextPrimaryAttack = m_flNextSecondaryAttack = gpGlobals->time + SHOTGUNXM_RELOADEMPTY_FINISH_TIME;
 				}
 				else
 				{
-					SendWeaponAnim( SHOTGUNXM_END_RELOAD );
+					SendWeaponAnim( SHOTGUNXM_ANIM_END_RELOAD );
 					m_flNextPrimaryAttack = m_flNextSecondaryAttack = gpGlobals->time + SHOTGUNXM_RELOAD_FINISH_TIME;
 				}
 				m_fInReload = 0;
@@ -334,13 +334,13 @@ void CShotgunXM::WeaponIdle( void )
 				// reload debounce has timed out
 				if( bUseAfterReloadEmpty )
 				{
-					SendWeaponAnim( SHOTGUNXM_END_RELOAD_EMPTY );
+					SendWeaponAnim( SHOTGUNXM_ANIM_END_RELOAD_EMPTY );
 					m_flNextPrimaryAttack = m_flNextSecondaryAttack = gpGlobals->time + SHOTGUNXM_RELOADEMPTY_FINISH_TIME;
 					bUseAfterReloadEmpty = false;
 				}
 				else
 				{
-					SendWeaponAnim( SHOTGUNXM_END_RELOAD );
+					SendWeaponAnim( SHOTGUNXM_ANIM_END_RELOAD );
 					m_flNextPrimaryAttack = m_flNextSecondaryAttack = gpGlobals->time + SHOTGUNXM_RELOAD_FINISH_TIME;
 				}
 
@@ -382,7 +382,7 @@ bool CShotgunXM::InspectWeapon( void )
 	if( m_fInReload )
 		return false;
 
-	SendWeaponAnim( SHOTGUNXM_INSPECT );
+	SendWeaponAnim( SHOTGUNXM_ANIM_INSPECT );
 	m_flNextInspectTime = gpGlobals->time + 5.0f;
 
 	return true;

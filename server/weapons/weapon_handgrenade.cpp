@@ -100,7 +100,7 @@ BOOL CHandGrenade::Deploy( )
 	m_flReleaseThrow = -1;
 	m_flTimeWeaponIdle = gpGlobals->time + 5.0;
 	m_flNextPrimaryAttack = gpGlobals->time + DEFAULT_DEPLOY_TIME;
-	return DefaultDeploy( "models/weapons/v_grenade.mdl", "models/weapons/p_grenade.mdl", HANDGRENADE_DRAW, "crowbar" );
+	return DefaultDeploy( "models/weapons/v_grenade.mdl", "models/weapons/p_grenade.mdl", HANDGRENADE_ANIM_DRAW, "crowbar" );
 }
 
 BOOL CHandGrenade::CanHolster( void )
@@ -117,7 +117,7 @@ void CHandGrenade::Holster( void )
 	
 	m_pPlayer->m_flNextAttack = gpGlobals->time + 0.5;
 	if (m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType])
-		SendWeaponAnim( HANDGRENADE_HOLSTER );
+		SendWeaponAnim( HANDGRENADE_ANIM_HOLSTER );
 	else
 	{
 		// no more grenades!
@@ -139,7 +139,7 @@ void CHandGrenade::PrimaryAttack( void )
 		m_flStartThrow = gpGlobals->time;
 		m_flReleaseThrow = 0;
 
-		SendWeaponAnim( HANDGRENADE_PINPULL );
+		SendWeaponAnim( HANDGRENADE_ANIM_PINPULL );
 		EMIT_SOUND(ENT(m_pPlayer->pev), CHAN_WEAPON, "weapons/gren_pull.wav", 1.0, ATTN_NORM); //diffusion
 		m_flTimeWeaponIdle = gpGlobals->time + 0.5;
 
@@ -156,7 +156,7 @@ void CHandGrenade::SecondaryAttack(void)
 		m_flStartThrow = gpGlobals->time;
 		m_flReleaseThrow = 0;
 
-		SendWeaponAnim( HANDGRENADE_PINPULL );
+		SendWeaponAnim( HANDGRENADE_ANIM_PINPULL );
 		EMIT_SOUND(ENT(m_pPlayer->pev), CHAN_WEAPON, "weapons/gren_pull.wav", 1.0, ATTN_NORM); //diffusion
 		m_flTimeWeaponIdle = gpGlobals->time + 0.5;
 	}
@@ -246,11 +246,11 @@ void CHandGrenade::WeaponIdle( void )
 			time = 0;
 
 		if (PlayerVelocity.Length() < 200)
-			SendWeaponAnim( HANDGRENADE_THROW1 );
+			SendWeaponAnim( HANDGRENADE_ANIM_THROW1 );
 		else if (PlayerVelocity.Length() < 400)
-			SendWeaponAnim( HANDGRENADE_THROW2 );
+			SendWeaponAnim( HANDGRENADE_ANIM_THROW2 );
 		else
-			SendWeaponAnim( HANDGRENADE_THROW3 );
+			SendWeaponAnim( HANDGRENADE_ANIM_THROW3 );
 
 		CBaseEntity *pGrenade = NULL;
 		
@@ -298,7 +298,7 @@ void CHandGrenade::WeaponIdle( void )
 			SecondaryAttackPressed = false;
 
 		if (m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType])
-			SendWeaponAnim( HANDGRENADE_DRAW );
+			SendWeaponAnim( HANDGRENADE_ANIM_DRAW );
 		else
 		{
 			RetireWeapon();
@@ -316,12 +316,12 @@ void CHandGrenade::WeaponIdle( void )
 		float flRand = RANDOM_FLOAT(0, 1);
 		if (flRand <= 0.75)
 		{
-			iAnim = HANDGRENADE_IDLE;
+			iAnim = HANDGRENADE_ANIM_IDLE;
 			m_flTimeWeaponIdle = gpGlobals->time + RANDOM_FLOAT ( 10, 15 );// how long till we do this again.
 		}
 		else 
 		{
-			iAnim = HANDGRENADE_FIDGET;
+			iAnim = HANDGRENADE_ANIM_FIDGET;
 			m_flTimeWeaponIdle = gpGlobals->time + 75.0 / 30.0;
 		}
 

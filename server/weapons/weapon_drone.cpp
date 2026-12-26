@@ -94,7 +94,7 @@ BOOL CWpnDrone::IsUseable(void)
 	{
 		m_pPlayer->pev->viewmodel = MAKE_STRING("models/weapons/v_drone.mdl");
 		m_pPlayer->pev->weaponmodel = MAKE_STRING("models/weapons/p_drone.mdl");
-		SendWeaponAnim( DRONE_DEPLOY );
+		SendWeaponAnim( DRONE_ANIM_DEPLOY );
 		GotNewDrone = true;
 	}
 
@@ -269,7 +269,7 @@ BOOL CWpnDrone::Deploy( void )
 	if( CheckForDrone() )
 	{
 		m_flNextPrimaryAttack = m_flNextSecondaryAttack = gpGlobals->time + 0.5f; // allow faster usage of attacks (call or first person mode)
-		return DefaultDeploy( "models/weapons/v_drone_radio.mdl", "models/weapons/p_drone_radio.mdl", DRONERADIO_DEPLOY, "default" );
+		return DefaultDeploy( "models/weapons/v_drone_radio.mdl", "models/weapons/p_drone_radio.mdl", DRONERADIO_ANIM_DEPLOY, "default" );
 	}
 	else
 	{
@@ -277,11 +277,11 @@ BOOL CWpnDrone::Deploy( void )
 
 		// do we have a drone at all? if not, just draw the tablet 
 		if ( m_pPlayer->m_rgAmmo[ PrimaryAmmoIndex() ] <= 0 )
-			return DefaultDeploy( "models/weapons/v_drone_radio.mdl", "models/weapons/p_drone_radio.mdl", DRONERADIO_DEPLOY, "default" );
+			return DefaultDeploy( "models/weapons/v_drone_radio.mdl", "models/weapons/p_drone_radio.mdl", DRONERADIO_ANIM_DEPLOY, "default" );
 		else
 		{
 			m_flTimeWeaponIdle = -1;
-			return DefaultDeploy( "models/weapons/v_drone.mdl", "models/weapons/p_drone.mdl", DRONE_DEPLOY, "default");
+			return DefaultDeploy( "models/weapons/v_drone.mdl", "models/weapons/p_drone.mdl", DRONE_ANIM_DEPLOY, "default");
 		}
 	}
 }
@@ -315,7 +315,7 @@ void CWpnDrone::PrimaryAttack( void )
 		if( m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 )
 		{
 			// no drones in the backpack, just make a false call
-			SendWeaponAnim( DRONERADIO_CALL );
+			SendWeaponAnim( DRONERADIO_ANIM_CALL );
 			EMIT_SOUND_DYN(ENT(m_pPlayer->pev), CHAN_ITEM, "weapons/gauss_overcharge.wav", 1.0, ATTN_NORM, 0, 100);
 			m_flNextPrimaryAttack = gpGlobals->time + 1;
 			return;
@@ -367,7 +367,7 @@ void CWpnDrone::PrimaryAttack( void )
 			// drone spawned, switch to radio
 			m_pPlayer->pev->viewmodel = MAKE_STRING("models/weapons/v_drone_radio.mdl");
 			m_pPlayer->pev->weaponmodel = MAKE_STRING("models/weapons/p_drone_radio.mdl");
-			SendWeaponAnim( DRONERADIO_DEPLOY );
+			SendWeaponAnim( DRONERADIO_ANIM_DEPLOY );
 			m_pPlayer->DroneDeployed = true;
 			m_flTimeWeaponIdle = gpGlobals->time;
 			m_flNextSecondaryAttack = gpGlobals->time + 1;
@@ -388,7 +388,7 @@ void CWpnDrone::PrimaryAttack( void )
 				{
 					// drone to the rescue !!!
 					EMIT_SOUND_DYN( ENT( m_pPlayer->pev ), CHAN_ITEM, "weapons/drone_call.wav", 0.5, ATTN_NORM, 0, 100 );
-					SendWeaponAnim( DRONERADIO_CALL );
+					SendWeaponAnim( DRONERADIO_ANIM_CALL );
 					pDrone->m_hTargetEnt = m_pPlayer; // <-- important, otherwise crash :)
 					pDrone->ChangeSchedule( pDrone->GetScheduleOfType( SCHED_CHASE_OWNER ) );
 				}
@@ -402,11 +402,11 @@ void CWpnDrone::PrimaryAttack( void )
 				{
 					m_pPlayer->pev->viewmodel = MAKE_STRING( "models/weapons/v_drone.mdl" );
 					m_pPlayer->pev->weaponmodel = MAKE_STRING( "models/weapons/p_drone.mdl" );
-					SendWeaponAnim( DRONE_DEPLOY );
+					SendWeaponAnim( DRONE_ANIM_DEPLOY );
 				}
 				else
 				{
-					SendWeaponAnim( DRONERADIO_CALL );
+					SendWeaponAnim( DRONERADIO_ANIM_CALL );
 					EMIT_SOUND_DYN( ENT( m_pPlayer->pev ), CHAN_ITEM, "weapons/gauss_overcharge.wav", 1.0, ATTN_NORM, 0, 100 );
 					m_flNextPrimaryAttack = gpGlobals->time + 1;
 					return;
@@ -529,7 +529,7 @@ void CWpnDrone::WeaponIdle( void )
 	{
 		m_pPlayer->pev->viewmodel = MAKE_STRING("models/weapons/v_drone.mdl");
 		m_pPlayer->pev->weaponmodel = MAKE_STRING("models/weapons/p_drone.mdl");
-		SendWeaponAnim( DRONE_DEPLOY );
+		SendWeaponAnim( DRONE_ANIM_DEPLOY );
 		m_flTimeWeaponIdle = -1;
 	}
 }

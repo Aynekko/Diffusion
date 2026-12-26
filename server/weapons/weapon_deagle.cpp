@@ -107,14 +107,14 @@ BOOL CDeagle::Deploy( )
 {
 	m_flTimeWeaponIdle = gpGlobals->time + 5.0;
 	m_flNextPrimaryAttack = m_flNextSecondaryAttack = gpGlobals->time + DEAGLE_DEPLOY_TIME;
-	return DefaultDeploy( "models/weapons/v_deagle.mdl", "models/weapons/p_deagle.mdl", DEAGLE_DRAW, "python" );
+	return DefaultDeploy( "models/weapons/v_deagle.mdl", "models/weapons/p_deagle.mdl", DEAGLE_ANIM_DRAW, "python" );
 }
 
 void CDeagle::Holster( void )
 {
 	m_pPlayer->m_flNextAttack = gpGlobals->time + 1.0;
 	m_flTimeWeaponIdle = gpGlobals->time + 10 + RANDOM_FLOAT ( 0, 5 );
-	SendWeaponAnim( DEAGLE_HOLSTER );
+	SendWeaponAnim( DEAGLE_ANIM_HOLSTER );
 	BaseClass::Holster();
 }
 
@@ -142,9 +142,9 @@ void CDeagle::PrimaryAttack()
 	m_pPlayer->m_iWeaponFlash = BRIGHT_GUN_FLASH;
 
 	if( m_iClip == 1 )
-		SendWeaponAnim( DEAGLE_FIRE_EMPTY );
+		SendWeaponAnim( DEAGLE_ANIM_FIRE_EMPTY );
 	else
-		SendWeaponAnim( DEAGLE_FIRE );
+		SendWeaponAnim( DEAGLE_ANIM_FIRE );
 
 	m_iClip--;
 
@@ -193,9 +193,9 @@ void CDeagle::Reload( void )
 	CLIENT_COMMAND(m_pPlayer->edict(), "-reload\n");
 
 	if( !m_iClip )
-		DefaultReload( 7, DEAGLE_RELOAD_EMPTY, DEAGLE_RELOADEMPTY_TIME );
+		DefaultReload( 7, DEAGLE_ANIM_RELOAD_EMPTY, DEAGLE_RELOADEMPTY_TIME );
 	else
-		DefaultReload( 7, DEAGLE_RELOAD, DEAGLE_RELOAD_TIME );
+		DefaultReload( 7, DEAGLE_ANIM_RELOAD, DEAGLE_RELOAD_TIME );
 }
 
 void CDeagle::WeaponIdle( void )
@@ -215,7 +215,7 @@ bool CDeagle::InspectWeapon( void )
 
 	// inspecting is allowed only if we can't reload:
 	// no ammo in the backpack, or the clip is full
-	SendWeaponAnim( DEAGLE_INSPECT );
+	SendWeaponAnim( DEAGLE_ANIM_INSPECT );
 	m_flNextInspectTime = gpGlobals->time + 5.0f;
 
 	return true;

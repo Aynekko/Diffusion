@@ -112,7 +112,7 @@ BOOL CWpnSentry::Deploy( )
 {
 	m_flNextPrimaryAttack = gpGlobals->time + SENTRY_DEPLOY_TIME;
 	m_flTimeWeaponIdle = gpGlobals->time + 5.0;
-	return DefaultDeploy( "models/weapons/v_sentry.mdl", "models/weapons/p_sentry.mdl", SENTRY_DEPLOY, "trip" );
+	return DefaultDeploy( "models/weapons/v_sentry.mdl", "models/weapons/p_sentry.mdl", SENTRY_ANIM_DEPLOY, "trip" );
 }
 
 void CWpnSentry::Holster(void)
@@ -257,7 +257,7 @@ void CWpnSentry::PrimaryAttack()
 		return;
 	}
 	else
-		SendWeaponAnim( SENTRY_DEPLOYSLOW );
+		SendWeaponAnim( SENTRY_ANIM_DEPLOYSLOW );
 
 	m_flNextPrimaryAttack = gpGlobals->time + 3;
 	if (m_flNextPrimaryAttack < gpGlobals->time)
@@ -344,7 +344,7 @@ void CWpnSentry::WeaponIdle( void )
 	if (m_flTimeWeaponIdle > gpGlobals->time)
 		return;
 
-	SendWeaponAnim( SENTRY_IDLE );
+	SendWeaponAnim( SENTRY_ANIM_IDLE );
 
 	m_flTimeWeaponIdle = gpGlobals->time + RANDOM_FLOAT ( 10, 15 );// how long till we do this again.
 }

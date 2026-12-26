@@ -1119,9 +1119,9 @@ BOOL CRpg::Deploy( )
 	m_flNextPrimaryAttack = gpGlobals->time + DEFAULT_DEPLOY_TIME;
 
 	if ( m_iClip == 0 )
-		return DefaultDeploy( "models/weapons/v_rpg.mdl", "models/weapons/p_rpg.mdl", RPG_DRAW_UL, "rpg" );
+		return DefaultDeploy( "models/weapons/v_rpg.mdl", "models/weapons/p_rpg.mdl", RPG_ANIM_DRAW_UL, "rpg" );
 
-	return DefaultDeploy( "models/weapons/v_rpg.mdl", "models/weapons/p_rpg.mdl", RPG_DRAW1, "rpg" );
+	return DefaultDeploy( "models/weapons/v_rpg.mdl", "models/weapons/p_rpg.mdl", RPG_ANIM_DRAW1, "rpg" );
 }
 
 
@@ -1140,7 +1140,7 @@ void CRpg::Holster( void )
 {
 	m_pPlayer->m_flNextAttack = gpGlobals->time + 0.5;
 	// m_flTimeWeaponIdle = gpGlobals->time + RANDOM_FLOAT ( 10, 15 );
-	SendWeaponAnim( RPG_HOLSTER1 );
+	SendWeaponAnim( RPG_ANIM_HOLSTER1 );
 	if( m_hSpot )
 	{
 		m_hSpot->Killed( NULL, GIB_NEVER );
@@ -1157,7 +1157,7 @@ void CRpg::PrimaryAttack()
 		m_pPlayer->m_iWeaponVolume = LOUD_GUN_VOLUME;
 		m_pPlayer->m_iWeaponFlash = BRIGHT_GUN_FLASH;
 
-		SendWeaponAnim( RPG_FIRE );
+		SendWeaponAnim( RPG_ANIM_FIRE );
 
 		// player "shoot" animation
 		m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
@@ -1255,7 +1255,7 @@ void CRpg::Reload( void )
 
 	if (m_iClip == 0)
 	{
-		iResult = DefaultReload( RPG_MAX_CLIP, RPG_RELOAD, RPG_RELOAD_TIME );
+		iResult = DefaultReload( RPG_MAX_CLIP, RPG_ANIM_RELOAD, RPG_RELOAD_TIME );
 	}
 
 	if (iResult)
@@ -1280,18 +1280,18 @@ void CRpg::WeaponIdle( void )
 		if( flRand <= 0.75 || m_bSpotActive )
 		{
 			if ( m_iClip == 0 )
-				iAnim = RPG_IDLE_UL;
+				iAnim = RPG_ANIM_IDLE_UL;
 			else
-				iAnim = RPG_IDLE;
+				iAnim = RPG_ANIM_IDLE;
 
 			m_flTimeWeaponIdle = gpGlobals->time + 90.0 / 15.0;
 		}
 		else
 		{
 			if ( m_iClip == 0 )
-				iAnim = RPG_FIDGET_UL;
+				iAnim = RPG_ANIM_FIDGET_UL;
 			else
-				iAnim = RPG_FIDGET;
+				iAnim = RPG_ANIM_FIDGET;
 
 			m_flTimeWeaponIdle = gpGlobals->time + 3.0;
 		}

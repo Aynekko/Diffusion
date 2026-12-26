@@ -478,13 +478,13 @@ BOOL CCrossbow::Deploy( )
 		if( bNeedPump )
 		{
 			m_flTimeWeaponIdle = gpGlobals->time + CROSSBOW_DEPLOY_TIME;
-			return DefaultDeploy( "models/weapons/v_crossbow.mdl", "models/weapons/p_crossbow.mdl", CROSSBOW_DRAW_EMPTY, "bow" );
+			return DefaultDeploy( "models/weapons/v_crossbow.mdl", "models/weapons/p_crossbow.mdl", CROSSBOW_ANIM_DRAW_EMPTY, "bow" );
 		}
 		else
-			return DefaultDeploy( "models/weapons/v_crossbow.mdl", "models/weapons/p_crossbow.mdl", CROSSBOW_DRAW, "bow" );
+			return DefaultDeploy( "models/weapons/v_crossbow.mdl", "models/weapons/p_crossbow.mdl", CROSSBOW_ANIM_DRAW, "bow" );
 	}
 
-	return DefaultDeploy( "models/weapons/v_crossbow.mdl", "models/weapons/p_crossbow.mdl", CROSSBOW_DRAW_EMPTY, "bow" );
+	return DefaultDeploy( "models/weapons/v_crossbow.mdl", "models/weapons/p_crossbow.mdl", CROSSBOW_ANIM_DRAW_EMPTY, "bow" );
 }
 
 void CCrossbow::Holster( void )
@@ -544,9 +544,9 @@ void CCrossbow::FireBolt( void )
 	PlayClientSound( m_pPlayer, WEAPON_CROSSBOW );
 
 	if( m_iClip == 1 )
-		SendWeaponAnim( CROSSBOW_FIRELAST );
+		SendWeaponAnim( CROSSBOW_ANIM_FIRELAST );
 	else
-		SendWeaponAnim( CROSSBOW_FIRE );
+		SendWeaponAnim( CROSSBOW_ANIM_FIRE );
 
 	m_iClip--;
 
@@ -631,7 +631,7 @@ void CCrossbow::SetWeaponZoom( int iZoom )
 		WRITE_BYTE( WEAPON_CROSSBOW );
 		MESSAGE_END();
 		m_pPlayer->m_flFOV = CROSSBOW_MAX_ZOOM;
-		SendWeaponAnim( CROSSBOW_IDLE );
+		SendWeaponAnim( CROSSBOW_ANIM_IDLE );
 	}
 }
 
@@ -680,7 +680,7 @@ void CCrossbow::Reload( void )
 	if( m_fInZoom )
 		ResetZoom();
 
-	DefaultReload( CROSSBOW_MAX_CLIP, CROSSBOW_RELOAD, CROSSBOW_RELOAD_TIME );
+	DefaultReload( CROSSBOW_MAX_CLIP, CROSSBOW_ANIM_RELOAD, CROSSBOW_RELOAD_TIME );
 }
 
 void CCrossbow::WeaponIdle( void )
@@ -694,7 +694,7 @@ void CCrossbow::WeaponIdle( void )
 	{
 		if( bNeedPump )
 		{
-			SendWeaponAnim( CROSSBOW_FIRELAST );
+			SendWeaponAnim( CROSSBOW_ANIM_FIRELAST );
 			bNeedPump = false;
 			m_flNextPrimaryAttack = gpGlobals->time + CROSSBOW_PUMP_TIME;
 			m_flTimeWeaponIdle = gpGlobals->time + 8.0f;
@@ -711,9 +711,9 @@ void CCrossbow::WeaponIdle( void )
 			if( RANDOM_FLOAT( 0.0f, 1.0f ) <= 0.75f )
 			{
 				if( m_iClip )
-					SendWeaponAnim( CROSSBOW_IDLE );
+					SendWeaponAnim( CROSSBOW_ANIM_IDLE );
 				else
-					SendWeaponAnim( CROSSBOW_IDLE_EMPTY );
+					SendWeaponAnim( CROSSBOW_ANIM_IDLE_EMPTY );
 
 				m_flTimeWeaponIdle = gpGlobals->time + RANDOM_FLOAT( 10, 15 );
 			}
@@ -721,7 +721,7 @@ void CCrossbow::WeaponIdle( void )
 			{
 				if( m_iClip )
 				{
-					SendWeaponAnim( CROSSBOW_FIDGET );
+					SendWeaponAnim( CROSSBOW_ANIM_FIDGET );
 					m_flTimeWeaponIdle = gpGlobals->time + RANDOM_FLOAT( 7, 15 );
 				}
 				else // no empty fidget anim...
@@ -748,7 +748,7 @@ bool CCrossbow::InspectWeapon( void )
 
 	// inspecting is allowed only if we can't reload:
 	// no ammo in the backpack, or the clip is full
-	SendWeaponAnim( CROSSBOW_INSPECT );
+	SendWeaponAnim( CROSSBOW_ANIM_INSPECT );
 	m_flNextInspectTime = gpGlobals->time + 5.0f;
 
 	return true;

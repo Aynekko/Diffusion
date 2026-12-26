@@ -67,7 +67,7 @@ void CTripmineGrenade :: Spawn( void )
 	SET_MODEL( edict(), "models/weapons/v_tripmine.mdl");
 	pev->frame = 0;
 	pev->body = 3;
-	pev->sequence = TRIPMINE_WORLD;
+	pev->sequence = TRIPMINE_ANIM_WORLD;
 	ResetSequenceInfo( );
 	pev->framerate = 0;
 	SetBits( pev->effects, EF_NOINTERP );
@@ -529,7 +529,7 @@ void CTripmine::Spawn( void )
 	SET_MODEL(ENT(pev), "models/weapons/v_tripmine.mdl");
 	pev->frame = 0;
 	pev->body = 3;
-	pev->sequence = TRIPMINE_GROUND;
+	pev->sequence = TRIPMINE_ANIM_GROUND;
 	// ResetSequenceInfo( );
 	pev->framerate = 0;
 
@@ -573,7 +573,7 @@ BOOL CTripmine::Deploy( )
 	pev->body = 0;
 	m_flTimeWeaponIdle = gpGlobals->time + 5.0;
 	m_flNextPrimaryAttack = gpGlobals->time + DEFAULT_DEPLOY_TIME;
-	return DefaultDeploy( "models/weapons/v_tripmine.mdl", "models/weapons/p_tripmine.mdl", TRIPMINE_DRAW, "trip" );
+	return DefaultDeploy( "models/weapons/v_tripmine.mdl", "models/weapons/p_tripmine.mdl", TRIPMINE_ANIM_DRAW, "trip" );
 }
 
 void CTripmine::Holster( void )
@@ -588,7 +588,7 @@ void CTripmine::Holster( void )
 		SetNextThink( 0.1 );
 	}
 
-	SendWeaponAnim( TRIPMINE_HOLSTER );
+	SendWeaponAnim( TRIPMINE_ANIM_HOLSTER );
 	EMIT_SOUND(ENT(m_pPlayer->pev), CHAN_WEAPON, "common/null.wav", 0, ATTN_NORM);
 
 	BaseClass::Holster();
@@ -667,7 +667,7 @@ void CTripmine::PrimaryAttack( void )
 
 			if (m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] > 0)
 			{
-				SendWeaponAnim( TRIPMINE_DRAW );
+				SendWeaponAnim( TRIPMINE_ANIM_DRAW );
 			}
 			else
 			{
@@ -695,7 +695,7 @@ void CTripmine::WeaponIdle( void )
 
 	if (m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] > 0)
 	{
-		SendWeaponAnim( TRIPMINE_DRAW );
+		SendWeaponAnim( TRIPMINE_ANIM_DRAW );
 	}
 	else
 	{
@@ -707,17 +707,17 @@ void CTripmine::WeaponIdle( void )
 	float flRand = RANDOM_FLOAT(0, 1);
 	if (flRand <= 0.25)
 	{
-		iAnim = TRIPMINE_IDLE1;
+		iAnim = TRIPMINE_ANIM_IDLE1;
 		m_flTimeWeaponIdle = gpGlobals->time + 90.0 / 30.0;
 	}
 	else if (flRand <= 0.75)
 	{
-		iAnim = TRIPMINE_IDLE2;
+		iAnim = TRIPMINE_ANIM_IDLE2;
 		m_flTimeWeaponIdle = gpGlobals->time + 60.0 / 30.0;
 	}
 	else
 	{
-		iAnim = TRIPMINE_FIDGET;
+		iAnim = TRIPMINE_ANIM_FIDGET;
 		m_flTimeWeaponIdle = gpGlobals->time + 10.0f;
 	}
 
