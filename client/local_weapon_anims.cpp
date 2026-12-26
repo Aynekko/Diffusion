@@ -54,9 +54,8 @@ bool CheckForLocalWeaponShootAnimation( int seq )
 
 		if( seq != HKMP5_ANIM_FIRE ) // only interested in FIRE animations
 			return false;
-		else
-			return true;
-		break;
+		
+		return true;
 	case WEAPON_MRC:
 		if( seq == MRC_ANIM_RELOAD ) // caught reload anim!
 			localanim_NextPAttackTime = tr.time + MRC_RELOAD_TIME;
@@ -65,9 +64,8 @@ bool CheckForLocalWeaponShootAnimation( int seq )
 
 		if( seq != MRC_ANIM_FIRE && seq != MRC_ANIM_LAUNCH ) // only interested in FIRE animations
 			return false;
-		else
-			return true;
-		break;
+
+		return true;
 	case WEAPON_BERETTA:
 		if( seq == BERETTA_ANIM_RELOAD )
 			localanim_NextPAttackTime = localanim_NextSAttackTime = tr.time + BERETTA_RELOADEMPTY_TIME;
@@ -78,18 +76,16 @@ bool CheckForLocalWeaponShootAnimation( int seq )
 
 		if( seq != BERETTA_ANIM_SHOOT && seq != BERETTA_ANIM_SHOOT_EMPTY ) // only interested in FIRE animations
 			return false;
-		else
-			return true;
-		break;
+		
+		return true;
 	case WEAPON_AR2:
 		if( seq == AR2_ANIM_DEPLOY ) // caught deploy anim!
 			localanim_NextPAttackTime = localanim_NextSAttackTime = tr.time + AR2_DEPLOY_TIME;
 
 		if( seq != AR2_ANIM_LAUNCH && seq != AR2_ANIM_FIRE ) // only interested in FIRE animations
 			return false;
-		else
-			return true;
-		break;
+
+		return true;
 	case WEAPON_CROSSBOW:
 		if( seq == CROSSBOW_ANIM_RELOAD ) // caught reload anim!
 			localanim_NextPAttackTime = tr.time + CROSSBOW_RELOAD_TIME;
@@ -98,11 +94,10 @@ bool CheckForLocalWeaponShootAnimation( int seq )
 		else if( seq == CROSSBOW_ANIM_BOLTBACK ) // caught drawback anim!
 			localanim_NextPAttackTime = tr.time + CROSSBOW_PUMP_TIME;
 
-		if( seq != CROSSBOW_ANIM_FIRE || seq != CROSSBOW_ANIM_FIRELAST ) // only interested in FIRE animations
+		if( seq != CROSSBOW_ANIM_FIRE && seq != CROSSBOW_ANIM_FIRELAST ) // only interested in FIRE animations
 			return false;
-		else
-			return true;
-		break;
+
+		return true;
 	case WEAPON_DEAGLE:
 		if( seq == DEAGLE_ANIM_RELOAD_EMPTY ) // caught reload_empty anim!
 			localanim_NextPAttackTime = tr.time + DEAGLE_RELOADEMPTY_TIME;
@@ -113,9 +108,8 @@ bool CheckForLocalWeaponShootAnimation( int seq )
 
 		if( seq != DEAGLE_ANIM_FIRE && seq != DEAGLE_ANIM_FIRE_EMPTY ) // only interested in FIRE animations
 			return false;
-		else
-			return true;
-		break;
+
+		return true;
 	case WEAPON_FIVESEVEN:
 		if( seq == WPN57_ANIM_RELOAD ) // caught reload anim!
 			localanim_NextPAttackTime = tr.time + WPN57_RELOAD_TIME;
@@ -126,9 +120,8 @@ bool CheckForLocalWeaponShootAnimation( int seq )
 
 		if( seq != WPN57_ANIM_SHOOT && seq != WPN57_ANIM_SHOOT_EMPTY ) // only interested in FIRE animations
 			return false;
-		else
-			return true;
-		break;
+		
+		return true;
 	case WEAPON_G36C:
 		if( seq == G36C_ANIM_RELOAD ) // caught reload anim!
 			localanim_NextPAttackTime = tr.time + G36C_RELOAD_TIME;
@@ -139,18 +132,16 @@ bool CheckForLocalWeaponShootAnimation( int seq )
 
 		if( seq != G36C_ANIM_SHOOT ) // only interested in FIRE animations
 			return false;
-		else
-			return true;
-		break;
+		
+		return true;
 	case WEAPON_KNIFE:
 		if( seq == KNIFE_ANIM_DRAW ) // caught deploy anim!
 			localanim_NextPAttackTime = localanim_NextSAttackTime = tr.time + KNIFE_DEPLOY_TIME;
 
 		if( seq != KNIFE_ANIM_ATTACK1HIT && seq != KNIFE_ANIM_ATTACK2HIT ) // only interested in FIRE animations
 			return false;
-		else
-			return true;
-		break;
+		
+		return true;
 	case WEAPON_RPG:
 		if( seq == RPG_ANIM_RELOAD ) // caught reload anim!
 		{
@@ -165,9 +156,8 @@ bool CheckForLocalWeaponShootAnimation( int seq )
 
 		if( seq != RPG_ANIM_FIRE ) // only interested in FIRE animations
 			return false;
-		else
-			return true;
-		break;
+		
+		return true;
 	case WEAPON_SHOTGUN:
 		if( seq == SHOTGUN_ANIM_RELOAD ) // caught reload anim!
 			localanim_NextPAttackTime = localanim_NextSAttackTime = tr.time + SHOTGUN_RELOAD_TIME + 1.0f; // !!! slightly pushed forward so we don't have an accidental shot between animations
@@ -182,9 +172,8 @@ bool CheckForLocalWeaponShootAnimation( int seq )
 
 		if( seq != SHOTGUN_ANIM_FIRE && seq != SHOTGUN_ANIM_FIRE2 ) // only interested in FIRE animations
 			return false;
-		else
-			return true;
-		break;
+		
+		return true;
 	case WEAPON_SHOTGUN_XM:
 		if( seq == SHOTGUNXM_ANIM_RELOAD ) // caught reload anim!
 			localanim_NextPAttackTime = localanim_NextSAttackTime = tr.time + SHOTGUNXM_RELOAD_TIME + 1.0f; // !!! slightly pushed forward so we don't have an accidental shot between animations
@@ -201,9 +190,8 @@ bool CheckForLocalWeaponShootAnimation( int seq )
 
 		if( seq != SHOTGUNXM_ANIM_FIRE ) // only interested in FIRE animations
 			return false;
-		else
-			return true;
-		break;
+
+		return true;
 	case WEAPON_SNIPER:
 		if( seq == SNIPER_ANIM_RELOAD_EMPTY ) // caught reload_empty anim!
 			localanim_NextPAttackTime = localanim_NextSAttackTime = tr.time + SNIPER_RELOADEMPTY_TIME;
@@ -214,9 +202,8 @@ bool CheckForLocalWeaponShootAnimation( int seq )
 
 		if( seq != SNIPER_ANIM_SHOOT ) // only interested in FIRE animations
 			return false;
-		else
-			return true;
-		break;
+
+		return true;
 	}
 
 	return false;
