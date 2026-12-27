@@ -42,25 +42,25 @@ static float OFFLINEFlashAlphaAmmo = 0.0f;
 
 static const char WeaponNames[TOTAL_WEAPONS][32] =
 {
-	"'\0'", // WEAPON_NONE
-	"'\0'", // WEAPON_KNIFE
+	"", // WEAPON_NONE
+	"", // WEAPON_KNIFE
 	"Beretta M9", // WEAPON_BERETTA
 	"Desert Eagle", // WEAPON_DEAGLE
 	"Crye MR-C", // WEAPON_MRC
-	"'\0'", // WEAPON_CYCLER
+	"", // WEAPON_CYCLER
 	"Crossbow", // WEAPON_CROSSBOW
 	"Kel-Tec KSG", // WEAPON_SHOTGUN
 	"Laser-guided Rocket Launcher", // WEAPON_RPG
 	"Alien Sniper Rifle", // WEAPON_GAUSS
-	"'\0'", // WEAPON_EGON
-	"'\0'", // WEAPON_HORNETGUN
+	"", // WEAPON_EGON
+	"", // WEAPON_HORNETGUN
 	"CT XM49 HE Grenade", // WEAPON_HANDGRENADE
 	"CT LM05 Laser Mine", // WEAPON_TRIPMINE
 	"Explosive Pack", // WEAPON_SATCHEL
-	"'\0'", // WEAPON_SNARK
+	"", // WEAPON_SNARK
 	"Alien Rifle", // WEAPON_AR2
-	"'\0'", // WEAPON_DRONE
-	"'\0'", // WEAPON_SENTRY
+	"", // WEAPON_DRONE
+	"", // WEAPON_SENTRY
 	"H&K MP5", // WEAPON_HKMP5
 	"FN Five-seven", // WEAPON_FIVESEVEN
 	"Barrett M82", // WEAPON_SNIPER
@@ -78,8 +78,11 @@ int WeaponsResource :: HasAmmo( WEAPON *p )
 	if( p->iMax1 == -1 )
 		return true;
 
-	return (p->iAmmoType == -1) || p->iClip > 0 || CountAmmo( p->iAmmoType ) 
-		|| CountAmmo( p->iAmmo2Type ) || ( p->iFlags & WEAPON_FLAGS_SELECTONEMPTY );
+	return p->iAmmoType == -1
+		|| p->iClip > 0
+		|| CountAmmo( p->iAmmoType ) != 0
+		|| CountAmmo( p->iAmmo2Type ) != 0
+		|| (p->iFlags & WEAPON_FLAGS_SELECTONEMPTY) != 0;
 }
 
 void WeaponsResource :: LoadWeaponSprites( WEAPON *pWeapon )
@@ -160,13 +163,13 @@ void WeaponsResource :: LoadWeaponSprites( WEAPON *pWeapon )
 		Q_snprintf( sz, sizeof( sz ), "sprites/%s.spr", p->szSprite );
 		pWeapon->hInactive = SPR_Load( sz );
 		pWeapon->rcInactive = p->rc;
-		gHR.iHistoryGap = Q_max( gHR.iHistoryGap, pWeapon->rcActive.bottom - pWeapon->rcActive.top );
+		gHR.iHistoryGap = Q_max( gHR.iHistoryGap, pWeapon->rcInactive.bottom - pWeapon->rcInactive.top );
 	}
 	else
 	{
 		pWeapon->hInactive = gHUD.m_hHudError;
 		pWeapon->rcInactive = gHUD.GetSpriteRect( gHUD.m_HUD_error );
-		gHR.iHistoryGap = Q_max( gHR.iHistoryGap, pWeapon->rcActive.bottom - pWeapon->rcActive.top );
+		gHR.iHistoryGap = Q_max( gHR.iHistoryGap, pWeapon->rcInactive.bottom - pWeapon->rcInactive.top );
 	}
 
 	p = GetSpriteList( pList, "weapon_s", iRes, i );
@@ -222,7 +225,7 @@ WEAPON *WeaponsResource :: GetFirstPos( int iSlot )
 
 WEAPON* WeaponsResource :: GetNextActivePos( int iSlot, int iSlotPos )
 {
-	if( iSlotPos >= MAX_WEAPON_POSITIONS || iSlot >= MAX_WEAPON_SLOTS )
+	if( iSlotPos + 1 >= MAX_WEAPON_POSITIONS || iSlot >= MAX_WEAPON_SLOTS )
 		return NULL;
 
 	WEAPON *p = gWR.rgSlots[iSlot][iSlotPos+1];
@@ -598,8 +601,8 @@ int CHudAmmo::MsgFunc_ItemPickup( const char *pszName, int iSize, void *pbuf )
 int CHudAmmo::MsgFunc_HideWeapon( const char *pszName, int iSize, void *pbuf )
 {
 	BEGIN_READ( pszName, pbuf, iSize );
-	
 	gHUD.m_iHideHUDDisplay = READ_BYTE();
+	END_READ();
 
 	if (gEngfuncs.IsSpectateOnly())
 		return 1;
@@ -613,8 +616,6 @@ int CHudAmmo::MsgFunc_HideWeapon( const char *pszName, int iSize, void *pbuf )
 	{
 		AmmoSetCrosshair( m_pWeapon->hCrosshair, m_pWeapon->rcCrosshair, 255, 255, 255 );
 	}
-
-	END_READ();
 
 	return 1;
 }
@@ -631,12 +632,26 @@ int CHudAmmo::MsgFunc_CurWeapon(const char *pszName, int iSize, void *pbuf )
 	BEGIN_READ( pszName, pbuf, iSize );
 
 	int iState = READ_BYTE();
-	iId = READ_CHAR();
-	int iClip = READ_CHAR();
+	iId = READ_BYTE();
+	int iClip = READ_BYTE();
+
+	END_READ();
+
+	if( iClip == 0XFF )
+		iClip = WEAPON_NOCLIP;
 
 	// detect if we're also on target
 	if( iState > 1 )
 		fOnTarget = true;
+
+	if( g_iUser1 != OBS_IN_EYE && iId == -1 && iClip == WEAPON_NOCLIP )
+	{
+		gHUD.m_fPlayerDead = true;
+		gpActiveSel = NULL;
+		return 1;
+	}
+
+	gHUD.m_fPlayerDead = false;
 
 	if( iId < 1 )
 	{
@@ -645,29 +660,12 @@ int CHudAmmo::MsgFunc_CurWeapon(const char *pszName, int iSize, void *pbuf )
 		return 0;
 	}
 
-	if (g_iUser1 != OBS_IN_EYE)
-	{
-		// Is player dead???
-		if ((iId == -1) && (iClip == -1))
-		{
-			gHUD.m_fPlayerDead = true;
-			gpActiveSel = NULL;
-			return 1;
-		}
-		gHUD.m_fPlayerDead = false;
-	}
-
-	gHUD.m_fPlayerDead = false;
-
 	WEAPON *pWeapon = gWR.GetWeapon( iId );
 
 	if( !pWeapon )
 		return 0;
 
-	if( iClip < -1 )
-		pWeapon->iClip = abs( iClip );
-	else
-		pWeapon->iClip = iClip;
+	pWeapon->iClip = iClip;
 
 	if( iState == 0 )	// we're not the current weapon, so update no more
 		return 1;
@@ -693,8 +691,6 @@ int CHudAmmo::MsgFunc_CurWeapon(const char *pszName, int iSize, void *pbuf )
 	m_fFade = 100.0f; //!!!
 	m_iFlags |= HUD_ACTIVE;
 
-	END_READ();
-
 	if( iClip > 0 )
 		gHUD.emptyclipspawned[WeaponID] = false; // we were reloaded to some extent which means we can spawn an empty clip again for this weapon
 	
@@ -709,6 +705,7 @@ int CHudAmmo::MsgFunc_WeaponList( const char *pszName, int iSize, void *pbuf )
 	BEGIN_READ( pszName, pbuf, iSize );
 	
 	WEAPON Weapon;
+	memset( &Weapon, 0, sizeof( Weapon ) );
 
 	Q_strncpy( Weapon.szName, READ_STRING(), sizeof( Weapon.szName ) );
 	Weapon.iAmmoType = (int)READ_CHAR();	
@@ -1015,10 +1012,9 @@ void CHudAmmo::DrawOfflineAmmo( float x, float y )
 	DrawString( x, y, "O F F L I N E", r, g, b );
 }
 
-
 int CHudAmmo::Draw( float flTime )
 {
-	int a, x, y, r, g, b;
+	int a, y, r, g, b;
 	int AmmoWidth;
 
 	if( tr.time == tr.oldtime ) // paused
@@ -1050,8 +1046,6 @@ int CHudAmmo::Draw( float flTime )
 	// SPR_Draw Ammo
 	if(( pw->iAmmoType < 0 ) && ( pw->iAmmo2Type < 0 ))
 		return 0;
-
-	int iFlags = DHN_DRAWZERO; // draw 0 values
 
 	const bool bDrawOfflineAmmo = ( gHUD.IsDrawingOfflineHUD || CL_IsDead() || gHUD.HUDSuitOffline );
 
@@ -1086,98 +1080,101 @@ int CHudAmmo::Draw( float flTime )
 	// Does weapon have any ammo at all?
 	if( m_pWeapon->iAmmoType > 0 )
 	{
-		if( cl_oldammohud->value <= 0 )
+		// RGB 0 111 210 - same color, but scaled down in brightness
+	//	FillRoundedRGBA( pos_x, pos_y, ammo_frame_w, ammo_frame_h, 10, 0.0f, 111.f / 255.f, 210.f / 255.f, 0.5f );
+
+		// draw the ammo cells, figure out their positions
+		const int total_cells_width = ammo_frame_w - 20; // 10px borders from left and right
+		int total_cells = GetPrimaryClipSize(); // equals the maximum clip capacity
+		bool draw_cells = (total_cells <= 50); // draw a single bar if we have way too many cells...
+		int weapon_clip = (pw->iClip >= 0) ? pw->iClip : gWR.CountAmmo( pw->iAmmoType );
+		if( WeaponID == WEAPON_RPG )
 		{
-			// RGB 0 111 210 - same color, but scaled down in brightness
-		//	FillRoundedRGBA( pos_x, pos_y, ammo_frame_w, ammo_frame_h, 10, 0.0f, 111.f / 255.f, 210.f / 255.f, 0.5f );
+			weapon_clip = gWR.CountAmmo( pw->iAmmoType );
+			total_cells = ROCKET_MAX_CARRY;
+		}
+		/*
+		==========================================================
+		x = cell width
+		x / 4 = cell margin
+		z = total cells (ammo)
+		y = total width of the whole thing
+		y = zx - (z-1)*(x/4)
+		cell width: x = 1 / ((z + (z-1)*4) / y);
+		==========================================================
+		*/
+		float cell_width = 1.0f / ((total_cells + ((total_cells - 1) / 4.0f)) / (float)total_cells_width);
+		float cell_height = ammo_frame_h / 3.0f;
+		float cell_margin = cell_width * 0.25f;
+		float cell_start_x = pos_x + 10;
+		cell_start_y = pos_y + (ammo_frame_h / 2.f) - (cell_height / 2.f);
+		const float cell_r = 70.f / 255.f;
+		const float cell_g = 169.f / 255.f;
+		const float cell_b = 1.0f;
 
-			// draw the ammo cells, figure out their positions
-			const int total_cells_width = ammo_frame_w - 20; // 10px borders from left and right
-			int total_cells = GetPrimaryClipSize(); // equals the maximum clip capacity
-			bool draw_cells = (total_cells <= 50); // draw a single bar if we have way too many cells...
-			int weapon_clip = (pw->iClip >= 0) ? pw->iClip : gWR.CountAmmo( pw->iAmmoType );
-			if( WeaponID == WEAPON_RPG )
+		// draw the current clip
+		if( bDrawOfflineAmmo )
+		{
+			DrawOfflineAmmo( cell_start_x, cell_start_y );
+		}
+		else
+		{
+			if( draw_cells )
 			{
-				weapon_clip = gWR.CountAmmo( pw->iAmmoType );
-				total_cells = ROCKET_MAX_CARRY;
+				for( int cell = 0; cell < total_cells; cell++ )
+				{
+					if( cell == 0 && WeaponID == WEAPON_RPG && pw->iClip ) // for RPG, draw the first cell as green if the rocket is ready
+						FillRoundedRGBA( cell_start_x, cell_start_y, cell_width, cell_height, 3, 0.25f, 1.0f, 0.25f, 0.65f + (m_fFade / 255.f) );
+					else if( cell >= weapon_clip ) // draw grey cells
+						FillRoundedRGBA( cell_start_x, cell_start_y, cell_width, cell_height, 3, 0.5f, 0.5f, 0.5f, 0.5f );
+					else if( PaintLowAmmo() && (float)weapon_clip / (float)total_cells <= 0.25f ) // low ammo!
+						FillRoundedRGBA( cell_start_x, cell_start_y, cell_width, cell_height, 3, 0.8f, 0.08f, 0.08f, 0.65f + (fabs( sin( tr.time * 3 ) ) * 0.25f) );
+					else
+						FillRoundedRGBA( cell_start_x, cell_start_y, cell_width, cell_height, 3, cell_r, cell_g, cell_b, 0.65f + (m_fFade / 255.f) );
+					cell_start_x += cell_width + cell_margin;
+				}
 			}
-			/*
-			==========================================================
-			x = cell width
-			x / 4 = cell margin
-			z = total cells (ammo)
-			y = total width of the whole thing
-			y = zx - (z-1)*(x/4)
-			cell width: x = 1 / ((z + (z-1)*4) / y);
-			==========================================================
-			*/
-			float cell_width = 1.0f / ((total_cells + ((total_cells - 1) / 4.0f)) / (float)total_cells_width);
-			float cell_height = ammo_frame_h / 3.0f;
-			float cell_margin = cell_width * 0.25f;
-			float cell_start_x = pos_x + 10;
-			cell_start_y = pos_y + (ammo_frame_h / 2.f) - (cell_height / 2.f);
-			const float cell_r = 70.f / 255.f;
-			const float cell_g = 169.f / 255.f;
-			const float cell_b = 1.0f;
-
-			// draw the current clip
-			if( bDrawOfflineAmmo )
+			else // we have too much ammo to draw separate cells, use single bar
 			{
-				DrawOfflineAmmo( cell_start_x, cell_start_y );
+				// draw the full bar (dark)
+				FillRoundedRGBA( cell_start_x, cell_start_y, total_cells_width, cell_height, 3, 0.5f, 0.5f, 0.5f, 0.5f );
+				// draw the bar of actual ammo on top of it
+				if( weapon_clip > 0 )
+				{
+					if( PaintLowAmmo() && (float)weapon_clip / (float)total_cells <= 0.25f ) // low ammo!
+						FillRoundedRGBA( cell_start_x, cell_start_y, (float)total_cells_width * Q_min( weapon_clip, total_cells ) / (float)total_cells, cell_height, 3, 0.8f, 0.08f, 0.08f, 0.65f + (fabs( sin( tr.time * 3 ) ) * 0.25f) );
+					else
+						FillRoundedRGBA( cell_start_x, cell_start_y, (float)total_cells_width * Q_min( weapon_clip, total_cells ) / (float)total_cells, cell_height, 3, cell_r, cell_g, cell_b, 0.65f + (m_fFade / 255.f) );
+				}
+			}
+		}
+
+		// draw the ammo left in backpack, visualized by line
+		if( WeaponID != WEAPON_RPG ) // an exception for better look...
+		{
+			float line_pos_x = pos_x + 10;
+			float line_pos_y = cell_start_y + cell_height + 5;
+			float line_h = 7.5f * gHUD.fScale;
+			float ammo_count_width = 3 * gHUD.fScale;
+
+			char ammo[8];
+			if( !bDrawOfflineAmmo )
+			{
+				Q_snprintf( ammo, sizeof( ammo ), "%i", gWR.CountAmmo( pw->iAmmoType ) );
+				ammo_count_width += DrawStringReverse( line_pos_x + total_cells_width, line_pos_y - 3, ammo, 70, 169, 255 );
 			}
 			else
 			{
-				if( draw_cells )
-				{
-					for( int cell = 0; cell < total_cells; cell++ )
-					{
-						if( cell == 0 && WeaponID == WEAPON_RPG && pw->iClip ) // for RPG, draw the first cell as green if the rocket is ready
-							FillRoundedRGBA( cell_start_x, cell_start_y, cell_width, cell_height, 3, 0.25f, 1.0f, 0.25f, 0.65f + (m_fFade / 255.f) );
-						else if( cell >= weapon_clip ) // draw grey cells
-							FillRoundedRGBA( cell_start_x, cell_start_y, cell_width, cell_height, 3, 0.5f, 0.5f, 0.5f, 0.5f );
-						else if( PaintLowAmmo() && (float)weapon_clip / (float)total_cells <= 0.25f ) // low ammo!
-							FillRoundedRGBA( cell_start_x, cell_start_y, cell_width, cell_height, 3, 0.8f, 0.08f, 0.08f, 0.65f + (fabs( sin( tr.time * 3 ) ) * 0.25f) );
-						else
-							FillRoundedRGBA( cell_start_x, cell_start_y, cell_width, cell_height, 3, cell_r, cell_g, cell_b, 0.65f + (m_fFade / 255.f) );
-						cell_start_x += cell_width + cell_margin;
-					}
-				}
-				else // we have too much ammo to draw separate cells, use single bar
-				{
-					// draw the full bar (dark)
-					FillRoundedRGBA( cell_start_x, cell_start_y, total_cells_width, cell_height, 3, 0.5f, 0.5f, 0.5f, 0.5f );
-					// draw the bar of actual ammo on top of it
-					if( PaintLowAmmo() && (float)weapon_clip / (float)total_cells <= 0.25f ) // low ammo!
-						FillRoundedRGBA( cell_start_x, cell_start_y, ((float)total_cells_width / (float)pw->iMax1) * (float)gWR.CountAmmo( pw->iAmmoType ), cell_height, 3, 0.8f, 0.08f, 0.08f, 0.65f + (fabs( sin( tr.time * 3 ) ) * 0.25f) );
-					else
-						FillRoundedRGBA( cell_start_x, cell_start_y, ((float)total_cells_width / (float)pw->iMax1) * (float)gWR.CountAmmo( pw->iAmmoType ), cell_height, 3, cell_r, cell_g, cell_b, 0.65f + (m_fFade / 255.f) );
-				}
+				r = 255;
+				g = 0;
+				b = 0;
+				ScaleColors( r, g, b, (int)OFFLINEFlashAlphaAmmo );
+				ammo_count_width += DrawStringReverse( line_pos_x + total_cells_width, line_pos_y - 3, "000", r, g, b );
 			}
 
-			// draw the ammo left in backpack, visualized by line
-			if( pw->iClip >= 0 && WeaponID != WEAPON_RPG ) // an exception for better look...
+			// draw the line to the left of the ammo count
+			if( pw->iClip != WEAPON_NOCLIP )
 			{
-				float line_pos_x = pos_x + 10;
-				float line_pos_y = cell_start_y + cell_height + 5;
-				float line_h = 7.5f * gHUD.fScale;
-				float ammo_count_width = 3 * gHUD.fScale;
-
-				char ammo[8];
-				if( !bDrawOfflineAmmo )
-				{
-					Q_snprintf( ammo, sizeof( ammo ), "%i", gWR.CountAmmo( pw->iAmmoType ) );
-					ammo_count_width += DrawStringReverse( line_pos_x + total_cells_width, line_pos_y - 3, ammo, 70, 169, 255 );
-				}
-				else
-				{
-					r = 255;
-					g = 0;
-					b = 0;
-					ScaleColors( r, g, b, (int)OFFLINEFlashAlphaAmmo );
-					ammo_count_width += DrawStringReverse( line_pos_x + total_cells_width, line_pos_y - 3, "000", r, g, b );
-				}
-
-				// draw the line to the left of the ammo count
 				if( bDrawOfflineAmmo )
 				{
 					FillRoundedRGBA( line_pos_x, line_pos_y, total_cells_width - ammo_count_width, line_h, 2, 1.0f, 0.25f, 0.25f, OFFLINEFlashAlphaAmmo / 255.0f );
@@ -1194,50 +1191,6 @@ int CHudAmmo::Draw( float flTime )
 				}
 			}
 		}
-		else // old code (left by Camblu request)
-		{
-			int iIconWidth = m_pWeapon->rcAmmo.right - m_pWeapon->rcAmmo.left;
-
-			if( pw->iClip >= 0 )
-			{
-				// room for the number and the '|' and the current ammo
-				x = ScreenWidth - ( 8 * AmmoWidth ) - iIconWidth;
-				x = gHUD.DrawHudNumber( x, y, iFlags | DHN_3DIGITS, pw->iClip, r, g, b );
-
-				wrect_t rc;
-				rc.top = 0;
-				rc.left = 0;
-				rc.right = AmmoWidth;
-				rc.bottom = 100;
-
-				int iBarWidth =  AmmoWidth / 10;
-
-				x += AmmoWidth / 2;
-
-				UnpackRGB( r, g, b, gHUD.m_iHUDColor );
-
-				// draw the | bar
-		//		FillRGBA( x, y, iBarWidth, gHUD.m_iFontHeight, r, g, b, a );
-				ScaleColors( r, g, b, a );
-				SPR_Set( gHUD.GetSprite( m_HUD_divider ), r, g, b );
-				SPR_DrawAdditive( 0, x, y, &gHUD.GetSpriteRect( m_HUD_divider ));
-
-				x += iBarWidth + AmmoWidth / 2;
-
-				x = gHUD.DrawHudNumber( x, y, iFlags | DHN_3DIGITS, gWR.CountAmmo( pw->iAmmoType ), r, g, b );
-			}
-			else
-			{
-				// SPR_Draw a bullets only line
-				x = ScreenWidth - 4 * AmmoWidth - iIconWidth;
-				x = gHUD.DrawHudNumber(x, y, iFlags | DHN_3DIGITS, gWR.CountAmmo( pw->iAmmoType ), r, g, b );
-			}
-
-			// Draw the ammo Icon
-			int iOffset = ( m_pWeapon->rcAmmo.bottom - m_pWeapon->rcAmmo.top ) / 8;
-			SPR_Set( m_pWeapon->hAmmo, r, g, b );
-			SPR_DrawAdditive( 0, x, y - iOffset, &m_pWeapon->rcAmmo );
-		}
 	}
 
 	if( m_fFade2 > 0 )
@@ -1248,61 +1201,38 @@ int CHudAmmo::Draw( float flTime )
 	// Does weapon have secondary ammo?
 	if( pw->iAmmo2Type > 0 && !bDrawOfflineAmmo )
 	{
-		if( cl_oldammohud->value <= 0 )
+		// draw the ammo cells, figure out their positions
+		const float total_cells_width2 = (ammo_frame_w - 20) / 3.0f; // 10px border from the right
+		int total_cells2 = m_pWeapon->iMax2; // equals the maximum clip capacity
+		float cell_width2 = 1.0f / ((total_cells2 + ((total_cells2 - 1) / 4.0f)) / (float)total_cells_width2);
+		float cell_height2 = ammo_frame_h / 6.0f;
+		float cell_margin2 = cell_width2 * 0.25f;
+		float cell_start_x = pos_x + 10 + total_cells_width2 * 2;
+		float cell2_start_y = pos_y + (ammo_frame_h / 10.f);
+		float cell2_r = 70.f / 255.f;
+		float cell2_g = 169.f / 255.f;
+		float cell2_b = 1.0f;
+		int secondary_ammo_amount = gWR.CountAmmo( gHUD.m_Ammo.m_pWeapon->iAmmo2Type );
+
+		// draw the current secondary clip
+		for( int cell = 0; cell < total_cells2; cell++ )
 		{
-			// draw the ammo cells, figure out their positions
-			const float total_cells_width2 = (ammo_frame_w - 20) / 3.0f; // 10px border from the right
-			int total_cells2 = m_pWeapon->iMax2; // equals the maximum clip capacity
-			float cell_width2 = 1.0f / ((total_cells2 + ((total_cells2 - 1) / 4.0f)) / (float)total_cells_width2);
-			float cell_height2 = ammo_frame_h / 6.0f;
-			float cell_margin2 = cell_width2 * 0.25f;
-			float cell_start_x = pos_x + 10 + total_cells_width2 * 2;
-			float cell2_start_y = pos_y + (ammo_frame_h / 10.f);
-			float cell2_r = 70.f / 255.f;
-			float cell2_g = 169.f / 255.f;
-			float cell2_b = 1.0f;
-			int secondary_ammo_amount = gWR.CountAmmo( gHUD.m_Ammo.m_pWeapon->iAmmo2Type );
-
-			// draw the current secondary clip
-			for( int cell = 0; cell < total_cells2; cell++ )
-			{
-				if( cell >= secondary_ammo_amount ) // draw grey cells
-					FillRoundedRGBA( cell_start_x, cell2_start_y, cell_width2, cell_height2, 3, 0.5f, 0.5f, 0.5f, 0.5f );
-				else
-					FillRoundedRGBA( cell_start_x, cell2_start_y, cell_width2, cell_height2, 3, cell2_r, cell2_g, cell2_b, 0.65f + (m_fFade2 / 255.f) );
-				cell_start_x += cell_width2 + cell_margin2;
-			}
-		}
-		else // old code (left by Camblu request)
-		{
-			int iIconWidth = m_pWeapon->rcAmmo2.right - m_pWeapon->rcAmmo2.left;
-
-			// Do we have secondary ammo?
-			if(( pw->iAmmo2Type != 0 ) && ( gWR.CountAmmo(pw->iAmmo2Type ) > 0))
-			{
-				y -= gHUD.m_iFontHeight + gHUD.m_iFontHeight / 4;
-				x = ScreenWidth - 4 * AmmoWidth - iIconWidth;
-				x = gHUD.DrawHudNumber( x, y, iFlags|DHN_3DIGITS, gWR.CountAmmo( pw->iAmmo2Type ), r, g, b );
-
-				// Draw the ammo Icon
-				SPR_Set( m_pWeapon->hAmmo2, r, g, b );
-				int iOffset = ( m_pWeapon->rcAmmo2.bottom - m_pWeapon->rcAmmo2.top ) / 8;
-				SPR_DrawAdditive( 0, x, y - iOffset, &m_pWeapon->rcAmmo2 );
-			}
+			if( cell >= secondary_ammo_amount ) // draw grey cells
+				FillRoundedRGBA( cell_start_x, cell2_start_y, cell_width2, cell_height2, 3, 0.5f, 0.5f, 0.5f, 0.5f );
+			else
+				FillRoundedRGBA( cell_start_x, cell2_start_y, cell_width2, cell_height2, 3, cell2_r, cell2_g, cell2_b, 0.65f + (m_fFade2 / 255.f) );
+			cell_start_x += cell_width2 + cell_margin2;
 		}
 	}
 
 	pglDisable( GL_MULTISAMPLE_ARB );
 
-	if( cl_oldammohud->value <= 0 )
+	// lastly, draw the weapon name
+	if( !bDrawOfflineAmmo && WeaponID >= 0 && WeaponID < TOTAL_WEAPONS && WeaponNames[WeaponID][0] != '\0' && cell_start_y != 0.0f )
 	{
-		// lastly, draw the weapon name
-		if( !bDrawOfflineAmmo && WeaponNames[WeaponID][0] != '\0' && cell_start_y != 0.0f )
-		{
-			int text_pos_x = pos_x + 10;
-			int text_pos_y = cell_start_y - TTF_GetCharHeight() - (2.0f * gHUD.fScale);
-			DrawString( text_pos_x, text_pos_y, WeaponNames[WeaponID], 70, 169, 255 );
-		}
+		int text_pos_x = pos_x + 10;
+		int text_pos_y = cell_start_y - TTF_GetCharHeight() - (2.0f * gHUD.fScale);
+		DrawString( text_pos_x, text_pos_y, WeaponNames[WeaponID], 70, 169, 255 );
 	}
 
 	return 1;
@@ -1385,7 +1315,7 @@ int CHudAmmo::DrawWList( float flTime )
 	y = 10; //!!!
 
 	// Ensure that there are available choices in the active slot
-	if( iActiveSlot > 0 )
+	if( iActiveSlot >= 0 )
 	{
 		if( !gWR.GetFirstPos( iActiveSlot ))
 		{
