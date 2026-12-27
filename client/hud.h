@@ -381,6 +381,9 @@ public:
 	void SayTextPrint( const char *pszBuf, int iBufSize, int clientIndex = -1 );
 	void EnsureTextFitsInOneLineAndWrapIfHaveTo( int line );
 	friend class CHudSpectator;
+
+	// for HUD_ChatInputPosition
+	int chat_input_x, chat_input_y;
 private:
 
 	struct cvar_s *m_HUD_saytext;

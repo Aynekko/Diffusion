@@ -35,7 +35,6 @@ static char g_szLineBuffer[MAX_LINES + 1][MAX_CHARS_PER_LINE];
 static float *g_pflNameColors[MAX_LINES + 1];
 static int g_iNameLengths[MAX_LINES + 1];
 static float flScrollTime = 0;  // the time at which the lines next scroll up
-static int line_height = 0;
 static float fLineStart = 0.0f;
 
 DECLARE_MESSAGE( m_SayText, SayText );
@@ -70,6 +69,10 @@ int CHudSayText::VidInit( void )
 	fLineStart = (ScreenWidth / 32) * gHUD.fScale;
 	// fLineStart += gHUD.fCenteredPadding;
 
+	chat_input_x = fLineStart;
+	chat_input_y = ScreenHeight - 100 * gHUD.fScale - TTF_GetCharHeight() * (MAX_LINES + 1);
+	chat_input_y -= TTF_GetCharHeight(); // move the input above the chat history
+
 	return 1;
 }
 
@@ -101,9 +104,7 @@ int CHudSayText::Draw( float flTime )
 	if( CVAR_TO_BOOL( ui_is_active ) )
 		return 0;
 
-	int w = 0;
-	GetConsoleStringSize( "A", &w, &line_height );
-	int y = ScreenHeight - 100 * gHUD.fScale - line_height * (MAX_LINES + 1);
+	int y = chat_input_y + TTF_GetCharHeight(); // compensate chat input line
 
 	// make sure the scrolltime is within reasonable bounds, to guard against the clock being reset
 	flScrollTime = Q_min( flScrollTime, flTime + m_HUD_saytext_time->value );
@@ -151,7 +152,7 @@ int CHudSayText::Draw( float flTime )
 			}
 		}
 
-		y += line_height;
+		y += TTF_GetCharHeight();
 	}
 
 	return 1;
@@ -225,7 +226,7 @@ void CHudSayText::EnsureTextFitsInOneLineAndWrapIfHaveTo( int line )
 {
 	int line_width = 0;
 
-	GetConsoleStringSize( g_szLineBuffer[line], &line_width, &line_height );
+	GetConsoleStringSize( g_szLineBuffer[line], &line_width, NULL );
 
 	if( (line_width + fLineStart) > MAX_LINE_WIDTH )
 	{
@@ -263,7 +264,7 @@ void CHudSayText::EnsureTextFitsInOneLineAndWrapIfHaveTo( int line )
 
 			buf[0] = *x;  // get the length of the current character
 
-			GetConsoleStringSize( buf, &tmp_len, &line_height );
+			GetConsoleStringSize( buf, &tmp_len, NULL );
 			length += tmp_len;
 
 			if( length > MAX_LINE_WIDTH )
