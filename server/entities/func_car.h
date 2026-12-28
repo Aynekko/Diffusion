@@ -35,7 +35,7 @@ public:
 	void Idle( void );
 	void ActivateSelfdrive( void );
 	void DeactivateSelfdrive( void );
-	void GetCollision( const float AbsCarSpeed, const int Forward, Vector *Collision, float *ColDotProduct, Vector *ColPoint );
+	void GetCollision( const float AbsCarSpeed, const int Forward, Vector *Collision, Vector *SideCollision, float *ColDotProduct, Vector *ColPoint );
 	void Wheels( int *FRW_InAir, int *FLW_InAir, int *RRW_InAir, int *RLW_InAir );
 	void Camera( void );
 	int ObjectCaps( void );
@@ -46,8 +46,8 @@ public:
 	void TryUnstick( void );
 	void SetupTireSoundAtSurface( int wheelnum, float AbsCarSpeed, float *fChassisShake, float *surf_Mult );
 	void TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType );
-	void CarExplode( void );
-	Vector SafeSpawnPosition( void );
+	virtual void CarExplode( void );
+	void SafeSpawnPosition( void );
 	float LastSafeSpawnCollectTime; // not saved
 	Vector SafeSpawnPos;
 	Vector SafeCarPos;
@@ -229,7 +229,7 @@ public:
 
 class CBoat : public CCar
 {
-	DECLARE_CLASS( CBoat, CBaseDelay );
+	DECLARE_CLASS( CBoat, CCar );
 public:
 	void Spawn( void );
 	void Precache( void );
@@ -242,7 +242,7 @@ public:
 	void ClearEffects( void );
 	void OnRemove( void );
 	bool ExitCar( CBaseEntity *pPlayer );
-	Vector SafeSpawnPosition( void );
+	void SafeSpawnPosition( void );
 	void GetCollision( const float AbsCarSpeed, const int Forward, Vector *Collision, float *ColDotProduct, Vector *ColPoint );
 
 	int BoatLength;
@@ -258,7 +258,7 @@ public:
 
 class CHelicopter : public CCar
 {
-	DECLARE_CLASS( CHelicopter, CBaseDelay );
+	DECLARE_CLASS( CHelicopter, CCar );
 public:
 	void Spawn( void );
 	void Precache( void );

@@ -563,6 +563,7 @@ void CCar::Spawn( void )
 	TurboAccum = 0.0f;
 	CameraBrakeOffsetX = 0.0f;
 	BrakeSqueak = 0.0f;
+	MaxTurn = bound( 5, MaxTurn, 80 );
 
 	if( HasSpawnFlags( SF_CAR_STARTSILENT ) )
 		StartSilent = true;
@@ -594,6 +595,9 @@ void CCar::Spawn( void )
 
 void CCar::ActivateSelfdrive( void )
 {
+	if( !pChassis ) // setup isn't ready? trigger fired too early
+		return;
+	
 	if( StartSilent )
 		StartSilent = false;
 
@@ -603,13 +607,7 @@ void CCar::ActivateSelfdrive( void )
 	if( !hDriver ) // the car could be already on by previous script
 	{
 		if( HasSpawnFlags( SF_CAR_ELECTRIC ) )
-		{
 			EMIT_SOUND( edict(), CHAN_STATIC, "func_car/eng_start_elec.wav", VOL_NORM, ATTN_NORM );
-			MESSAGE_BEGIN( MSG_ONE, gmsgTempEnt, NULL, hDriver->pev );
-			WRITE_BYTE( TE_CARPARAMS );
-			WRITE_BYTE( 0 );
-			MESSAGE_END();
-		}
 		else
 			EMIT_SOUND( edict(), CHAN_STATIC, "func_car/eng_start.wav", VOL_NORM, ATTN_NORM );
 
@@ -618,7 +616,7 @@ void CCar::ActivateSelfdrive( void )
 	}
 
 	time = gpGlobals->time;
-	DriverMdlSequence = -1;
+	DriverMdlSequence = 0;
 	CameraBrakeOffsetX = 0;
 	TurboAccum = 0;
 	if( HasSpawnFlags( SF_CAR_ELECTRIC ) )
@@ -690,9 +688,10 @@ void CCar::DeactivateSelfdrive( void )
 			EMIT_SOUND( edict(), CHAN_STATIC, "func_car/eng_stop_elec.wav", VOL_NORM, ATTN_NORM );
 		else
 			EMIT_SOUND( edict(), CHAN_STATIC, "func_car/eng_stop.wav", VOL_NORM, ATTN_NORM );
-		if( HasSpawnFlags( SF_CAR_GEARWHINE ) )
-			STOP_SOUND( edict(), CHAN_VOICE, "func_car/gear_whine.wav" );
 	}
+
+	if( HasSpawnFlags( SF_CAR_GEARWHINE ) )
+		STOP_SOUND( edict(), CHAN_VOICE, "func_car/gear_whine.wav" );
 
 	if( pCarHurt )
 		pCarHurt->pev->frags = 0;
@@ -735,6 +734,9 @@ void CCar::DeactivateSelfdrive( void )
 
 void CCar::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
+	if( !pChassis ) // setup isn't ready?
+		return;
+	
 	if( !pActivator || !pActivator->IsPlayer() )
 		pActivator = UTIL_PlayerByIndex( 1 );
 
@@ -752,6 +754,12 @@ void CCar::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType,
 	if( value == 2.0f ) // only allowing camera
 	{
 		AllowCamera = !AllowCamera;
+		if( AllowCamera && hDriver && hDriver->IsPlayer() )
+		{
+			CBasePlayer *pDriver = (CBasePlayer *)(CBaseEntity *)hDriver;
+			pDriver->m_flFOV = CAR_FOV;
+			LastViewEnt = NULL;
+		}
 		return;
 	}
 
@@ -769,6 +777,14 @@ void CCar::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType,
 			return;
 		}
 	}
+
+	// already in this car, nothing to do
+	if( useType == USE_ON && pPlayer->pCar == this )
+		return;
+
+	// script moves us from another car: leave that one properly first
+	if( pPlayer->pCar && pPlayer->pCar != this && (useType == USE_ON || useType == USE_OFF) )
+		pPlayer->pCar->Use( pPlayer, this, USE_OFF, 0 );
 
 	if( pPlayer->pCar == this || useType == USE_OFF ) // player in this car, go out
 	{
@@ -825,9 +841,10 @@ void CCar::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType,
 					EMIT_SOUND( edict(), CHAN_STATIC, "func_car/eng_stop_elec.wav", VOL_NORM, ATTN_NORM );
 				else
 					EMIT_SOUND( edict(), CHAN_STATIC, "func_car/eng_stop.wav", VOL_NORM, ATTN_NORM );
-				if( HasSpawnFlags( SF_CAR_GEARWHINE ) )
-					STOP_SOUND( edict(), CHAN_VOICE, "func_car/gear_whine.wav" );
 			}
+
+			if( HasSpawnFlags( SF_CAR_GEARWHINE ) )
+				STOP_SOUND( edict(), CHAN_VOICE, "func_car/gear_whine.wav" );
 
 			// FIXME - car stops immediately because otherwise there's a chance that player can still stuck in studiomodel collision...
 			// example - when player is spawned in the front and car still goes forward and stops. and you are softlocked...
@@ -932,7 +949,7 @@ void CCar::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType,
 			SetThink( &CCar::Drive );
 			UTIL_FireTargets( pev->target, pPlayer, this, USE_TOGGLE, 0 );
 			time = gpGlobals->time;
-			DriverMdlSequence = -1;
+			DriverMdlSequence = 0;
 			CameraBrakeOffsetX = 0;
 			TurboAccum = 0;
 			if( HasSpawnFlags(SF_CAR_ELECTRIC))
@@ -1272,7 +1289,7 @@ void CCar::Setup( void )
 	SetNextThink( RANDOM_FLOAT( 0.2f, 0.5f ) );
 }
 
-void CCar::GetCollision( const float AbsCarSpeed, const int Forward, Vector *Collision, float *ColDotProduct, Vector *ColPoint )
+void CCar::GetCollision( const float AbsCarSpeed, const int Forward, Vector *Collision, Vector *SideCollision, float *ColDotProduct, Vector *ColPoint )
 {
 	TraceResult trCol;
 
@@ -1479,9 +1496,7 @@ void CCar::GetCollision( const float AbsCarSpeed, const int Forward, Vector *Col
 		hit_carblocker = false;
 	}
 
-	Vector SideCollision = ColPointLeft + ColPointRight;
-
-	*Collision += SideCollision;
+	*SideCollision = ColPointLeft + ColPointRight;
 
 	// bring back the car vectors
 	UTIL_MakeVectors( GetAbsAngles() );
@@ -1991,7 +2006,11 @@ void CCar::Drive( void )
 				if( CarSpeed < 0 )
 					Gear = 8; // R
 				else if( CarSpeed > 0 )
-					Gear = 1 + (float)(AbsCarSpeed / GearStep);
+				{
+					Gear = 1 + (int)(AbsCarSpeed / GearStep);
+					if( Gear > MaxGears )
+						Gear = MaxGears;
+				}
 
 				if( Gear == 0 || AbsCarSpeed > 5.0f ) // make HUD update only during valuable speed, to prevent 'back-n-forth' spam
 				{
@@ -2136,8 +2155,6 @@ void CCar::Drive( void )
 	const float SndShake = ChassisShake * SuspHardness * AbsCarSpeed * 0.0001f;
 	EngPitch += RANDOM_FLOAT( -SndShake, SndShake );
 	EngPitch = bound( 80, EngPitch, 250 );
-	if( BrokenCar )
-		EngPitch *= 0.65;
 
 	int EngFlags = SND_CHANGE_PITCH;
 	float EngVol = 1.0f;
@@ -2149,7 +2166,7 @@ void CCar::Drive( void )
 	}
 
 	if( m_iszEngineSnd )
-		EMIT_SOUND_DYN( edict(), CHAN_WEAPON, STRING( m_iszEngineSnd ), EngVol, ATTN_NORM, EngFlags, (int)EngPitch );
+		EMIT_SOUND_DYN( edict(), CHAN_WEAPON, STRING( m_iszEngineSnd ), EngVol, ATTN_NORM, EngFlags, (int)(BrokenCar ? EngPitch * 0.65f : EngPitch) );
 
 	// add gear whine
 	if( HasSpawnFlags( SF_CAR_GEARWHINE ) )
@@ -2168,12 +2185,12 @@ void CCar::Drive( void )
 	// collision
 	//----------------------------
 
-	Vector Collision;
+	Vector Collision, SideCollision;
 	float ColDotProduct;
 	Vector ColPoint;
-	GetCollision( AbsCarSpeed, Forward, &Collision, &ColDotProduct, &ColPoint );
+	GetCollision( AbsCarSpeed, Forward, &Collision, &SideCollision, &ColDotProduct, &ColPoint );
 	Collision.z = 0; // operate in 2D space because car can't roll anyway.
-	if( Collision.IsNull() && (FrontWheelsInAir + RearWheelsInAir == 0) )
+	if( Collision.IsNull() && SideCollision.IsNull() && (FrontWheelsInAir + RearWheelsInAir == 0) )
 		SafeCarPos = GetAbsOrigin();
 
 	//----------------------------
@@ -2445,6 +2462,9 @@ void CCar::Drive( void )
 		CarSpeed = bound( -ActualMaxCarSpeedBackwards * turn_slowdown_back, CarSpeed, ActualMaxCarSpeed * turn_slowdown_forw );
 	}
 
+	if( !SideCollision.IsNull() )
+		CarSpeed -= CarSpeed * 0.5f * gpGlobals->frametime;
+
 	// -------- apply main movement  --------
 	const float AngleDiff = pWheel1->GetLocalAngles().y - pChassis->GetLocalAngles().y;
 	const float Percentage = Forward * (AngleDiff / (90 - MaxTurn));
@@ -2476,6 +2496,8 @@ void CCar::Drive( void )
 		//		pev->velocity += gpGlobals->v_right * Turning * CarSpeed * 0.25;
 		}
 	}
+
+	pev->velocity += SideCollision;
 
 	//----------------------------
 	// weight...?
@@ -2632,7 +2654,7 @@ void CCar::Drive( void )
 	// stupid hack just to keep things playable because it can truly stick in a brush and it looks terrible
 	const float ExpectedDist = fUnitsToMeters( (pev->velocity * gpGlobals->frametime).Length() ); // predicted velocity next frame in meters
 	// we didn't make even a half of expected distance, likely stuck
-	if( (AbsCarSpeed > 100.0f) && (ExpectedDist > 0.01f) && (Distance < ExpectedDist * 0.5f) && (gpGlobals->time > StuckTime + 1) && Collision.IsNull() )
+	if( (AbsCarSpeed > 100.0f) && (ExpectedDist > 0.01f) && (Distance < ExpectedDist * 0.5f) && (gpGlobals->time > StuckTime + 1) && Collision.IsNull() && SideCollision.IsNull() )
 	{
 	//	ALERT( at_console, "this frame %f, next frame %f\n", Distance, ExpectedDist );
 		ALERT( at_aiconsole, "CCar::TryUnstick\n" );
@@ -2709,6 +2731,7 @@ void CCar::Drive( void )
 
 			if( pRocket )
 			{
+				UTIL_MakeVectors( RocketAng );
 				pRocket->SetAbsVelocity( gpGlobals->v_forward * 3500 );
 				PlayClientSound( pTankTower, 248 );
 			}
@@ -2780,7 +2803,7 @@ void CCar::Drive( void )
 	//----------------------------
 	// exhaust fx
 	//----------------------------
-	// this is not supposed to be on electic cars but if the creator wants that...be my guest!
+	// this is not supposed to be on electric cars but if the creator wants that...be my guest!
 	if( num_exhausts > 0 )
 	{
 		// write the smoke velocity and exhaust rate - the client will deal with it using "iuser3" tag
@@ -2793,7 +2816,7 @@ void CCar::Drive( void )
 		{
 			pExhaust1->pev->vuser1 = v_smoke_vel;
 			if( bForward() || bBack() )
-				pExhaust1->pev->fuser1 -= gpGlobals->frametime * AccelRate * 0.01f;
+				pExhaust1->pev->fuser1 -= gpGlobals->frametime * (bForward() ? AccelRate : BackAccelRate) * 0.01f;
 			else
 				pExhaust1->pev->fuser1 += gpGlobals->frametime * 0.35f;
 			pExhaust1->pev->fuser1 = bound( 0.025f, pExhaust1->pev->fuser1, 0.1f );
@@ -2804,10 +2827,11 @@ void CCar::Drive( void )
 		{
 			pExhaust2->pev->vuser1 = v_smoke_vel;
 			if( bForward() || bBack() )
-				pExhaust2->pev->fuser1 -= gpGlobals->frametime * 0.5f;
+				pExhaust2->pev->fuser1 -= gpGlobals->frametime * (bForward() ? AccelRate : BackAccelRate) * 0.01f;
 			else
-				pExhaust2->pev->fuser1 += gpGlobals->frametime * 0.5f;
+				pExhaust2->pev->fuser1 += gpGlobals->frametime * 0.35f;
 			pExhaust2->pev->fuser1 = bound( 0.025f, pExhaust2->pev->fuser1, 0.1f );
+			pExhaust2->pev->renderamt = 255;
 		}
 
 		// accumulate the pops
@@ -3309,7 +3333,7 @@ void CCar::Idle( void )
 	//----------------------------
 	
 	// Forward turning controls if going backwards
-	int Forward = 0;
+	int Forward = CarSpeed > 0 ? 1 : (CarSpeed < 0 ? -1 : 0);
 	const Vector CarAng = GetLocalAngles();
 
 	//----------------------------
@@ -3363,11 +3387,11 @@ void CCar::Idle( void )
 	//----------------------------
 	// collision
 	//----------------------------
-	Vector Collision;
+	Vector Collision, SideCollision;
 	Vector ColPoint;
 	float ColDotProduct;
 
-	GetCollision( AbsCarSpeed, Forward, &Collision, &ColDotProduct, &ColPoint );
+	GetCollision( AbsCarSpeed, Forward, &Collision, &SideCollision, &ColDotProduct, &ColPoint );
 
 	//----------------------------
 	// accelerate/brake
@@ -3389,7 +3413,7 @@ void CCar::Idle( void )
 				CarSpeed = 0;
 		}
 	}
-	else if( (FrontWheelsInAir + RearWheelsInAir == 4) || (FrontWheelsInAir == 2) )
+	else if( FrontWheelsInAir == 2 && RearWheelsInAir < 2 )
 	{
 	//	CarSpeed += Forward * 200 * gpGlobals->frametime;
 		CarSpeed += 200 * gpGlobals->frametime;
@@ -3447,8 +3471,8 @@ void CCar::Idle( void )
 	}
 	else if( FrontWheelsInAir + RearWheelsInAir == 4 )
 	{
-		DownForce -= 200 * 0.02;
-		DownForce *= 1.05;
+		DownForce -= 200.0f * gpGlobals->frametime;
+		DownForce *= 1.0f + 2.5f * gpGlobals->frametime;
 		if( DownForce < -2000 )
 			DownForce = -2000;
 	}
@@ -3488,7 +3512,7 @@ void CCar::Idle( void )
 	//----------------------------
 	// idle sound
 	//----------------------------
-	if( m_iszIdleSnd && !StartSilent )
+	if( m_iszIdleSnd && !StartSilent && pev->deadflag != DEAD_DEAD )
 		EMIT_SOUND_DYN( edict(), CHAN_WEAPON, STRING( m_iszIdleSnd ), 1, 2.2, SND_CHANGE_PITCH, PITCH_NORM );
 
 	SetLocalAngles( CarAng ); // car direction is now set
@@ -3541,6 +3565,8 @@ void CCar::ClearEffects( void )
 		UTIL_Remove( pDoorHandle1 );
 	if( pDoorHandle2 )
 		UTIL_Remove( pDoorHandle2 );
+	if( pTankTower )
+		UTIL_Remove( pTankTower, true );
 
 	pWheel1 = NULL;
 	pWheel2 = NULL;
@@ -3556,6 +3582,7 @@ void CCar::ClearEffects( void )
 	pExhaust2 = NULL;
 	pDoorHandle1 = NULL;
 	pDoorHandle2 = NULL;
+	pTankTower = NULL;
 }
 
 void CCar::OnRemove(void)
@@ -3563,6 +3590,8 @@ void CCar::OnRemove(void)
 	// if car is somehow deleted during drive, we need to remove the driver to prevent game crash
 	if( hDriver && hDriver->IsPlayer() )
 		Use( hDriver, hDriver, USE_OFF, 0 );
+	else if( hDriver )
+		DeactivateSelfdrive();
 }
 
 bool CCar::ExitCar( CBaseEntity *pPlayer )
@@ -3660,10 +3689,14 @@ bool CCar::ExitCar( CBaseEntity *pPlayer )
 	}
 
 	// can't spawn anywhere.
-	ALERT( at_error, "Can't exit the vehicle here!\n" );
+	ALERT( at_error, "Can't exit the vehicle properly here!\n" );
 
 	// last try...
-	pPlayer->SetAbsOrigin( SafeSpawnPos );
+	if( !SafeSpawnPos.IsNull() )
+		pPlayer->SetAbsOrigin( SafeSpawnPos );
+	else
+		pPlayer->SetAbsOrigin( CarCenter + Vector( 0, 0, 40 ) ); // try roof?...
+
 	return true;
 }
 
@@ -3671,10 +3704,10 @@ bool CCar::ExitCar( CBaseEntity *pPlayer )
 // SafeSpawnPosition: collect a vector at the back of the car
 // where you can exit for sure, if blocked
 //========================================================================
-Vector CCar::SafeSpawnPosition(void)
+void CCar::SafeSpawnPosition(void)
 {
 	if( gpGlobals->time < LastSafeSpawnCollectTime + 5 )
-		return SafeSpawnPos;
+		return;
 
 	LastSafeSpawnCollectTime = gpGlobals->time;
 
@@ -3690,10 +3723,7 @@ Vector CCar::SafeSpawnPosition(void)
 	if( (TrExit.flFraction == 1.0f) && !TrExit.fAllSolid && (VisCheck.flFraction == 1.0f) )
 	{
 		SafeSpawnPos = vecSrc;
-		return true;
 	}
-
-	return SafeSpawnPos;
 }
 
 int CCar::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
@@ -3707,11 +3737,12 @@ int CCar::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flD
 		hDriver->TakeDamage( pevInflictor, pevAttacker, flDamage * DamageMult, bitsDamageType );
 	}
 
-	if( pev->health > 0 )
+	if( pev->health > 0.0f )
+	{
 		pev->health -= flDamage;
-
-	if( pev->health < 0 )
-		CarExplode();
+		if( pev->health <= 0.0f )
+			CarExplode();
+	}
 
 	return 0;
 }
@@ -3749,22 +3780,22 @@ void CCar::CarExplode( void )
 		// diffusion - we can't remove the actual wheels, because they are used in the Idle code
 		// so just remove the wheel models, which are attached to wheels
 		if( pWheel1->m_hChild )
-			UTIL_Remove( pWheel1->m_hChild );
+			UTIL_Remove( pWheel1->m_hChild, true );
 	}
 	if( pWheel2 )
 	{
 		if( pWheel2->m_hChild )
-			UTIL_Remove( pWheel2->m_hChild );
+			UTIL_Remove( pWheel2->m_hChild, true );
 	}
 	if( pWheel3 )
 	{
 		if( pWheel3->m_hChild )
-			UTIL_Remove( pWheel3->m_hChild );
+			UTIL_Remove( pWheel3->m_hChild, true );
 	}
 	if( pWheel4 )
 	{
 		if( pWheel4->m_hChild )
-			UTIL_Remove( pWheel4->m_hChild );
+			UTIL_Remove( pWheel4->m_hChild, true );
 	}
 	
 	const Vector vecOrigin = GetAbsOrigin();
@@ -3819,10 +3850,15 @@ void CCar::CarExplode( void )
 
 	RadiusDamage( vecOrigin, pev, pev, 150, 300, CLASS_NONE, DMG_BLAST );
 
-	if( hDriver ) // driver survived?!
+	if( hDriver && hDriver->IsPlayer() ) // driver survived?!
 		Use( hDriver, hDriver, USE_OFF, 0 );
+	else
+		DeactivateSelfdrive();
 
 	UTIL_ScreenShake( GetAbsOrigin(), 10.0, 150.0, 1.0, 1200, true );
+
+	if( m_iszIdleSnd )
+		STOP_SOUND( edict(), CHAN_WEAPON, STRING( m_iszIdleSnd ) );
 }
 
 
@@ -3882,7 +3918,7 @@ void CCarHurt::CarHurtTouch( CBaseEntity *pOther )
 	{
 		CCar *pCar = (CCar *)CBaseEntity::Instance( pev->owner );
 
-		if( !pCar )
+		if( !pCar || !pCar->hDriver )
 			return; // this shouldn't happen
 
 		if( pOther->IsPlayer() )
@@ -3896,7 +3932,7 @@ void CCarHurt::CarHurtTouch( CBaseEntity *pOther )
 
 		if( (gpGlobals->time > dmgtime) && (vel.Length() > 50) )
 		{
-			pCar->CarSpeed *= 1 / (1 + (pCar->CarSpeed / pCar->MaxCarSpeed));
+			pCar->CarSpeed /= 1.0f + fabs( pCar->CarSpeed ) / pCar->MaxCarSpeed;
 			pOther->TakeDamage( pCar->pev, pCar->hDriver->pev, fabs(pev->dmg * (pCar->CarSpeed / pCar->MaxCarSpeed)), DMG_CRUSH );
 			UTIL_ScreenShakeLocal( pCar->hDriver, GetAbsOrigin(), vel.Length() * 0.01, 100, 1, 300, true );
 			dmgtime = gpGlobals->time + 0.25;
@@ -3927,7 +3963,7 @@ void CCarDoorHandle::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYP
 	
 	CCar *pCar = (CCar *)CBaseEntity::Instance( pev->owner );
 
-	if( !pCar )
+	if( !pCar || pCar->HasSpawnFlags( SF_CAR_ONLYTRIGGER ) )
 		return;
 
 	pCar->Use( pActivator, pCaller, useType, value );
@@ -4102,7 +4138,23 @@ void CFuncCarSelfdrive::DriveThink( void )
 		return;
 	}
 
+	if( !hRouteTarget )
+	{
+		pev->button = 0;
+		SetThink( NULL );
+		DontThink();
+		return;
+	}
+
 	CCar *pCar = (CCar*)(CBaseEntity*)hCar;
+
+	if( pCar->hDriver != this )
+	{
+		pev->button = 0;
+		SetThink( NULL );
+		DontThink();
+		return;
+	}
 
 	if( b_set_car_params )
 	{
@@ -4204,7 +4256,10 @@ void CFuncCarSelfdrive::DriveThink( void )
 	fTurnDir *= fabs( dot_right ) * 100.0f; // turn strength
 
 	const float dot_forward = DotProduct( forward_current, forward_desired );
-	pCar->Turning = fTurnDir * (1.0f - dot_forward);
+	if( dot_forward < 0 )
+		pCar->Turning = dot_right > 0 ? -1.0f : 1.0f;
+	else
+		pCar->Turning = fTurnDir * (1.0f - dot_forward);
 
 	// hit the gas unless told otherwise
 	pev->button |= IN_FORWARD;
@@ -4230,18 +4285,15 @@ void CFuncCarSelfdrive::DriveThink( void )
 			UTIL_MakeVectors( ang_to_next_target );
 			const Vector forward_to_next = gpGlobals->v_forward;
 			const float dot_to_next = DotProduct( forward_current, forward_to_next );
-			const float abs_dot_to_next = fabs( dot_to_next );
 
-			if( abs_dot_to_next < 0.8f )
+			if( dot_to_next < 0.8f )
 			{
 				// bad angle, drop gas
 				pev->button &= ~IN_FORWARD;
 
 				// very bad, hit brakes
-				if( abs_dot_to_next < 0.666f )
+				if( dot_to_next < 0.666f )
 					pev->button |= IN_BACK;
-				else
-					pev->button &= ~IN_BACK;
 			}
 		}
 		else // no next target, stop

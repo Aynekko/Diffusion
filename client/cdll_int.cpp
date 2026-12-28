@@ -477,7 +477,7 @@ void HUD_ChatInputPosition( int *x, int *y )
 	static const float border_sm = border * 0.2f;
 	static const float h = 22.0f;
 	static const float width = 500.0f;
-	static const float width_sm = width - 2.0f * (border - border_sm) * gHUD.fScale;
+	const float width_sm = width - 2.0f * (border - border_sm) * gHUD.fScale;
 	pglEnable( GL_MULTISAMPLE_ARB );
 	FillRoundedRGBA( gHUD.m_SayText.chat_input_x - border * gHUD.fScale, gHUD.m_SayText.chat_input_y - border * gHUD.fScale, width, h + border * 2.0f * gHUD.fScale, 10, 0.5f, 0.5f, 0.5f, 0.8f );
 	FillRoundedRGBA( gHUD.m_SayText.chat_input_x - border_sm * gHUD.fScale, gHUD.m_SayText.chat_input_y - border_sm * gHUD.fScale, width_sm, h + border_sm * 2.0f * gHUD.fScale, 5, 0.2f, 0.2f, 0.2f, 0.8f );

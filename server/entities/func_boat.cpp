@@ -11,50 +11,10 @@ BEGIN_DATADESC( CBoat )
 	DEFINE_KEYFIELD( BoatWidth, FIELD_INTEGER, "boatwidth" ),
 	DEFINE_KEYFIELD( BoatDepth, FIELD_INTEGER, "boatdepth" ),
 	DEFINE_FIELD( AddZ, FIELD_FLOAT ),
-	DEFINE_KEYFIELD( wheel1, FIELD_STRING, "wheel1" ),
-	DEFINE_KEYFIELD( wheel2, FIELD_STRING, "wheel2" ),
-	DEFINE_KEYFIELD( wheel3, FIELD_STRING, "wheel3" ),
-	DEFINE_KEYFIELD( wheel4, FIELD_STRING, "wheel4" ),
-	DEFINE_KEYFIELD( chassis, FIELD_STRING, "chassis" ),
-	DEFINE_KEYFIELD( carhurt, FIELD_STRING, "carhurt" ),
-	DEFINE_KEYFIELD( camera2, FIELD_STRING, "camera2" ),
-	DEFINE_KEYFIELD( tank_tower, FIELD_STRING, "tank_tower" ),
-	DEFINE_FIELD( Camera2LocalOrigin, FIELD_VECTOR ),
-	DEFINE_FIELD( Camera2LocalAngles, FIELD_VECTOR ),
-	DEFINE_KEYFIELD( MaxCamera2Sway, FIELD_INTEGER, "maxcam2sway" ),
-	DEFINE_KEYFIELD( drivermdl, FIELD_STRING, "drivermdl" ),
-	DEFINE_KEYFIELD( chassismdl, FIELD_STRING, "chassismdl" ),
-	DEFINE_KEYFIELD( MaxLean, FIELD_INTEGER, "maxlean" ),
-	DEFINE_KEYFIELD( MaxCarSpeed, FIELD_INTEGER, "maxspeed" ),
-	DEFINE_KEYFIELD( MaxCarSpeedBackwards, FIELD_INTEGER, "maxspeedback" ),
-	DEFINE_KEYFIELD( AccelRate, FIELD_INTEGER, "accelrate" ),
-	DEFINE_KEYFIELD( BackAccelRate, FIELD_INTEGER, "backaccelrate" ),
-	DEFINE_KEYFIELD( BrakeRate, FIELD_INTEGER, "brakerate" ),
-	DEFINE_KEYFIELD( TurningRate, FIELD_INTEGER, "turningrate" ),
-	DEFINE_KEYFIELD( MaxTurn, FIELD_INTEGER, "maxturn" ),
-	DEFINE_KEYFIELD( DamageMult, FIELD_FLOAT, "damagemult" ),
-	DEFINE_KEYFIELD( CameraHeight, FIELD_INTEGER, "camheight" ),
-	DEFINE_KEYFIELD( CameraDistance, FIELD_INTEGER, "camdistance" ),
-	DEFINE_FIELD( hDriver, FIELD_EHANDLE ),
+	DEFINE_FIELD( IsBoat, FIELD_BOOLEAN ),
 	DEFINE_FUNCTION( Setup ),
 	DEFINE_FUNCTION( Drive ),
 	DEFINE_FUNCTION( Idle ),
-	DEFINE_FIELD( pChassis, FIELD_EHANDLE ),
-	DEFINE_FIELD( pCamera1, FIELD_EHANDLE ),
-	DEFINE_FIELD( pCamera2, FIELD_EHANDLE ),
-	DEFINE_FIELD( pCarHurt, FIELD_EHANDLE ),
-	DEFINE_FIELD( pDriverMdl, FIELD_EHANDLE ),
-	DEFINE_FIELD( pChassisMdl, FIELD_EHANDLE ),
-	DEFINE_FIELD( pTankTower, FIELD_EHANDLE ),
-	DEFINE_KEYFIELD( m_iszEngineSnd, FIELD_STRING, "enginesnd" ),
-	DEFINE_KEYFIELD( m_iszIdleSnd, FIELD_STRING, "idlesnd" ),
-	DEFINE_FIELD( AllowCamera, FIELD_BOOLEAN ),
-	DEFINE_FIELD( CarInAir, FIELD_BOOLEAN ),
-	DEFINE_FIELD( BrokenCar, FIELD_BOOLEAN ),
-	DEFINE_FIELD( StartSilent, FIELD_BOOLEAN ),
-	DEFINE_FIELD( PrevOrigin, FIELD_VECTOR ),
-	DEFINE_KEYFIELD( m_iszAltTarget, FIELD_STRING, "m_iszAltTarget" ),
-	DEFINE_FIELD( IsBoat, FIELD_BOOLEAN ),
 END_DATADESC()
 
 LINK_ENTITY_TO_CLASS( func_boat, CBoat );
@@ -1130,10 +1090,10 @@ void CBoat::Drive( void )
 // SafeSpawnPosition: collect a vector at the back of the car
 // where you can exit for sure, if blocked
 //========================================================================
-Vector CBoat::SafeSpawnPosition( void )
+void CBoat::SafeSpawnPosition( void )
 {
 	if( gpGlobals->time < LastSafeSpawnCollectTime + 5 )
-		return SafeSpawnPos;
+		return;
 
 	LastSafeSpawnCollectTime = gpGlobals->time;
 
@@ -1149,10 +1109,7 @@ Vector CBoat::SafeSpawnPosition( void )
 	if( (TrExit.flFraction == 1.0f) && !TrExit.fAllSolid && (VisCheck.flFraction == 1.0f) )
 	{
 		SafeSpawnPos = vecSrc;
-		return true;
 	}
-
-	return SafeSpawnPos;
 }
 
 void CBoat::Idle( void )
