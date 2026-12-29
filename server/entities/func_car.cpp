@@ -105,6 +105,7 @@ BEGIN_DATADESC( CCar )
 	DEFINE_FIELD( num_exhausts, FIELD_INTEGER ),
 	DEFINE_FIELD( CameraModeAddDist, FIELD_FLOAT ),
 	DEFINE_FIELD( TmpCameraModeAddDist, FIELD_FLOAT ),
+	DEFINE_FIELD( TurningOverride, FIELD_BOOLEAN ),
 END_DATADESC()
 
 LINK_ENTITY_TO_CLASS( func_car, CCar );
@@ -684,10 +685,13 @@ void CCar::DeactivateSelfdrive( void )
 	if( m_iszEngineSnd ) // stop engine sounds
 	{
 		STOP_SOUND( edict(), CHAN_WEAPON, STRING( m_iszEngineSnd ) );
-		if( HasSpawnFlags( SF_CAR_ELECTRIC ) )
-			EMIT_SOUND( edict(), CHAN_STATIC, "func_car/eng_stop_elec.wav", VOL_NORM, ATTN_NORM );
-		else
-			EMIT_SOUND( edict(), CHAN_STATIC, "func_car/eng_stop.wav", VOL_NORM, ATTN_NORM );
+		if( pev->deadflag != DEAD_DEAD )
+		{
+			if( HasSpawnFlags( SF_CAR_ELECTRIC ) )
+				EMIT_SOUND( edict(), CHAN_STATIC, "func_car/eng_stop_elec.wav", VOL_NORM, ATTN_NORM );
+			else
+				EMIT_SOUND( edict(), CHAN_STATIC, "func_car/eng_stop.wav", VOL_NORM, ATTN_NORM );
+		}
 	}
 
 	if( HasSpawnFlags( SF_CAR_GEARWHINE ) )
@@ -837,10 +841,13 @@ void CCar::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType,
 			if( m_iszEngineSnd ) // stop engine sounds
 			{
 				STOP_SOUND( edict(), CHAN_WEAPON, STRING( m_iszEngineSnd ) );
-				if( HasSpawnFlags( SF_CAR_ELECTRIC ) )
-					EMIT_SOUND( edict(), CHAN_STATIC, "func_car/eng_stop_elec.wav", VOL_NORM, ATTN_NORM );
-				else
-					EMIT_SOUND( edict(), CHAN_STATIC, "func_car/eng_stop.wav", VOL_NORM, ATTN_NORM );
+				if( pev->deadflag != DEAD_DEAD )
+				{
+					if( HasSpawnFlags( SF_CAR_ELECTRIC ) )
+						EMIT_SOUND( edict(), CHAN_STATIC, "func_car/eng_stop_elec.wav", VOL_NORM, ATTN_NORM );
+					else
+						EMIT_SOUND( edict(), CHAN_STATIC, "func_car/eng_stop.wav", VOL_NORM, ATTN_NORM );
+				}
 			}
 
 			if( HasSpawnFlags( SF_CAR_GEARWHINE ) )
@@ -2719,7 +2726,7 @@ void CCar::Drive( void )
 			if( !CamUnlocked )
 				RocketAng = TowerAbsAngles; // just forward
 			
-			if( !CamUnlocked )
+			if( !CamUnlocked && !bAimingView )
 			{
 				RocketAng.z = 0;
 				if( !SecondaryCamera )
@@ -3852,7 +3859,7 @@ void CCar::CarExplode( void )
 
 	if( hDriver && hDriver->IsPlayer() ) // driver survived?!
 		Use( hDriver, hDriver, USE_OFF, 0 );
-	else
+	else if( hDriver )
 		DeactivateSelfdrive();
 
 	UTIL_ScreenShake( GetAbsOrigin(), 10.0, 150.0, 1.0, 1200, true );
@@ -4098,6 +4105,10 @@ void CFuncCarSelfdrive::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_
 			ALERT( at_warning, "trigger_car_selfdrive \"%s\" can't possess the car for it is occupied by player!\n", STRING( pev->targetname ) );
 			return;
 		}
+
+		if( !pCar->pChassis || pCar->pev->deadflag == DEAD_DEAD )
+			return;
+
 		// possess the car
 		m_iState = STATE_ON;
 		pCar->ActivateSelfdrive();
@@ -4117,7 +4128,7 @@ void CFuncCarSelfdrive::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_
 	{
 		m_iState = STATE_OFF;
 		pev->button = 0;
-		if( pCar )
+		if( pCar && pCar->hDriver == this )
 		{
 			pCar->DeactivateSelfdrive();
 		}
@@ -4150,6 +4161,7 @@ void CFuncCarSelfdrive::DriveThink( void )
 
 	if( pCar->hDriver != this )
 	{
+		m_iState = STATE_OFF;
 		pev->button = 0;
 		SetThink( NULL );
 		DontThink();
