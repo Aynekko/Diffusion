@@ -66,6 +66,8 @@ public:
 	string_t m_iszWheelModel;
 	string_t m_iszRearWheelModel;
 	string_t m_iszDriverMdl;
+	string_t m_iszEngineSnd;
+	string_t m_iszIdleSnd;
 	float m_flFrontRadius;
 	float m_flRearRadius;
 	float m_flWheelScale;	// wheel model scale, visual only
@@ -74,7 +76,10 @@ public:
 	float m_flRearStance;
 	float m_flTravel;		// suspension travel, each way
 	float m_flMaxSpeed;		// units per second
-	float m_flAccel;		// units per second^2
+	float m_flMaxSpeedBackwards;
+	float m_flAccelRate;	// units per second^2
+	float m_flBackAccelRate;
+	float m_flBrakeRate;
 	float m_flMaxSteer;		// degrees
 	float m_flGrip;			// tire friction
 	float m_flComHeight;	// center of mass height above the wheel attachments
@@ -88,8 +93,10 @@ public:
 	bool m_bReady;
 	float m_flSteer;
 	float m_flChassisShake; // not saved - sets up in Think() and also used in UpdateCamera() afterwards
+	bool m_bBroken;
 
 	// not saved
+	matrix4x4 m_matCar;
 	float m_flThrottle;
 	bool m_bHandbrake;
 	float m_flWheelOffset[4];	// suspension position relative to the attachment
@@ -99,6 +106,11 @@ public:
 	bool m_bViewSet;
 	bool m_bHeatingTires;
 	float m_flHeatingMult;
+	float m_flCarSpeed;
+	float m_flAbsCarSpeed;
+	float m_flEngPitch; // engine sound pitch
+	float m_flTurboAccum;
+	bool m_bCanPlayTurboSound;
 
 	// surfaces grip/speed multipliers
 	float surf_DirtMult;
@@ -108,7 +120,7 @@ public:
 	float surf_WoodMult;
 
 	// camera-related
-	void UpdateCamera( const matrix4x4 &m );
+	void UpdateCamera( void );
 	EHANDLE m_hCamera;
 	EHANDLE m_hCamera2; // optional
 	string_t m_iszCamera2;
@@ -144,6 +156,22 @@ public:
 	EHANDLE m_hTankTower;
 	string_t m_iszTankTower;
 	float m_flTankTowerRotationOffset; // sometimes car body model can be angled differently...MUST COMPENSATE, sigh...
+
+	// exhausts
+	EHANDLE m_hExhaust[2];
+	float m_flExhaustNumPops; // not saved
+	float m_flExhaustPopTime; // not saved
+	CBaseEntity *pCurExhaust; // not saved
+	string_t m_iszExhaust[2];
+
+	// gears
+	float m_flShiftStartTime; // not saved
+	bool m_bShifting; // not saved
+	float m_flShiftingTime; // time it takes to change gear
+	int m_iMaxGears;
+	int m_iGearStep; // maxspeed / 5
+	int m_iGear; // not saved
+	int m_iLastGear; // to track the gear change, for sound, or maybe some effects
 
 	// currently not used - heli and boats are legacy (func_car_legacy)
 	bool IsBoat, IsHeli;

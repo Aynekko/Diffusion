@@ -39,6 +39,8 @@ BEGIN_DATADESC( CCarNew )
 	DEFINE_FIELD( m_iszWheelModel, FIELD_STRING ),
 	DEFINE_FIELD( m_iszRearWheelModel, FIELD_STRING ),
 	DEFINE_FIELD( m_iszDriverMdl, FIELD_STRING ),
+	DEFINE_FIELD( m_iszEngineSnd, FIELD_STRING ),
+	DEFINE_FIELD( m_iszIdleSnd, FIELD_STRING ),
 	DEFINE_FIELD( m_flFrontRadius, FIELD_FLOAT ),
 	DEFINE_FIELD( m_flRearRadius, FIELD_FLOAT ),
 	DEFINE_FIELD( m_flWheelScale, FIELD_FLOAT ),
@@ -47,7 +49,10 @@ BEGIN_DATADESC( CCarNew )
 	DEFINE_FIELD( m_flRearStance, FIELD_FLOAT ),
 	DEFINE_FIELD( m_flTravel, FIELD_FLOAT ),
 	DEFINE_FIELD( m_flMaxSpeed, FIELD_FLOAT ),
-	DEFINE_FIELD( m_flAccel, FIELD_FLOAT ),
+	DEFINE_FIELD( m_flMaxSpeedBackwards, FIELD_FLOAT ),
+	DEFINE_FIELD( m_flAccelRate, FIELD_FLOAT ),
+	DEFINE_FIELD( m_flBackAccelRate, FIELD_FLOAT ),
+	DEFINE_FIELD( m_flBrakeRate, FIELD_FLOAT ),
 	DEFINE_FIELD( m_flMaxSteer, FIELD_FLOAT ),
 	DEFINE_FIELD( m_flGrip, FIELD_FLOAT ),
 	DEFINE_FIELD( m_flComHeight, FIELD_FLOAT ),
@@ -79,6 +84,12 @@ BEGIN_DATADESC( CCarNew )
 	DEFINE_FIELD( surf_SnowMult, FIELD_FLOAT ),
 	DEFINE_FIELD( surf_WoodMult, FIELD_FLOAT ),
 	DEFINE_FIELD( m_flMaxCamera2Sway, FIELD_FLOAT ),
+	DEFINE_ARRAY( m_hExhaust, FIELD_EHANDLE, 2 ),
+	DEFINE_ARRAY( m_iszExhaust, FIELD_STRING, 2 ),
+	DEFINE_FIELD( m_iGearStep, FIELD_INTEGER ),
+	DEFINE_FIELD( m_iLastGear, FIELD_INTEGER ),
+	DEFINE_FIELD( m_iMaxGears, FIELD_INTEGER ),
+	DEFINE_FIELD( m_bBroken, FIELD_BOOLEAN ),
 	DEFINE_FUNCTION( Setup ),
 	DEFINE_FUNCTION( CarThink ),
 END_DATADESC()
@@ -154,6 +165,7 @@ void CCarNew::KeyValue( KeyValueData *pkvd )
 	const char *key = pkvd->szKeyName;
 	string_t *pString = NULL;
 	float *pFloat = NULL;
+	int *pInt = NULL;
 
 	if( FStrEq( key, "wheelmodel" ) ) pString = &m_iszWheelModel;
 	else if( FStrEq( key, "rearwheelmodel" ) ) pString = &m_iszRearWheelModel;
@@ -166,7 +178,10 @@ void CCarNew::KeyValue( KeyValueData *pkvd )
 	else if( FStrEq( key, "rearstance" ) ) pFloat = &m_flRearStance;
 	else if( FStrEq( key, "suspension" ) ) pFloat = &m_flTravel;
 	else if( FStrEq( key, "maxspeed" ) ) pFloat = &m_flMaxSpeed;
-	else if( FStrEq( key, "accel" ) ) pFloat = &m_flAccel;
+	else if( FStrEq( key, "maxspeedback" ) ) pFloat = &m_flMaxSpeedBackwards;
+	else if( FStrEq( key, "accel" ) ) pFloat = &m_flAccelRate;
+	else if( FStrEq( key, "backaccel" ) ) pFloat = &m_flBackAccelRate;
+	else if( FStrEq( key, "brakerate" ) ) pFloat = &m_flBrakeRate;
 	else if( FStrEq( key, "maxturn" ) ) pFloat = &m_flMaxSteer;
 	else if( FStrEq( key, "grip" ) ) pFloat = &m_flGrip;
 	else if( FStrEq( key, "comheight" ) ) pFloat = &m_flComHeight;
@@ -181,6 +196,11 @@ void CCarNew::KeyValue( KeyValueData *pkvd )
 	else if( FStrEq( key, "surfsnow" ) ) pFloat = &surf_SnowMult;
 	else if( FStrEq( key, "surfwood" ) ) pFloat = &surf_WoodMult;
 	else if( FStrEq( key, "maxcam2sway" ) ) pFloat = &m_flMaxCamera2Sway;
+	else if( FStrEq( key, "exhaust1" ) ) pString = &m_iszExhaust[0];
+	else if( FStrEq( key, "exhaust2" ) ) pString = &m_iszExhaust[1];
+	else if( FStrEq( key, "maxgears" ) ) pInt = &m_iMaxGears;
+	else if( FStrEq( key, "enginesnd" ) ) pString = &m_iszEngineSnd;
+	else if( FStrEq( key, "idlesnd" ) ) pString = &m_iszIdleSnd;
 
 	if( pString )
 	{
@@ -189,6 +209,10 @@ void CCarNew::KeyValue( KeyValueData *pkvd )
 	else if( pFloat )
 	{
 		*pFloat = Q_atof( pkvd->szValue );
+	}
+	else if( pInt )
+	{
+		*pInt = Q_atoi( pkvd->szValue );
 	}
 	else
 	{
@@ -213,6 +237,12 @@ void CCarNew::Precache( void )
 
 	PRECACHE_SOUND_FOLDER( "func_car" );
 	PRECACHE_SOUND_FOLDER( "func_car/tires" );
+
+	if( m_iszEngineSnd )
+		PRECACHE_SOUND( (char *)STRING( m_iszEngineSnd ) );
+
+	if( m_iszIdleSnd )
+		PRECACHE_SOUND( (char *)STRING( m_iszIdleSnd ) );
 }
 
 void CCarNew::Spawn( void )
@@ -235,11 +265,22 @@ void CCarNew::Spawn( void )
 	if( m_flWheelScale <= 0 ) m_flWheelScale = 1;
 	if( m_flWheelWidth <= 0 ) m_flWheelWidth = 10;
 	if( m_flTravel <= 0 ) m_flTravel = 8;
-	if( m_flMaxSpeed <= 0 ) m_flMaxSpeed = 700;
-	if( m_flAccel <= 0 ) m_flAccel = 350;
+	if( m_flMaxSpeed <= 0 ) m_flMaxSpeed = 1000;
+	if( m_flMaxSpeedBackwards <= 0 ) m_flMaxSpeedBackwards = 300;
+	if( m_flAccelRate <= 0 ) m_flAccelRate = 350;
+	if( m_flBackAccelRate <= 0 ) m_flBackAccelRate = 100;
+	if( m_flBrakeRate <= 0 ) m_flBrakeRate = 250;
 	if( m_flMaxSteer <= 0 ) m_flMaxSteer = 32;
 	if( m_flGrip <= 0 ) m_flGrip = 1.2f;
+	if( !m_flShiftingTime <= 0 ) m_flShiftingTime = 0.2f;
+	if( !m_iMaxGears )
+		m_iMaxGears = 5;
+	else if( m_iMaxGears > 7 )
+		m_iMaxGears = 7;
+	m_flShiftStartTime = 0.0f;
+	m_bShifting = false;
 	m_flCameraBrakeOffsetX = 0.0f;
+	m_flTurboAccum = 0.0f;
 
 	if( !surf_DirtMult )
 		surf_DirtMult = 1.0f;
@@ -273,6 +314,8 @@ void CCarNew::Spawn( void )
 		UTIL_Remove( this );
 		return;
 	}
+
+	m_iGearStep = m_flMaxSpeed / m_iMaxGears;
 
 	SetThink( &CCarNew::Setup );
 	SetNextThink( 0.1f );
@@ -413,6 +456,38 @@ void CCarNew::Setup( void )
 	if( m_hTankTower )
 		m_hTankTower->pev->movetype = MOVETYPE_NOCLIP;
 
+	m_flExhaustNumPops = 0.0f;
+	m_hExhaust[0] = NULL;
+	m_hExhaust[1] = NULL;
+	if( m_iszExhaust[0] )
+	{
+		m_hExhaust[0] = UTIL_FindEntityByTargetname( NULL, STRING( m_iszExhaust[0] ) );
+		if( m_hExhaust[0] && m_iszExhaust[1] )
+			m_hExhaust[1] = UTIL_FindEntityByTargetname( NULL, STRING( m_iszExhaust[1] ) );
+
+		if( m_hExhaust[0] )
+		{
+			SET_MODEL( m_hExhaust[0]->edict(), "sprites/muzzleflash2.spr" );
+			m_hExhaust[0]->pev->rendermode = kRenderTransAdd;
+			m_hExhaust[0]->pev->scale = 0.1f;
+			m_hExhaust[0]->pev->framerate = 10;
+			m_hExhaust[0]->pev->iuser1 = 5; // parallel oriented sprite
+			if( !m_hExhaust[0]->m_iParent )
+				m_hExhaust[0]->SetParent( this );
+
+			if( m_hExhaust[1] )
+			{
+				SET_MODEL( m_hExhaust[1]->edict(), "sprites/muzzleflash2.spr" );
+				m_hExhaust[1]->pev->rendermode = kRenderTransAdd;
+				m_hExhaust[1]->pev->scale = 0.1f;
+				m_hExhaust[1]->pev->framerate = 10;
+				m_hExhaust[1]->pev->iuser1 = 5; // parallel oriented sprite
+				if( !m_hExhaust[1]->m_iParent )
+					m_hExhaust[1]->SetParent( this );
+			}
+		}
+	}
+
 	m_bReady = true;
 	SetThink( &CCarNew::CarThink );
 	SetNextThink( 0 );
@@ -512,13 +587,13 @@ void CCarNew::PhysicsStep( float flStep )
 		}
 		else if( m_flThrottle > 0 )
 		{
-			if( speed < -10 ) drive = share * m_flAccel * 2 * flStep; // brake
-			else if( speed < m_flMaxSpeed ) drive = share * m_flAccel * flStep;
+			if( speed < -10 ) drive = share * m_flBrakeRate * 2 * flStep; // brake
+			else if( speed < m_flMaxSpeed ) drive = share * m_flAccelRate * flStep;
 		}
 		else if( m_flThrottle < 0 )
 		{
-			if( speed > 10 ) drive = -share * m_flAccel * 2 * flStep;
-			else if( speed > -m_flMaxSpeed * 0.35f ) drive = -share * m_flAccel * 0.6f * flStep;
+			if( speed > 10 ) drive = -share * m_flBrakeRate * 2 * flStep;
+			else if( speed > -m_flMaxSpeedBackwards ) drive = -share * m_flBackAccelRate * 0.6f * flStep;
 		}
 		else
 			drive = -speed * share * Q_min( 1.0f, 0.4f * flStep ); // rolling resistance
@@ -541,8 +616,12 @@ void CCarNew::CarThink( void )
 {
 	SetNextThink( 0 );
 
-	matrix4x4 m;
-	WorldPhysic->GetTransform( this, m );
+	WorldPhysic->GetTransform( this, m_matCar );
+	UTIL_MakeVectors( GetAbsAngles() );
+
+	m_flCarSpeed = DotProduct( GetAbsVelocity(), m_matCar.GetForward() ); // negative when reversing
+	m_flAbsCarSpeed = fabs( m_flCarSpeed );
+	const bool bGoingForward = (m_flCarSpeed > 0.0f);
 
 	float steerInput = 0;
 	m_flThrottle = 0;
@@ -565,14 +644,14 @@ void CCarNew::CarThink( void )
 		m_bHandbrake = (buttons & IN_JUMP) != 0;
 
 		// the hidden player rides in the middle of the car
-		m_hDriver->SetAbsOrigin( m.VectorTransform( Vector( m_vecWheelCenter.x, m_vecWheelCenter.y, m_vecWheelCenter.z + 36 )));
+		m_hDriver->SetAbsOrigin( m_matCar.VectorTransform( Vector( m_vecWheelCenter.x, m_vecWheelCenter.y, m_vecWheelCenter.z + 36 )));
 		m_hDriver->pev->velocity = g_vecZero;
 		m_hDriver->pev->vuser1.y = GetAbsVelocity().Length(); // speedometer and motion blur on the client
 
 		float flCameraSwayRate = 0;
 		if( m_bSecondaryCamera )
 			flCameraSwayRate = m_flMaxCamera2Sway;
-		UpdateCamera( m );
+		UpdateCamera();
 
 		if( !m_bLastPlayerAnglesUpdated ) // could be updated in the middle of the run for any reasons (probably camera)
 			m_vecLastPlayerAngles = m_hDriver->pev->v_angle;
@@ -636,12 +715,344 @@ void CCarNew::CarThink( void )
 	m_flChassisShake = (ChassisShake1 + ChassisShake2 + ChassisShake3 + ChassisShake4) * 0.25f;
 	surf_CurrentMult = (surf_Mult1 + surf_Mult2 + surf_Mult3 + surf_Mult4) * 0.25f;
 
+	//----------------------------
+	// exhaust fx
+	//----------------------------
+	// this is not supposed to be on electric cars but if the creator wants that...be my guest!
+	int num_exhausts = 0;
+	if( m_hExhaust[0] )
+	{
+		num_exhausts++;
+		if( m_hExhaust[1] )
+			num_exhausts++;
+	}
+
+	if( num_exhausts > 0 )
+	{
+		// write the smoke velocity and exhaust rate - the client will deal with it using "iuser3" tag
+		float smoke_vel = -35.0f;
+		if( !bGoingForward )
+			smoke_vel = 35.0f;
+		const Vector v_smoke_vel = pev->velocity + gpGlobals->v_forward * smoke_vel;
+		for( int i = 0; i < 2; i++ )
+		{
+			if( m_hExhaust[i] )
+			{
+				m_hExhaust[i]->pev->vuser1 = v_smoke_vel;
+				if( bForward() || bBack() )
+					m_hExhaust[i]->pev->fuser1 -= gpGlobals->frametime * (bForward() ? m_flAccelRate : m_flBackAccelRate) * 0.01f;
+				else
+					m_hExhaust[i]->pev->fuser1 += gpGlobals->frametime * 0.35f;
+				m_hExhaust[i]->pev->fuser1 = bound( 0.025f, m_hExhaust[i]->pev->fuser1, 0.1f );
+				m_hExhaust[i]->pev->renderamt = 255;
+			}
+		}
+
+		// accumulate the pops
+		if( HasSpawnFlags( SF_CAR_EXHAUSTPOPS ) )
+		{
+			if( !m_bShifting &&
+				(
+					m_bHeatingTires
+					|| (bForward() && bGoingForward)
+					|| (bBack() && !bGoingForward)
+					|| (AbsCarSpeed == 0.0f && bUp() && (bForward() || bBack()))
+					)
+				)
+			{
+				if( m_flExhaustNumPops < 7.0f )
+					m_flExhaustNumPops += gpGlobals->frametime * (bGoingForward ? m_flAccelRate : m_flBackAccelRate) * 0.01f;
+				m_flExhaustPopTime = gpGlobals->time + 0.1f;
+			}
+		}
+
+		// do pop-pop-pop!
+		bool candopop = true;
+		if( m_bShifting )
+		{
+			// yes
+		}
+		else if( bForward() && bGoingForward )
+			candopop = false;
+		else if( bBack() && !bGoingForward )
+			candopop = false;
+
+		if( m_flExhaustNumPops > 0.0f && candopop )
+		{
+			if( gpGlobals->time > m_flExhaustPopTime )
+			{
+				if( num_exhausts == 2 ) // alternate
+					pCurExhaust = (pCurExhaust == m_hExhaust[0]) ? m_hExhaust[1] : m_hExhaust[0];
+				else
+					pCurExhaust = m_hExhaust[0];
+				pCurExhaust->pev->fuser2 = 1.0f;
+
+				if( POINT_CONTENTS( pCurExhaust->GetAbsOrigin() ) == CONTENTS_WATER )
+					pCurExhaust->pev->fuser2 = 0.0f; // don't do pops underwater
+
+				if( pCurExhaust->pev->fuser2 == 1.0f )
+				{
+					EMIT_SOUND_DYN( pCurExhaust->edict(), CHAN_BODY, pExhaustPopSounds[RANDOM_LONG( 0, SIZEOFARRAY( pExhaustPopSounds ) - 1 )], 1.0, ATTN_NORM, 0, RANDOM_LONG( 80, 120 ) );
+					Vector exh_spr_rot = pCurExhaust->GetAbsAngles();
+					exh_spr_rot[ROLL] = RANDOM_LONG( 0, 359 );
+					pCurExhaust->SetAbsAngles( exh_spr_rot );
+
+					Vector PopLightOrg = pCurExhaust->GetAbsOrigin() - gpGlobals->v_forward * 10; // hack - push it back a little
+					MESSAGE_BEGIN( MSG_PVS, gmsgTempEnt, PopLightOrg );
+					WRITE_BYTE( TE_DLIGHT );
+					WRITE_COORD( PopLightOrg.x );		// origin
+					WRITE_COORD( PopLightOrg.y );
+					WRITE_COORD( PopLightOrg.z );
+					WRITE_BYTE( 5 );	// radius
+					WRITE_BYTE( 255 - RANDOM_LONG( 0, 25 ) );	// R
+					WRITE_BYTE( 255 - RANDOM_LONG( 0, 25 ) );	// G
+					WRITE_BYTE( 180 + RANDOM_LONG( -25, 25 ) );	// B
+					WRITE_BYTE( 10 );	// life * 10
+					WRITE_BYTE( 25 ); // decay
+					WRITE_BYTE( 125 ); // brightness
+					WRITE_BYTE( 0 ); // shadows
+					MESSAGE_END();
+				}
+				m_flExhaustPopTime = gpGlobals->time + (RANDOM_FLOAT( 0.1f, 0.5f ) / m_flExhaustNumPops);
+				m_flExhaustNumPops -= 1.0f;
+			}
+		}
+
+		// immediately start fading the sprites out because the sound plays at exactly 1.0f
+		for( int i = 0; i < 2; i++ )
+		{
+			if( m_hExhaust[i] )
+			{
+				if( m_hExhaust[i]->pev->fuser2 > 0.0f )
+					m_hExhaust[i]->pev->fuser2 = UTIL_Approach( 0.0f, m_hExhaust[i]->pev->fuser2, gpGlobals->frametime * 7.0f );
+
+				m_hExhaust[i]->pev->renderamt = 255 * m_hExhaust[i]->pev->fuser2;
+			}
+		}
+	}
+
+	//----------------------------
+	// engine sound and gear
+	//----------------------------
+
+	if( HasSpawnFlags( SF_CAR_TURBO ) )
+	{
+		if( (m_flCarSpeed > 0 && bForward()) /*|| (CarSpeed < 0 && bBack())*/ )
+		{
+			m_flTurboAccum += 0.75f * gpGlobals->frametime;
+			m_bCanPlayTurboSound = false;
+		}
+		else
+		{
+			m_bCanPlayTurboSound = true;
+		}
+		m_flTurboAccum = bound( 0.0f, m_flTurboAccum, 1.0f );
+		//	ALERT( at_console, "turbo %f\n", TurboAccum );
+	}
+
+	bool GearUpdate = false;
+	bool Upshifting = false;
+
+	if( m_flCarSpeed <= 0 || (m_flCarSpeed > 0 && !bBack() && !bUp() && bForward()) ) // do not mess with gears during braking, only shift when gas is pressed
+	{
+		if( !HasSpawnFlags( SF_CAR_ELECTRIC ) )
+		{
+			if( !m_bShifting )
+			{
+				if( m_flCarSpeed < 0 )
+					m_iGear = 8; // R
+				else if( m_flCarSpeed > 0 )
+				{
+					m_iGear = 1 + (int)(AbsCarSpeed / m_iGearStep);
+					if( m_iGear > m_iMaxGears )
+						m_iGear = m_iMaxGears;
+				}
+
+				if( m_iGear == 0 || AbsCarSpeed > 5.0f ) // make HUD update only during valuable speed, to prevent 'back-n-forth' spam
+				{
+					if( (m_iGear == 8 && m_iLastGear != m_iGear) || (m_iGear == 1 && m_iLastGear == 8) || (m_iGear > m_iLastGear && m_iGear == 1) ) // upshifting to first gear from zero speed, or from reverse?
+					{
+						// skip shifting sequence, just update the HUD
+						m_iLastGear = m_iGear;
+						GearUpdate = true;
+					}
+				}
+			}
+		}
+		else // electric cars only have first gear and reverse
+		{
+			if( m_iGear == 0 || AbsCarSpeed > 5.0f )
+				m_iGear = (m_flCarSpeed > 0) ? 1 : 8;
+			if( m_iGear != m_iLastGear )
+			{
+				m_iLastGear = m_iGear;
+				GearUpdate = true;
+			}
+		}
+	}
+
+	if( m_iGear > m_iMaxGears && m_iGear != 8 )
+		m_iGear = m_iMaxGears;
+
+	if( m_iLastGear != m_iGear )
+	{
+		// start the shifting
+		if( !m_bShifting )
+		{
+			m_flShiftStartTime = gpGlobals->time;
+			m_bShifting = true;
+			m_bCanPlayTurboSound = true;
+		}
+		else
+		{
+			// shifting finished, update the gear and HUD
+			if( gpGlobals->time > m_flShiftStartTime + m_flShiftingTime )
+			{
+				m_bShifting = false;
+				if( m_iGear > m_iLastGear )
+				{
+					Upshifting = true;
+				}
+
+				m_iLastGear = m_iGear;
+				GearUpdate = true;
+			}
+		}
+	}
+
+	if( m_hDriver && GearUpdate ) // send to HUD
+	{
+		MESSAGE_BEGIN( MSG_ONE, gmsgTempEnt, NULL, m_hDriver->pev );
+		WRITE_BYTE( TE_CARPARAMS );
+		WRITE_BYTE( m_iGear );
+		MESSAGE_END();
+
+		if( !HasSpawnFlags( SF_CAR_ELECTRIC ) )
+		{
+			switch( RANDOM_LONG( 1, 3 ) )
+			{
+			case 1: EMIT_SOUND( edict(), CHAN_BODY, "func_car/gear1.wav", 0.35, ATTN_NORM ); break;
+			case 2: EMIT_SOUND( edict(), CHAN_BODY, "func_car/gear2.wav", 0.35, ATTN_NORM ); break;
+			case 3: EMIT_SOUND( edict(), CHAN_BODY, "func_car/gear3.wav", 0.35, ATTN_NORM ); break;
+			}
+		}
+
+	//	if( Upshifting && bForward() ) // shake body only when upshifting and gas pressed
+	//		AccelAddX_ShiftAdd = 1.25f;
+	}
+
+	if( AbsCarSpeed < 15.0f && bBack() && bForward() ) // heating up the tires
+	{
+		m_bHeatingTires = true;
+		if( m_flEngPitch < 200 )
+			m_flEngPitch = UTIL_Approach( 200, m_flEngPitch, 45 * gpGlobals->frametime );
+		else
+			m_flEngPitch = 220 + sin( gpGlobals->time * 50 ) * 10.0f;
+	}
+	else
+	{
+		if( m_bHeatingTires )
+		{
+			if( m_flHeatingMult > 5.0f )
+				UTIL_ScreenShakeLocal( m_hDriver, GetAbsOrigin(), 2, 100, 0.5, 300, true );
+
+			m_bHeatingTires = false;
+		}
+
+		m_flHeatingMult = UTIL_Approach( 0, m_flHeatingMult, 10 * gpGlobals->frametime );
+	}
+
+	if( !m_bHeatingTires )
+	{
+		if( AbsCarSpeed == 0.0f && bUp() )
+		{
+			// same stuff as heating tires, but we are just revving the engine
+			if( bForward() || bBack() )
+			{
+				if( m_flEngPitch < 200 )
+					m_flEngPitch = UTIL_Approach( 200, m_flEngPitch, 125 * gpGlobals->frametime );
+				else
+					m_flEngPitch = 220 + sin( gpGlobals->time * 50 ) * 10.0f;
+			}
+			else
+				m_flEngPitch -= 150 * gpGlobals->frametime;
+		}
+		else if( ((m_flCarSpeed < 0) || bBack() || bUp()) && !HasSpawnFlags( SF_CAR_ELECTRIC ) ) // going backwards or braking
+		{
+			if( m_flCarSpeed < 0 )
+			{
+				m_flEngPitch = 80 + 150 * (AbsCarSpeed / m_flMaxSpeedBackwards) + (5 * m_flHeatingMult);
+				// close to max speed?
+				if( AbsCarSpeed > (m_flMaxSpeedBackwards - 10) )
+					m_flEngPitch = 220 + sin( gpGlobals->time * 50 ) * 15.0f;
+			}
+			else
+				m_flEngPitch = 80 + 150 * (AbsCarSpeed / m_flMaxSpeed) + (5 * m_flHeatingMult);
+		}
+		else if( !(bForward()) && !HasSpawnFlags( SF_CAR_ELECTRIC ) ) // no gas pressed
+		{
+			m_flEngPitch -= (m_flMaxSpeed / (1.0f + AbsCarSpeed * 0.1f)) * gpGlobals->frametime;
+		}
+		else if( (bForward()) || HasSpawnFlags( SF_CAR_ELECTRIC ) ) // stepping on the gas
+		{
+			if( m_bShifting )
+			{
+				// during the shift, drop the engine pitch down
+				m_flEngPitch = UTIL_Approach( 80, m_flEngPitch, 200 * gpGlobals->frametime );
+			}
+			else
+			{
+				m_flEngPitch = UTIL_Approach( 80 + 150.0f * ((AbsCarSpeed / (float)(m_iGearStep * (m_iGear < 1 ? 1 : m_iGear)))) - (m_iGear * 2) + (5 * m_flHeatingMult), m_flEngPitch, 1000 * gpGlobals->frametime );
+			}
+		}
+	}
+
+	// add "sound shake" on some surfaces
+	const float SndShake = m_flChassisShake * /*SuspHardness*/ AbsCarSpeed * 0.0001f;
+	m_flEngPitch += RANDOM_FLOAT( -SndShake, SndShake );
+	m_flEngPitch = bound( 80, m_flEngPitch, 250 );
+
+	int EngFlags = SND_CHANGE_PITCH;
+	float EngVol = 1.0f;
+
+	if( HasSpawnFlags( SF_CAR_ELECTRIC ) )
+	{
+		EngFlags |= SND_CHANGE_VOL;
+		EngVol = AbsCarSpeed / m_flMaxSpeed;
+	}
+
+	if( m_iszEngineSnd )
+		EMIT_SOUND_DYN( edict(), CHAN_WEAPON, STRING( m_iszEngineSnd ), EngVol, ATTN_NORM, EngFlags, (int)(m_bBroken ? m_flEngPitch * 0.65f : m_flEngPitch) );
+
+	// add gear whine
+	if( HasSpawnFlags( SF_CAR_GEARWHINE ) )
+	{
+		float WhinePitch = 90 + (10 * AbsCarSpeed) / (m_flMaxSpeed * 0.35f) + m_iGear;
+		WhinePitch = bound( 90, WhinePitch, 120 );
+		float WhineVolume = AbsCarSpeed / (m_flMaxSpeed * 0.35f);
+		WhineVolume = bound( 0, WhineVolume, 1 );
+		if( (WhineVolume > 0.01f) && bForward() && !m_bShifting )
+			EMIT_SOUND_DYN( edict(), CHAN_VOICE, "func_car/gear_whine.wav", WhineVolume, ATTN_NORM, SND_CHANGE_VOL | SND_CHANGE_PITCH, (int)WhinePitch );
+		else
+			STOP_SOUND( edict(), CHAN_VOICE, "func_car/gear_whine.wav" );
+	}
+
+	if( HasSpawnFlags( SF_CAR_TURBO ) )
+	{
+		if( m_bCanPlayTurboSound && (m_flTurboAccum > 0.25f) )
+		{
+			EMIT_SOUND_DYN( edict(), CHAN_STATIC, "func_car/turbo.wav", m_flTurboAccum, ATTN_NORM, 0, RANDOM_LONG( 90, 110 ) );
+			m_bCanPlayTurboSound = false;
+			m_flTurboAccum = 0.0f;
+		}
+	}
+
 	// add turnwheel wobbling :)
 	const float NewTurnWheelShake = RANDOM_FLOAT( -m_flChassisShake, m_flChassisShake ) * AbsCarSpeed * 0.01f;
 	//AddTurnWheelShake = UTIL_Approach( NewTurnWheelShake, AddTurnWheelShake, 50 * gpGlobals->frametime );
 }
 
-void CCarNew::UpdateCamera( const matrix4x4 &m )
+void CCarNew::UpdateCamera( void )
 {
 //	if( !AllowCamera )
 //		return;
@@ -652,6 +1063,10 @@ void CCarNew::UpdateCamera( const matrix4x4 &m )
 	if( !m_hCamera2 )
 		m_bSecondaryCamera = false;
 
+	// the chase camera never rolls
+	m_vecCameraAngles.z = 0;
+	m_vecFreeCamRotation.z = 0;
+
 	float MouseWaitON = CAR_CAMERA_MOUSE_WAIT_ON;
 	float MouseWaitOFF = CAR_CAMERA_MOUSE_WAIT_OFF;
 
@@ -661,8 +1076,6 @@ void CCarNew::UpdateCamera( const matrix4x4 &m )
 		//	MouseWaitOFF = 3.0f;
 	}
 
-	const float CarSpeed = DotProduct( GetAbsVelocity(), m.GetForward() ); // negative when reversing
-	const float AbsCarSpeed = fabs( CarSpeed );
 	//	const float ChassisAngleX = pChassis->GetAbsAngles().x;
 	const float ChassisAngleY = GetAbsAngles().y;
 	const bool bAimingView = (m_hTankTower && (m_hDriver->pev->button & IN_ATTACK2));
@@ -688,7 +1101,7 @@ void CCarNew::UpdateCamera( const matrix4x4 &m )
 
 		if( m_flMouseTouchedOFF >= MouseWaitOFF )
 		{
-			if( AbsCarSpeed > 100.0f )
+			if( m_flAbsCarSpeed > 100.0f )
 			{
 				m_flMouseTouchedON = 0.0f;
 				m_bCamUnlocked = false;
@@ -729,25 +1142,25 @@ void CCarNew::UpdateCamera( const matrix4x4 &m )
 	if( !m_flCamDistAdjust )
 		m_flCamDistAdjust = 1.0f;
 
-	if( CarSpeed < -20 ) // going backwards
+	if( m_flCarSpeed < -20.0f ) // going backwards
 	{
 		const float newang = ChassisAngleY - 180;
 		// check for wrap around of angle
 		m_vecNewCameraAngles.y = AngleNormalize( newang );
 	}
-	else if( CarSpeed > 20 || IsBoat || IsHeli )
+	else if( m_flCarSpeed >= 20.0f || IsBoat || IsHeli )
 	{
 		m_vecNewCameraAngles.y = ChassisAngleY;
 	}
 
 	const float anglediff = AngleDiff( m_vecNewCameraAngles.y, m_vecCameraAngles.y );
-	const float approach_speed = bound( 0.0f, AbsCarSpeed * 0.004f, 3.0f );
+	const float approach_speed = bound( 0.0f, m_flAbsCarSpeed * 0.004f, 3.0f );
 
 	m_vecCameraAngles.y = UTIL_ApproachAngle( m_vecNewCameraAngles.y, m_vecCameraAngles.y, approach_speed * anglediff * gpGlobals->frametime );
 
-	const float max_camera_lean = bound( 0.f, CarSpeed * 0.025f, 10.f );
+	const float max_camera_lean = bound( 0.f, m_flCarSpeed * 0.025f, 10.f );
 
-	if( CarSpeed > 0.01f && (bBack() || bUp()) ) // braking
+	if( m_flCarSpeed > 0.01f && (bBack() || bUp()) ) // braking
 	{
 		if( bUp() && (IsHeli || IsBoat) ) // boats don't have handbrake
 			m_flCameraBrakeOffsetX = lerp( m_flCameraBrakeOffsetX, 0, gpGlobals->frametime * 1.25f );
@@ -760,17 +1173,17 @@ void CCarNew::UpdateCamera( const matrix4x4 &m )
 	// lean the camera view according to the chassis angle (except boats), make sure to compensate the added offsets too
 	if( !IsBoat )
 	{
-		// NewCameraAngleX is being set in Drive()
-		if( CarSpeed >= 0.0f )
+		// NewCameraAngleX is being set in Think()
+		if( m_flCarSpeed >= 0.0f )
 			m_vecCameraAngles.x = lerp( m_vecCameraAngles.x, m_vecNewCameraAngles.x, approach_speed * gpGlobals->frametime );
 		else
 			m_vecCameraAngles.x = lerp( m_vecCameraAngles.x, -m_vecNewCameraAngles.x, approach_speed * gpGlobals->frametime );
 	}
 
 	// just like in NFS MW, move camera closer if we don't press accelerate (car is slowing down)
-	if( AbsCarSpeed > 50 )
+	if( m_flAbsCarSpeed > 50.0f )
 	{
-		if( CarSpeed > 50 && !bForward() )
+		if( m_flCarSpeed > 50.0f && !bForward() )
 		{
 			if( bBack() ) // different lerp for brakes
 				m_flCamDistAdjust = lerp( m_flCamDistAdjust, 0.65f, gpGlobals->frametime );
@@ -782,7 +1195,7 @@ void CCarNew::UpdateCamera( const matrix4x4 &m )
 			m_flCamDistAdjust = lerp( m_flCamDistAdjust, 1.0f, gpGlobals->frametime );
 	}
 
-	Vector vTraceStartPos = m.GetOrigin();
+	Vector vTraceStartPos = m_matCar.GetOrigin();
 	if( !m_flTmpMainCameraHeightLerper )
 		m_flTmpMainCameraHeightLerper = vTraceStartPos.z;
 	else
@@ -851,7 +1264,7 @@ void CCarNew::UpdateCamera( const matrix4x4 &m )
 	else
 	{
 		Vector CamOrg;
-		float BackSway = CarSpeed * 0.01;
+		float BackSway = m_flCarSpeed * 0.01f;
 
 		if( m_bSecondaryCamera )
 		{
@@ -875,7 +1288,7 @@ void CCarNew::UpdateCamera( const matrix4x4 &m )
 			CamOrg.y = m_vecCamera2LocalOrigin.y + m_flCameraMoving;
 
 			// add "soft seat" effect (usually secondary camera is an interior, but if it's any other (hood, wheel) I guess it's fine too)
-			if( m_flChassisShake > 0 && AbsCarSpeed > 0 )
+			if( m_flChassisShake > 0.0f && m_flAbsCarSpeed > 0.0f )
 			{
 				if( !m_flSoftSeatUpdateTime )
 					m_flSoftSeatUpdateTime = gpGlobals->time;
@@ -887,7 +1300,7 @@ void CCarNew::UpdateCamera( const matrix4x4 &m )
 				{
 					m_flSoftSeatPosZ_prev = m_flSoftSeatPosZ_cur;
 					m_flSoftSeatPosZ_new = RANDOM_FLOAT( -m_flChassisShake, m_flChassisShake );
-					m_flSoftSeatUpdateTime = gpGlobals->time + (RANDOM_FLOAT( 0.1f, 0.2f ) - (0.00005f * AbsCarSpeed));
+					m_flSoftSeatUpdateTime = gpGlobals->time + (RANDOM_FLOAT( 0.1f, 0.2f ) - (0.00005f * m_flAbsCarSpeed));
 				}
 
 				m_flSoftSeatPosZ_cur = lerp( m_flSoftSeatPosZ_cur, m_flSoftSeatPosZ_new, gpGlobals->frametime * m_flChassisShake );
@@ -935,6 +1348,13 @@ void CCarNew::UpdateCamera( const matrix4x4 &m )
 // USE_ON / USE_OFF from scripts put the player in or out, the use key toggles
 void CCarNew::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
+	if( value == 3.0f ) // special mode for chapter 1 intro
+	{
+		m_bBroken = !m_bBroken;
+		return;
+	}
+
+	// note for later: if the car is controller by some script, need to add IsPlayer check
 	if( !pActivator || !pActivator->IsPlayer( ))
 		pActivator = UTIL_PlayerByIndex( 1 );
 	if( !pActivator || !m_bReady )
@@ -966,6 +1386,19 @@ void CCarNew::Enter( CBasePlayer *pPlayer )
 	m_vecCameraAngles = GetAbsAngles(); // make sure camera is angled properly when we enter the vehicle
 	m_vecNewCameraAngles = g_vecZero;
 	m_vecNewCameraAngles.y = m_vecCameraAngles.y;
+	m_flTurboAccum = 0.0f;
+
+	for( int i = 0; i < 2; i++ )
+	{
+		if( m_hExhaust[i] )
+		{
+			m_hExhaust[i]->pev->iuser3 = -665;
+			m_hExhaust[i]->pev->fuser1 = 0.1f;
+			m_hExhaust[i]->pev->renderamt = 0;
+		}
+	}
+	m_flExhaustNumPops = 0.0f;
+	m_flExhaustPopTime = 0.0f;
 
 	// right away, or the player's physics box would kick the car from inside
 	pPlayer->pev->solid = SOLID_NOT;
@@ -973,6 +1406,28 @@ void CCarNew::Enter( CBasePlayer *pPlayer )
 
 	if( m_hDriverMdl )
 		m_hDriverMdl->pev->effects &= ~EF_NODRAW;
+
+	m_bShifting = !HasSpawnFlags( SF_CAR_ELECTRIC );
+	m_iGear = 1;
+	m_iLastGear = -1;
+	m_flShiftStartTime = gpGlobals->time - m_flShiftingTime;
+
+	if( HasSpawnFlags( SF_CAR_ELECTRIC ) )
+	{
+		EMIT_SOUND( edict(), CHAN_STATIC, "func_car/eng_start_elec.wav", VOL_NORM, ATTN_NORM );
+		if( m_hDriver )
+		{
+			MESSAGE_BEGIN( MSG_ONE, gmsgTempEnt, NULL, m_hDriver->pev );
+			WRITE_BYTE( TE_CARPARAMS );
+			WRITE_BYTE( 0 );
+			MESSAGE_END();
+		}
+	}
+	else
+		EMIT_SOUND( edict(), CHAN_STATIC, "func_car/eng_start.wav", VOL_NORM, ATTN_NORM );
+
+	if( m_iszIdleSnd )
+		STOP_SOUND( edict(), CHAN_WEAPON, STRING( m_iszIdleSnd ) );
 
 	m_bViewSet = false;
 }
@@ -983,6 +1438,14 @@ void CCarNew::Exit( void )
 		return;
 
 	CBasePlayer *pPlayer = (CBasePlayer *)(CBaseEntity *)m_hDriver;
+	// note for later: if the car is controller by some script, need to add IsPlayer check
+
+	// reset player's angles, look in the vehicle direction
+	if( !(pPlayer->pev->effects & EF_UPSIDEDOWN) )
+	{
+		pPlayer->SetAbsAngles( GetAbsAngles() );
+		pPlayer->pev->fixangle = TRUE;
+	}
 
 	Vector mins = g_vecZero, maxs = g_vecZero;
 	UTIL_GetModelBounds( pev->modelindex, mins, maxs );
@@ -1018,6 +1481,10 @@ void CCarNew::Exit( void )
 	pPlayer->SetAbsOrigin( spot );
 	m_bCamUnlocked = false;
 	m_edLastViewEnt = NULL;
+	m_flTurboAccum = 0.0f;
+	m_bShifting = false;
+	m_flShiftStartTime = 0;
+	m_iLastGear = -1;
 
 	// the player's physics box is still in the car, with a move queued to there.
 	// Jump it out first, then MoveCharacter replaces that move and turns collision back on
@@ -1027,6 +1494,42 @@ void CCarNew::Exit( void )
 
 	if( m_hDriverMdl )
 		m_hDriverMdl->pev->effects |= EF_NODRAW;
+
+	if( m_hTankTower )
+	{
+		Vector TowerAngles = GetAbsAngles();
+
+		TowerAngles = GetLocalAngles();
+		TowerAngles.y += m_flTankTowerRotationOffset;
+		m_hTankTower->SetLocalAngles( TowerAngles );
+	}
+
+	for( int i = 0; i < 2; i++ )
+	{
+		if( m_hExhaust[i] )
+		{
+			m_hExhaust[i]->pev->iuser3 = 0;
+			m_hExhaust[i]->pev->fuser2 = 0.0f; // alpha multiplier
+			m_hExhaust[i]->pev->renderamt = 0;
+		}
+	}
+
+	m_flExhaustNumPops = 0.0f;
+
+	if( m_iszEngineSnd ) // stop engine sounds
+	{
+		STOP_SOUND( edict(), CHAN_WEAPON, STRING( m_iszEngineSnd ) );
+		if( pev->deadflag != DEAD_DEAD )
+		{
+			if( HasSpawnFlags( SF_CAR_ELECTRIC ) )
+				EMIT_SOUND( edict(), CHAN_STATIC, "func_car/eng_stop_elec.wav", VOL_NORM, ATTN_NORM );
+			else
+				EMIT_SOUND( edict(), CHAN_STATIC, "func_car/eng_stop.wav", VOL_NORM, ATTN_NORM );
+		}
+	}
+
+	if( HasSpawnFlags( SF_CAR_GEARWHINE ) )
+		STOP_SOUND( edict(), CHAN_VOICE, "func_car/gear_whine.wav" );
 }
 
 // the hitbox is now the car itself, so damage arrives here

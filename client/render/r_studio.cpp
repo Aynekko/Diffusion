@@ -2478,6 +2478,13 @@ void CStudioModelRenderer::StudioSetUpTransform( void )
 	{
 		// can't use curstate for origin because camera falls behind in spectate
 		origin = m_pCurrentEntity->origin;
+		angles = m_pCurrentEntity->angles;
+	}
+	else if( m_pCurrentEntity->curstate.movetype == MOVETYPE_PHYSIC || m_pCurrentEntity->curstate.movetype == MOVETYPE_NOCLIP )
+	{
+		// car body and wheels
+		origin = m_pCurrentEntity->origin;
+		angles = m_pCurrentEntity->angles;
 	}
 	else if( tr.pDrone && m_pCurrentEntity == tr.pDrone && GET_ENTITY( RI->viewentity ) == tr.pDrone )
 	{
