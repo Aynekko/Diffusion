@@ -203,6 +203,13 @@ public:
 	void *GetCookingInterface( void ) override { return m_pCooking; }
 	void *GetPhysicInterface( void ) override { return m_pPhysics; }
 	void PoolProbe( const char *tag ) override;
+	bool RayCast( CBaseEntity *pIgnore, const Vector &start, const Vector &end, float &fraction, Vector &normal ) override;
+	void GetPointVelocity( CBaseEntity * pEntity, const Vector & point, Vector & velocity ) override;
+	float GetMass( CBaseEntity * pEntity ) override;
+	void SetCenterOfMass( CBaseEntity * pEntity, const Vector & localPos ) override;
+	bool WheelCast( CBaseEntity *pIgnore, const Vector &center, const Vector &forward, const Vector &up, float radius, float width, float drop, float &distance, Vector &point, Vector &normal ) override;
+	physx::PxConvexMesh *WheelMesh( void );
+	physx::PxConvexMesh *m_pWheelMesh = nullptr;
 
 private:
 	// misc routines

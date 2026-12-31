@@ -367,6 +367,9 @@ void CPhysicPhysX::Update( float flTimeDelta )
 		m_holdableController->ApplyForces();
 		RagdollApplyWaterForces();
 		ApplyWaterContactForces(); // forces are consumed by simulate() - apply them every substep
+		// suspension and tires of func_car_new
+		for( CBaseEntity *pCar = NULL; (pCar = UTIL_FindEntityByClassname( pCar, "func_car_new" )) != NULL; )
+			pCar->PhysicsStep( (float)k_SimulationStepSize );
 		m_pScene->simulate( k_SimulationStepSize );
 		m_pScene->fetchResults( true );
 	}
@@ -5714,7 +5717,7 @@ void CPhysicPhysX::MoveCharacter( CBaseEntity *pEntity )
 	if( pEntity->IsPlayer() )
 	{
 		// if we're in NOCLIP or FLY (ladder climbing) mode - disable collisions
-		if( pEntity->pev->movetype != MOVETYPE_WALK )
+		if( pEntity->pev->movetype != MOVETYPE_WALK || pEntity->pev->solid == SOLID_NOT )
 		{
 			ToggleCollision( pRigidBody, false );
 		}

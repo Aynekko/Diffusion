@@ -119,7 +119,7 @@ float CBaseAnimating::StudioGaitFrameAdvance( void )
 	if( IsPlayer() )
 	{
 		pPlayer = (CBasePlayer *)this;
-		if( pev->effects & EF_UPSIDEDOWN && pPlayer->pCar == NULL )
+		if( pev->effects & EF_UPSIDEDOWN && (!pPlayer->m_hCarLegacy && !pPlayer->m_hCar) )
 			bUpsideDown = true;
 	}
 

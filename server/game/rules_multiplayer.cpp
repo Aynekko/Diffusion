@@ -866,8 +866,11 @@ void CHalfLifeMultiplay :: ClientDisconnected( edict_t *pClient )
 		if( pPlayer->m_pTank )
 			pPlayer->m_pTank->Use(pPlayer, pPlayer, USE_OFF, 0); // Stop controlling the tank
 
-		if( pPlayer->pCar != NULL )
-			pPlayer->pCar->Use( pPlayer, pPlayer, USE_OFF, 0 ); // get out of the damn car
+		if( pPlayer->m_hCar )
+			pPlayer->m_hCar->Use( pPlayer, pPlayer, USE_OFF, 0 ); // get out of the damn car
+
+		if( pPlayer->m_hCarLegacy )
+			pPlayer->m_hCarLegacy->Use( pPlayer, pPlayer, USE_OFF, 0 ); // get out of the damn legacy car too!
 
 		pPlayer->RemoveAllItems( TRUE );// destroy all of the players weapons and items
 	}

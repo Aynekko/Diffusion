@@ -638,7 +638,8 @@ public:
 	int ShieldAvailableLVL; // 0-3 levels
 
 	// car stuff xD
-	CCar* pCar; // my active car
+	EHANDLE m_hCarLegacy; // my active car
+	EHANDLE m_hCar; // func_car_new
 	bool InCar; // true if driving car
 	void ManageCar( void ); // post-think function managing the active car
 

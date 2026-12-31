@@ -234,8 +234,9 @@ BEGIN_DATADESC( CBasePlayer )
 	DEFINE_FIELD( BlastDMGOverride, FIELD_BOOLEAN ),
 
 	// car
-	DEFINE_FIELD( pCar, FIELD_CLASSPTR ),
+	DEFINE_FIELD( m_hCarLegacy, FIELD_EHANDLE ),
 	DEFINE_FIELD( InCar, FIELD_BOOLEAN ),
+	DEFINE_FIELD( m_hCar, FIELD_EHANDLE ),
 
 	DEFINE_FIELD( BreathingEffect, FIELD_BOOLEAN ),
 	DEFINE_FIELD( WigglingEffect, FIELD_BOOLEAN),
@@ -497,7 +498,7 @@ int CBasePlayer :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, 
 		return 0;
 
 	// do not accept any damage when in car. The car will pass the damage
-	if( pCar && !PlayerCarDmgOverride )
+	if( (m_hCar || m_hCarLegacy) && !PlayerCarDmgOverride )
 		return 0;
 
 	PlayerCarDmgOverride = false;
@@ -1301,8 +1302,11 @@ void CBasePlayer::Killed( entvars_t *pevAttacker, int iGib )
 	if( m_pHoldableItem )
 		DropHoldableItem( 0 );
 
-	if( pCar != NULL )
-		pCar->Use( this, this, USE_OFF, 0 );
+	if( m_hCarLegacy )
+		m_hCarLegacy->Use( this, this, USE_OFF, 0 );
+
+	if( m_hCar )
+		m_hCar->Use( this, this, USE_OFF, 0 );
 
 	// this client isn't going to be thinking for a while, so reset the sound until they respawn
 	pSound = CSoundEnt::SoundPointerForIndex( CSoundEnt::ClientSoundIndex( edict() ) );
@@ -2198,9 +2202,14 @@ void CBasePlayer::PlayerUse ( void )
 			DropHoldableItem ( 0 );
 			return;
 		}
-		else if( pCar != NULL )
+		else if( m_hCarLegacy )
 		{
-			pCar->Use( this, this, USE_OFF, 0 );
+			m_hCarLegacy->Use( this, this, USE_OFF, 0 );
+			return;
+		}
+		else if( m_hCar )
+		{
+			m_hCar->Use( this, this, USE_OFF, 0 );
 			return;
 		}
 		else // Hit Use on a train?
@@ -2363,7 +2372,7 @@ void CBasePlayer::Jump()
 	if( DroneControl )
 		return;
 
-	if( pCar )
+	if( m_hCarLegacy || m_hCar )
 		return;
 
 	// jump velocity is sqrt( height * gravity * 2)
@@ -2943,7 +2952,7 @@ void CBasePlayer::ManageTrain(void)
 void CBasePlayer::PreThink( void )
 {
 	// clear motion blur if not in car
-	if( !pCar && pev->vuser1.y > 0 )
+	if( (!m_hCarLegacy && !m_hCar) && pev->vuser1.y > 0 )
 		pev->vuser1.y = 0;
 
 	// drunk? edit friction
@@ -2954,7 +2963,7 @@ void CBasePlayer::PreThink( void )
 		pev->friction = 0.0f;
 
 	// do not interfere with player angles because they are used to catch mouse movement
-	if( pCar )
+	if( m_hCarLegacy || m_hCar )
 		pev->punchangle = g_vecZero;
 
 	int buttonsChanged = (m_afButtonLast ^ pev->button);	// These buttons have changed this frame
@@ -3247,7 +3256,7 @@ void CBasePlayer::PreThink( void )
 	// diffusion - USE icon
 	CBaseEntity *pUseObject = NULL;
 
-	if( !CanUse || (pev->flags & FL_FROZEN) || pCar )
+	if( !CanUse || (pev->flags & FL_FROZEN) || m_hCarLegacy || m_hCar )
 	{
 		m_iUseIcon = USEICON_NOICON;
 		m_hCachedUseObject = NULL;
@@ -3712,7 +3721,7 @@ void CBasePlayer::FireLoudWeaponRestrictionEntity( void )
 //=====================================================================================
 void CBasePlayer::ManageCar( void )
 {
-	if( !pCar )
+	if( !m_hCarLegacy && !m_hCar )
 	{
 		if( InCar )
 		{
@@ -3728,7 +3737,7 @@ void CBasePlayer::ManageCar( void )
 
 	if( !InCar )
 	{
-		if( pCar )
+		if( m_hCarLegacy || m_hCar )
 		{
 			InCar = true;
 			HideWeapons( TRUE );
@@ -3822,7 +3831,7 @@ void CBasePlayer::ManageElectroBlast( void )
 	}
 
 	// can't blast in car
-	if( pCar )
+	if( m_hCarLegacy || m_hCar )
 		goto skip_blast;
 
 	if( ElectroblastButton )
@@ -4567,8 +4576,10 @@ void CBasePlayer::PostThink()
 	if( g_fGameOver )
 	{
 		// exit the car
-		if( pCar )
-			pCar->Use( this, this, USE_OFF, 0 );
+		if( m_hCarLegacy )
+			m_hCarLegacy->Use( this, this, USE_OFF, 0 );
+		if( m_hCar )
+			m_hCar->Use( this, this, USE_OFF, 0 );
 		goto pt_end;         // intermission or finale
 	}
 
@@ -5882,8 +5893,9 @@ void CBasePlayer::SelectLastItem( void )
 {
 	if( InCar )
 	{
-		if( pCar )
+		if( m_hCarLegacy )
 		{
+			CCarLegacy *pCar = (CCarLegacy *)(CBaseEntity *)m_hCarLegacy;
 			pCar->fMouseTouchedOFF = CAR_CAMERA_MOUSE_WAIT_OFF;
 			pCar->fMouseTouchedON = 0.0f;
 			pCar->CamUnlocked = false;
@@ -5893,6 +5905,19 @@ void CBasePlayer::SelectLastItem( void )
 			pCar->CameraAngles = pCar->GetAbsAngles();
 			pCar->Camera2RotationX = 0;
 			pCar->Camera2RotationY = 0;
+		}
+
+		if( m_hCar )
+		{
+			CCarNew *pCar = (CCarNew *)(CBaseEntity *)m_hCar;
+			pCar->m_flMouseTouchedOFF = CAR_CAMERA_MOUSE_WAIT_OFF;
+			pCar->m_flMouseTouchedON = 0.0f;
+			pCar->m_bCamUnlocked = false;
+			pCar->m_bSecondaryCamera = !pCar->m_bSecondaryCamera;
+
+			// reset both cameras' angles
+			pCar->m_vecCameraAngles = pCar->GetAbsAngles();
+			pCar->m_vecCamera2Rotation = g_vecZero;
 		}
 
 		return;
@@ -6142,7 +6167,7 @@ void CBasePlayer :: FlashlightTurnOn( void )
 	if( !HasWeapon( WEAPON_SUIT ) )
 		return;
 
-	if( pCar != NULL )
+	if( m_hCar || m_hCarLegacy )
 		return;
 
 	EMIT_SOUND_DYN( ENT( pev ), CHAN_STATIC, SOUND_FLASHLIGHT_ON, 1.0, ATTN_NORM, 0, PITCH_NORM );

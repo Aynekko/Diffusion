@@ -752,6 +752,12 @@
     <ClCompile Include="monsters\entities\monster_spidermine.cpp">
       <Filter>Source Files\monsters\entities</Filter>
     </ClCompile>
+    <ClCompile Include="entities\func_car_new.cpp">
+      <Filter>Source Files\entities</Filter>
+    </ClCompile>
+    <ClCompile Include="physics\physx\physx_vehicle.cpp">
+      <Filter>Source Files\physics\physx</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="monsters\activity.h">

@@ -607,18 +607,32 @@ void ClientCommand( edict_t *pEntity )
 	}
 	else if( FIStrEq( pcmd, "car_zoomin" ) )
 	{
-		if( pPlayer->pCar )
+		if( pPlayer->m_hCarLegacy )
 		{
-			if( pPlayer->pCar->CamUnlocked || !pPlayer->pCar->SecondaryCamera )
-				pPlayer->pCar->CameraModeAddDist -= 25.0f;
+			CCarLegacy *pCar = (CCarLegacy *)(CBaseEntity *)pPlayer->m_hCarLegacy;
+			if( pCar->CamUnlocked || !pCar->SecondaryCamera )
+				pCar->CameraModeAddDist -= 25.0f;
+		}
+		else if( pPlayer->m_hCar )
+		{
+			CCarNew *pCar = (CCarNew *)(CBaseEntity *)pPlayer->m_hCar;
+			if( pCar->m_bCamUnlocked || !pCar->m_bSecondaryCamera )
+				pCar->m_flCameraModeAddDist -= 25.0f;
 		}
 	}
 	else if( FIStrEq( pcmd, "car_zoomout" ) )
 	{
-		if( pPlayer->pCar )
+		if( pPlayer->m_hCarLegacy )
 		{
-			if( pPlayer->pCar->CamUnlocked || !pPlayer->pCar->SecondaryCamera )
-				pPlayer->pCar->CameraModeAddDist += 25.0f;
+			CCarLegacy *pCar = (CCarLegacy *)(CBaseEntity *)pPlayer->m_hCarLegacy;
+			if( pCar->CamUnlocked || !pCar->SecondaryCamera )
+				pCar->CameraModeAddDist += 25.0f;
+		}
+		else if( pPlayer->m_hCar )
+		{
+			CCarNew *pCar = (CCarNew *)(CBaseEntity *)pPlayer->m_hCar;
+			if( pCar->m_bCamUnlocked || !pCar->m_bSecondaryCamera )
+				pCar->m_flCameraModeAddDist += 25.0f;
 		}
 	}
 	else if( FIStrEq( pcmd, "shield" ) )

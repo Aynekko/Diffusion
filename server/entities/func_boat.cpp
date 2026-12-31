@@ -45,7 +45,7 @@ void CBoat::KeyValue( KeyValueData *pkvd )
 		pkvd->fHandled = TRUE;
 	}
 	else
-		CCar::KeyValue( pkvd );
+		CCarLegacy::KeyValue( pkvd );
 }
 
 void CBoat::Precache( void )
@@ -189,7 +189,7 @@ void CBoat::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType
 		}
 	}
 
-	if( pPlayer->pCar == this || useType == USE_OFF ) // player in this car, go out
+	if( pPlayer->m_hCarLegacy == this || useType == USE_OFF ) // player in this car, go out
 	{
 		if( !ExitCar( pPlayer ) )
 			return;
@@ -224,7 +224,7 @@ void CBoat::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType
 			pev->owner = NULL;
 			UTIL_FireTargets( pev->target, pPlayer, this, USE_TOGGLE, 0 );
 			time = gpGlobals->time;
-			pPlayer->pCar = NULL;
+			pPlayer->m_hCarLegacy = NULL;
 			hDriver = NULL;
 			if( pDriverMdl )
 				pDriverMdl->pev->effects |= EF_NODRAW;
@@ -236,7 +236,7 @@ void CBoat::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType
 			SetNextThink( 0 );
 		}
 	}
-	else if( pPlayer->pCar == NULL || useType == USE_ON ) // player not in car, enter this car
+	else if( !pPlayer->m_hCarLegacy || useType == USE_ON ) // player not in car, enter this car
 	{
 		if( pPlayer->m_pHoldableItem )
 			return;
@@ -247,7 +247,7 @@ void CBoat::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType
 		if( pev->deadflag == DEAD_DEAD ) // exploded
 			return;
 
-		pPlayer->pCar = this;
+		pPlayer->m_hCarLegacy = this;
 		pPlayer->m_flFOV = CAR_FOV;
 		LastViewEnt = NULL;
 

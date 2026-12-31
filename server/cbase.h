@@ -415,6 +415,7 @@ public:
 	virtual int Classify ( void ) { return CLASS_NONE; };
 	virtual void DeathNotice ( entvars_t *pevChild ) { } // monster maker children use this to tell the monster maker that they have died.
 	virtual BOOL IsRigidBody( void ) { return (m_iActorType == ACTOR_DYNAMIC); } 
+	virtual void PhysicsStep( float flStep ) {} // func_car_new
 	virtual float GetDensity( void ) const { return 0.0f; }
 	Vector GetScale( void ) const;
 

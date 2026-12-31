@@ -1,6 +1,7 @@
 //===========================================================
 // diffusion - func_car stuff
 //===========================================================
+#pragma once
 
 #define ADDDIRT_SPEED_THRESHOLD 125.0f // car speed when body dirt state is affected (excluding water)
 
@@ -22,9 +23,138 @@
 #define CAR_CAMERA_MOUSE_WAIT_ON 0.15f // mouse must be moved for this amount of seconds to trigger free camera
 #define CAR_CAMERA_MOUSE_WAIT_OFF 1.25f // camera will go back to normal when mouse isn't moved for this amount of seconds
 
-class CCar : public CBaseDelay
+//===============================================================================================================
+// PhysX-based car
+//===============================================================================================================
+class CCarNew : public CBaseDelay
 {
-	DECLARE_CLASS( CCar, CBaseDelay );
+	DECLARE_CLASS( CCarNew, CBaseDelay );
+public:
+	void Spawn( void );
+	void Precache( void );
+	void KeyValue( KeyValueData *pkvd );
+	void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
+	int ObjectCaps( void ) { return (BaseClass::ObjectCaps() & ~FCAP_ACROSS_TRANSITION) | FCAP_IMPULSE_USE; }
+	int TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType );
+	void OnRemove( void );
+	void PhysicsStep( float flStep ); // called before every PhysX substep
+	void SetupTireSoundAtSurface( int wheelnum, float AbsCarSpeed, float *fChassisShake, float *surf_Mult );
+
+	void Setup( void );
+	void CarThink( void );
+
+	static const char *pTireSounds[];
+	static const char *pExhaustPopSounds[];
+
+	DECLARE_DATADESC();
+
+	bool ReadWheelPositions( void );
+	void Enter( CBasePlayer *pPlayer );
+	void Exit( void );
+	float WheelRadius( int i ) const { return (m_vecWheelPos[i].x > m_vecWheelCenter.x) ? m_flFrontRadius : m_flRearRadius; }
+	void SetView( const edict_t *a, const edict_t *b );
+
+	// check for buttons
+	bool bForward( void );
+	bool bBack( void );
+	bool bLeft( void );
+	bool bRight( void );
+	bool bUp( void );
+	bool bDown( void );
+
+	// keyvalues
+	string_t m_iszWheelModel;
+	string_t m_iszRearWheelModel;
+	string_t m_iszDriverMdl;
+	float m_flFrontRadius;
+	float m_flRearRadius;
+	float m_flWheelScale;	// wheel model scale, visual only
+	float m_flWheelWidth;	// for collision
+	float m_flFrontStance;	// degrees, positive tilts the tops of the wheels inward
+	float m_flRearStance;
+	float m_flTravel;		// suspension travel, each way
+	float m_flMaxSpeed;		// units per second
+	float m_flAccel;		// units per second^2
+	float m_flMaxSteer;		// degrees
+	float m_flGrip;			// tire friction
+	float m_flComHeight;	// center of mass height above the wheel attachments
+
+	EHANDLE m_hDriver;
+	EHANDLE m_hDriverMdl;
+
+	EHANDLE m_hWheel[4];
+	Vector m_vecWheelPos[4];	// model space
+	Vector m_vecWheelCenter;	// average of the four
+	bool m_bReady;
+	float m_flSteer;
+	float m_flChassisShake; // not saved - sets up in Think() and also used in UpdateCamera() afterwards
+
+	// not saved
+	float m_flThrottle;
+	bool m_bHandbrake;
+	float m_flWheelOffset[4];	// suspension position relative to the attachment
+	float m_flWheelSpin[4];		// degrees
+	float m_flWheelLean[4];		// degrees, top of the wheel towards the car's left
+	bool m_bBodyTuned;
+	bool m_bViewSet;
+	bool m_bHeatingTires;
+	float m_flHeatingMult;
+
+	// surfaces grip/speed multipliers
+	float surf_DirtMult;
+	float surf_GrassMult;
+	float surf_GravelMult;
+	float surf_SnowMult;
+	float surf_WoodMult;
+
+	// camera-related
+	void UpdateCamera( const matrix4x4 &m );
+	EHANDLE m_hCamera;
+	EHANDLE m_hCamera2; // optional
+	string_t m_iszCamera2;
+	Vector m_vecCamera2Rotation;
+	bool m_bSecondaryCamera; // 2nd camera is active (not saved)
+	float m_flMouseTouchedON; // not saved
+	float m_flMouseTouchedOFF; // not saved
+	Vector m_vecLastPlayerAngles;
+	bool m_bMouseHasMoved; // not saved
+	bool m_bLastPlayerAnglesUpdated; // not saved (sets after every write to m_vecLastPlayerAngles)
+	bool m_bCamUnlocked; // not saved
+	edict_t *m_edLastViewEnt; // not saved
+	float m_flCameraModeAddDist;
+	float m_flTmpCameraModeAddDist; // used for lerping
+	float m_flTmpMainCameraHeightLerper; // not saved, for smoothing out camera height change
+	Vector m_vecCameraAngles;
+	Vector m_vecNewCameraAngles; // not saved
+	float m_flCamDistAdjust; // not saved
+	float m_flCameraBrakeOffsetX; // not saved
+	Vector m_vecFreeCamRotation; // not saved
+	float m_flCameraHeight;
+	float m_flCameraDistance;
+	Vector m_vecCamera2LocalOrigin;
+	Vector m_vecCamera2LocalAngles;
+	float m_flSoftSeatUpdateTime; // not saved - used in Camera(), and secondary camera only
+	float m_flSoftSeatPosZ_cur; // not saved
+	float m_flSoftSeatPosZ_prev; // not saved
+	float m_flSoftSeatPosZ_new; // not saved
+	float m_flCameraMoving; // not saved
+	float m_flMaxCamera2Sway;
+
+	// tank tower
+	EHANDLE m_hTankTower;
+	string_t m_iszTankTower;
+	float m_flTankTowerRotationOffset; // sometimes car body model can be angled differently...MUST COMPENSATE, sigh...
+
+	// currently not used - heli and boats are legacy (func_car_legacy)
+	bool IsBoat, IsHeli;
+};
+
+//===============================================================================================================
+// the original car, now legacy. It's still used for boats and helicopters for now, as well as the intro
+//===============================================================================================================
+class CCarLegacy : public CBaseDelay
+{
+	DECLARE_CLASS( CCarLegacy, CBaseDelay );
 public:
 	void Spawn( void );
 	void Precache( void );
@@ -227,9 +357,9 @@ public:
 	DECLARE_DATADESC();
 };
 
-class CBoat : public CCar
+class CBoat : public CCarLegacy
 {
-	DECLARE_CLASS( CBoat, CCar );
+	DECLARE_CLASS( CBoat, CCarLegacy );
 public:
 	void Spawn( void );
 	void Precache( void );
@@ -256,9 +386,9 @@ public:
 	DECLARE_DATADESC();
 };
 
-class CHelicopter : public CCar
+class CHelicopter : public CCarLegacy
 {
-	DECLARE_CLASS( CHelicopter, CCar );
+	DECLARE_CLASS( CHelicopter, CCarLegacy );
 public:
 	void Spawn( void );
 	void Precache( void );

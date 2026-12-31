@@ -379,6 +379,7 @@
     <ClCompile Include="entities\func_boat.cpp" />
     <ClCompile Include="entities\func_car.cpp" />
     <ClCompile Include="entities\func_carblocker.cpp" />
+    <ClCompile Include="entities\func_car_new.cpp" />
     <ClCompile Include="entities\func_effect_water.cpp" />
     <ClCompile Include="entities\func_helicopter.cpp" />
     <ClCompile Include="entities\func_smokevolume.cpp" />
@@ -448,6 +449,7 @@
     <ClCompile Include="game\game.cpp" />
     <ClCompile Include="game\gamerules.cpp" />
     <ClCompile Include="monsters\entities\monster_spidermine.cpp" />
+    <ClCompile Include="physics\physx\physx_vehicle.cpp" />
     <ClCompile Include="user_messages.cpp" />
     <ClCompile Include="weapons\ggrenade.cpp" />
     <ClCompile Include="game\globals.cpp" />

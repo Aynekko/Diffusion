@@ -89,6 +89,12 @@ public:
 	virtual void	*GetCookingInterface( void ) = 0;
 	virtual void	*GetPhysicInterface( void ) = 0;
 	virtual void	PoolProbe( const char *tag ) = 0;
+	// func_car_new
+	virtual bool RayCast( CBaseEntity * pIgnore, const Vector & start, const Vector & end, float &fraction, Vector & normal ) { return false; }
+	virtual void GetPointVelocity( CBaseEntity * pEntity, const Vector & point, Vector & velocity ) {}
+	virtual float GetMass( CBaseEntity * pEntity ) { return 0.0f; }
+	virtual void SetCenterOfMass( CBaseEntity * pEntity, const Vector & localPos ) {}
+	virtual bool WheelCast( CBaseEntity *pIgnore, const Vector &center, const Vector &forward, const Vector &up, float radius, float width, float drop, float &distance, Vector &point, Vector &normal ) { return false; }
 };
 
 extern void GameInitNullPhysics( void ); // shutdown simulation for some reasons

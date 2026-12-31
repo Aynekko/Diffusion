@@ -23,7 +23,7 @@ static void SetView( const edict_t *a, const edict_t *b )
 	SET_VIEW( a, b );
 }
 
-BEGIN_DATADESC( CCar )
+BEGIN_DATADESC( CCarLegacy )
 	DEFINE_KEYFIELD( wheel1, FIELD_STRING, "wheel1" ),
 	DEFINE_KEYFIELD( wheel2, FIELD_STRING, "wheel2" ),
 	DEFINE_KEYFIELD( wheel3, FIELD_STRING, "wheel3" ),
@@ -108,9 +108,9 @@ BEGIN_DATADESC( CCar )
 	DEFINE_FIELD( TurningOverride, FIELD_BOOLEAN ),
 END_DATADESC()
 
-LINK_ENTITY_TO_CLASS( func_car, CCar );
+LINK_ENTITY_TO_CLASS( func_car_legacy, CCarLegacy );
 
-bool CCar::bBack(void)
+bool CCarLegacy::bBack(void)
 {
 	if( !hDriver )
 		return false;
@@ -121,7 +121,7 @@ bool CCar::bBack(void)
 	return false;
 }
 
-bool CCar::bForward( void )
+bool CCarLegacy::bForward( void )
 {
 	if( !hDriver )
 		return false;
@@ -132,7 +132,7 @@ bool CCar::bForward( void )
 	return false;
 }
 
-bool CCar::bLeft( void )
+bool CCarLegacy::bLeft( void )
 {
 	if( !hDriver )
 		return false;
@@ -143,7 +143,7 @@ bool CCar::bLeft( void )
 	return false;
 }
 
-bool CCar::bRight( void )
+bool CCarLegacy::bRight( void )
 {
 	if( !hDriver )
 		return false;
@@ -154,7 +154,7 @@ bool CCar::bRight( void )
 	return false;
 }
 
-bool CCar::bUp( void )
+bool CCarLegacy::bUp( void )
 {
 	if( !hDriver )
 		return false;
@@ -165,7 +165,7 @@ bool CCar::bUp( void )
 	return false;
 }
 
-bool CCar::bDown( void )
+bool CCarLegacy::bDown( void )
 {
 	if( !hDriver )
 		return false;
@@ -176,7 +176,7 @@ bool CCar::bDown( void )
 	return false;
 }
 
-const char *CCar::pTireSounds[] =
+const char *CCarLegacy::pTireSounds[] =
 {
 	"func_car/tires/default.wav",
 	"func_car/tires/dirt.wav",
@@ -189,14 +189,14 @@ const char *CCar::pTireSounds[] =
 	"func_car/tires/brake_asphalt.wav",
 };
 
-const char *CCar::pExhaustPopSounds[] =
+const char *CCarLegacy::pExhaustPopSounds[] =
 {
 	"func_car/pop01.wav",
 	"func_car/pop02.wav",
 	"func_car/pop03.wav",
 };
 
-int CCar::ObjectCaps( void )
+int CCarLegacy::ObjectCaps( void )
 {
 	if( HasSpawnFlags( SF_CAR_ONLYTRIGGER ) )
 		return 0;
@@ -207,7 +207,7 @@ int CCar::ObjectCaps( void )
 	return FCAP_IMPULSE_USE;
 }
 
-void CCar::KeyValue( KeyValueData *pkvd )
+void CCarLegacy::KeyValue( KeyValueData *pkvd )
 {
 	if( FStrEq( pkvd->szKeyName, "wheel1" ) )
 	{
@@ -443,7 +443,7 @@ void CCar::KeyValue( KeyValueData *pkvd )
 		BaseClass::KeyValue( pkvd );
 }
 
-void CCar::Precache( void )
+void CCarLegacy::Precache( void )
 {
 	if( m_iszEngineSnd )
 		PRECACHE_SOUND( (char *)STRING( m_iszEngineSnd ) );
@@ -495,7 +495,7 @@ void CCar::Precache( void )
 	LastViewEnt = NULL;
 }
 
-void CCar::Spawn( void )
+void CCarLegacy::Spawn( void )
 {
 	Precache();
 
@@ -590,11 +590,11 @@ void CCar::Spawn( void )
 	SafeSpawnPos = g_vecZero;
 	SafeCarPos = g_vecZero;
 
-	SetThink( &CCar::Setup );
+	SetThink( &CCarLegacy::Setup );
 	SetNextThink( RANDOM_FLOAT( 0.1f, 0.2f ) );
 }
 
-void CCar::ActivateSelfdrive( void )
+void CCarLegacy::ActivateSelfdrive( void )
 {
 	if( !pChassis ) // setup isn't ready? trigger fired too early
 		return;
@@ -648,11 +648,11 @@ void CCar::ActivateSelfdrive( void )
 
 	TurningOverride = true;
 
-	SetThink( &CCar::Drive );
+	SetThink( &CCarLegacy::Drive );
 	SetNextThink( 0 );
 }
 
-void CCar::DeactivateSelfdrive( void )
+void CCarLegacy::DeactivateSelfdrive( void )
 {
 	if( pTankTower )
 	{
@@ -732,11 +732,11 @@ void CCar::DeactivateSelfdrive( void )
 
 	TurningOverride = false;
 
-	SetThink( &CCar::Idle );
+	SetThink( &CCarLegacy::Idle );
 	SetNextThink( 0 );
 }
 
-void CCar::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
+void CCarLegacy::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
 	if( !pChassis ) // setup isn't ready?
 		return;
@@ -783,14 +783,14 @@ void CCar::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType,
 	}
 
 	// already in this car, nothing to do
-	if( useType == USE_ON && pPlayer->pCar == this )
+	if( useType == USE_ON && pPlayer->m_hCarLegacy == this )
 		return;
 
 	// script moves us from another car: leave that one properly first
-	if( pPlayer->pCar && pPlayer->pCar != this && (useType == USE_ON || useType == USE_OFF) )
-		pPlayer->pCar->Use( pPlayer, this, USE_OFF, 0 );
+	if( pPlayer->m_hCarLegacy && pPlayer->m_hCarLegacy != this && (useType == USE_ON || useType == USE_OFF) )
+		pPlayer->m_hCarLegacy->Use( pPlayer, this, USE_OFF, 0 );
 
-	if( pPlayer->pCar == this || useType == USE_OFF ) // player in this car, go out
+	if( pPlayer->m_hCarLegacy == this || useType == USE_OFF ) // player in this car, go out
 	{
 		if( !ExitCar( pPlayer ) )
 			return;
@@ -863,13 +863,13 @@ void CCar::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType,
 			pev->owner = NULL;
 			UTIL_FireTargets( pev->target, pPlayer, this, USE_TOGGLE, 0 );
 			time = gpGlobals->time;
-			pPlayer->pCar = NULL;
+			pPlayer->m_hCarLegacy = NULL;
 			hDriver = NULL;
 			CameraBrakeOffsetX = 0;
 			TurboAccum = 0;
 			if( pDriverMdl )
 				pDriverMdl->pev->effects |= EF_NODRAW;
-			SetThink( &CCar::Idle );
+			SetThink( &CCarLegacy::Idle );
 
 			// clear tires' sound
 		//	EMIT_SOUND( edict(), CHAN_ITEM, "common/null.wav", 1, 3.0 );
@@ -898,7 +898,7 @@ void CCar::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType,
 			SetNextThink( 0 );
 		}
 	}
-	else if( pPlayer->pCar == NULL || useType == USE_ON ) // player not in car, enter this car
+	else if( !pPlayer->m_hCarLegacy || useType == USE_ON ) // player not in car, enter this car
 	{
 		if( pPlayer->m_pHoldableItem )
 			return;
@@ -909,7 +909,7 @@ void CCar::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType,
 		if( pev->deadflag == DEAD_DEAD )
 			return;
 		
-		pPlayer->pCar = this;
+		pPlayer->m_hCarLegacy = this;
 		pPlayer->m_flFOV = CAR_FOV;
 		LastViewEnt = NULL;
 
@@ -953,7 +953,7 @@ void CCar::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType,
 			if( m_iszIdleSnd )
 				STOP_SOUND( edict(), CHAN_WEAPON, STRING( m_iszIdleSnd ) );
 
-			SetThink( &CCar::Drive );
+			SetThink( &CCarLegacy::Drive );
 			UTIL_FireTargets( pev->target, pPlayer, this, USE_TOGGLE, 0 );
 			time = gpGlobals->time;
 			DriverMdlSequence = 0;
@@ -1001,7 +1001,7 @@ void CCar::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType,
 //================================================================
 // sometimes car can stick to the floor and won't move...
 //================================================================
-void CCar::TryUnstick(void)
+void CCarLegacy::TryUnstick(void)
 {
 	Vector hackz = GetAbsOrigin();
 	hackz.z += 1.0f;
@@ -1065,7 +1065,7 @@ void CCar::TryUnstick(void)
 //==========================================
 // collect wheels, headlights, etc.
 //==========================================
-void CCar::Setup( void )
+void CCarLegacy::Setup( void )
 {
 	pChassis = UTIL_FindEntityByTargetname( NULL, STRING( chassis ) );
 	if( pChassis )
@@ -1292,11 +1292,11 @@ void CCar::Setup( void )
 	pWheel3->pev->fuser3 = 0;
 	pWheel4->pev->fuser3 = 0;
 
-	SetThink( &CCar::Idle );
+	SetThink( &CCarLegacy::Idle );
 	SetNextThink( RANDOM_FLOAT( 0.2f, 0.5f ) );
 }
 
-void CCar::GetCollision( const float AbsCarSpeed, const int Forward, Vector *Collision, Vector *SideCollision, float *ColDotProduct, Vector *ColPoint )
+void CCarLegacy::GetCollision( const float AbsCarSpeed, const int Forward, Vector *Collision, Vector *SideCollision, float *ColDotProduct, Vector *ColPoint )
 {
 	TraceResult trCol;
 
@@ -1509,7 +1509,7 @@ void CCar::GetCollision( const float AbsCarSpeed, const int Forward, Vector *Col
 	UTIL_MakeVectors( GetAbsAngles() );
 }
 
-void CCar::SetupTireSoundAtSurface( int wheelnum, float AbsCarSpeed, float *fChassisShake, float *surf_Mult )
+void CCarLegacy::SetupTireSoundAtSurface( int wheelnum, float AbsCarSpeed, float *fChassisShake, float *surf_Mult )
 {
 	TraceResult TexTr;
 	edict_t *pWorld = INDEXENT( 0 );
@@ -1688,11 +1688,11 @@ void CCar::SetupTireSoundAtSurface( int wheelnum, float AbsCarSpeed, float *fCha
 	}
 }
 
-void CCar::Drive( void )
+void CCarLegacy::Drive( void )
 {
 	if( !hDriver )
 	{
-		SetThink( &CCar::Idle );
+		SetThink( &CCarLegacy::Idle );
 		SetNextThink( 0 );
 		return;
 	}
@@ -2932,7 +2932,7 @@ void CCar::Drive( void )
 	SetNextThink( 0 );
 }
 
-void CCar::Wheels( int *FRW_InAir, int *FLW_InAir, int *RRW_InAir, int *RLW_InAir )
+void CCarLegacy::Wheels( int *FRW_InAir, int *FLW_InAir, int *RRW_InAir, int *RLW_InAir )
 {
 	TraceResult tr;
 
@@ -3007,7 +3007,7 @@ void CCar::Wheels( int *FRW_InAir, int *FLW_InAir, int *RRW_InAir, int *RLW_InAi
 //===============================================================================
 // camera view
 //===============================================================================
-void CCar::Camera(void)
+void CCarLegacy::Camera(void)
 {
 	if( !AllowCamera )
 		return;
@@ -3308,7 +3308,7 @@ void CCar::Camera(void)
 //===============================================================================
 // stripped down copy-paste of "Drive()"
 //===============================================================================
-void CCar::Idle( void )
+void CCarLegacy::Idle( void )
 {
 	pev->friction = 0.0f; // always set this, otherwise issues on different framerates
 
@@ -3540,7 +3540,7 @@ void CCar::Idle( void )
 	SetNextThink( thinktime );
 }
 
-void CCar::ClearEffects( void )
+void CCarLegacy::ClearEffects( void )
 {
 	DontThink();
 	
@@ -3592,7 +3592,7 @@ void CCar::ClearEffects( void )
 	pTankTower = NULL;
 }
 
-void CCar::OnRemove(void)
+void CCarLegacy::OnRemove(void)
 {
 	// if car is somehow deleted during drive, we need to remove the driver to prevent game crash
 	if( hDriver && hDriver->IsPlayer() )
@@ -3601,7 +3601,7 @@ void CCar::OnRemove(void)
 		DeactivateSelfdrive();
 }
 
-bool CCar::ExitCar( CBaseEntity *pPlayer )
+bool CCarLegacy::ExitCar( CBaseEntity *pPlayer )
 {
 	// set player position
 	TraceResult TrExit;
@@ -3711,7 +3711,7 @@ bool CCar::ExitCar( CBaseEntity *pPlayer )
 // SafeSpawnPosition: collect a vector at the back of the car
 // where you can exit for sure, if blocked
 //========================================================================
-void CCar::SafeSpawnPosition(void)
+void CCarLegacy::SafeSpawnPosition(void)
 {
 	if( gpGlobals->time < LastSafeSpawnCollectTime + 5 )
 		return;
@@ -3733,7 +3733,7 @@ void CCar::SafeSpawnPosition(void)
 	}
 }
 
-int CCar::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
+int CCarLegacy::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
 {
 	if( pev->deadflag == DEAD_DEAD )
 		return 0;
@@ -3754,7 +3754,7 @@ int CCar::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flD
 	return 0;
 }
 
-void CCar::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType )
+void CCarLegacy::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType )
 {
 	UTIL_Sparks( ptr->vecEndPos );
 	AddMultiDamage( pevAttacker, this, flDamage, bitsDamageType );
@@ -3772,7 +3772,7 @@ void CCar::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, T
 
 }
 
-void CCar::CarExplode( void )
+void CCarLegacy::CarExplode( void )
 {
 	pev->deadflag = DEAD_DEAD;
 
@@ -3923,7 +3923,7 @@ void CCarHurt::CarHurtTouch( CBaseEntity *pOther )
 
 	if( pOther->IsMonster() || (pOther->IsPlayer()) )
 	{
-		CCar *pCar = (CCar *)CBaseEntity::Instance( pev->owner );
+		CCarLegacy *pCar = (CCarLegacy *)CBaseEntity::Instance( pev->owner );
 
 		if( !pCar || !pCar->hDriver )
 			return; // this shouldn't happen
@@ -3968,7 +3968,7 @@ void CCarDoorHandle::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYP
 	if( !pev->owner )
 		return;
 	
-	CCar *pCar = (CCar *)CBaseEntity::Instance( pev->owner );
+	CCarLegacy *pCar = (CCarLegacy *)CBaseEntity::Instance( pev->owner );
 
 	if( !pCar || pCar->HasSpawnFlags( SF_CAR_ONLYTRIGGER ) )
 		return;
@@ -4053,7 +4053,7 @@ void CFuncCarSelfdrive::Spawn( void )
 
 void CFuncCarSelfdrive::FindCar( void )
 {
-	hCar = (CCar *)UTIL_FindEntityByTargetname( NULL, STRING( pev->target ) );
+	hCar = (CCarLegacy *)UTIL_FindEntityByTargetname( NULL, STRING( pev->target ) );
 
 	if( !hCar )
 	{
@@ -4084,7 +4084,7 @@ void CFuncCarSelfdrive::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_
 	if( IsLockedByMaster() )
 		return;
 
-	CCar *pCar = (CCar*)(CBaseEntity*)hCar;
+	CCarLegacy *pCar = (CCarLegacy *)(CBaseEntity*)hCar;
 
 	if( m_iState == STATE_OFF )
 	{
@@ -4157,7 +4157,7 @@ void CFuncCarSelfdrive::DriveThink( void )
 		return;
 	}
 
-	CCar *pCar = (CCar*)(CBaseEntity*)hCar;
+	CCarLegacy *pCar = (CCarLegacy *)(CBaseEntity*)hCar;
 
 	if( pCar->hDriver != this )
 	{

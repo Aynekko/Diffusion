@@ -64,7 +64,7 @@ void CHelicopter::KeyValue( KeyValueData *pkvd )
 		pkvd->fHandled = TRUE;
 	}
 	else
-		CCar::KeyValue( pkvd );
+		CCarLegacy::KeyValue( pkvd );
 }
 
 void CHelicopter::Precache( void )
@@ -194,7 +194,7 @@ void CHelicopter::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE u
 		}
 	}
 
-	if( pPlayer->pCar == this || useType == USE_OFF ) // player in this car, go out
+	if( pPlayer->m_hCarLegacy == this || useType == USE_OFF ) // player in this car, go out
 	{
 		if( !ExitCar( pPlayer ) )
 			return;
@@ -225,7 +225,7 @@ void CHelicopter::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE u
 			pev->owner = NULL;
 			UTIL_FireTargets( pev->target, pPlayer, this, USE_TOGGLE, 0 );
 			time = gpGlobals->time;
-			pPlayer->pCar = NULL;
+			pPlayer->m_hCarLegacy = NULL;
 			hDriver = NULL;
 			if( pDriverMdl )
 				pDriverMdl->pev->effects |= EF_NODRAW;
@@ -239,7 +239,7 @@ void CHelicopter::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE u
 			SetNextThink( 0 );
 		}
 	}
-	else if( pPlayer->pCar == NULL || useType == USE_ON ) // player not in car, enter this car
+	else if( !pPlayer->m_hCarLegacy || useType == USE_ON ) // player not in car, enter this car
 	{
 		if( pPlayer->m_pHoldableItem )
 			return;
@@ -250,7 +250,7 @@ void CHelicopter::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE u
 		if( pev->deadflag == DEAD_DEAD ) // exploded
 			return;
 
-		pPlayer->pCar = this;
+		pPlayer->m_hCarLegacy = this;
 		pPlayer->m_flFOV = CAR_FOV;
 		LastViewEnt = NULL;
 

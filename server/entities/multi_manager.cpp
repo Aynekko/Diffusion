@@ -396,7 +396,7 @@ public:
 
 	void FindCar( void );
 
-	CCar *pCar;
+	CCarLegacy *pCar;
 
 	DECLARE_DATADESC();
 };
@@ -445,7 +445,7 @@ void CFuncCarScript::Spawn( void )
 
 void CFuncCarScript::FindCar(void)
 {
-	pCar = (CCar*)UTIL_FindEntityByTargetname( NULL, STRING(pev->target) );
+	pCar = (CCarLegacy *)UTIL_FindEntityByTargetname( NULL, STRING(pev->target) );
 
 	if( !pCar )
 	{
