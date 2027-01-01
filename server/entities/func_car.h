@@ -116,6 +116,11 @@ public:
 	float m_flEngPitch; // engine sound pitch
 	float m_flTurboAccum;
 	bool m_bCanPlayTurboSound;
+	float m_flAddTurnWheelShake;
+	int m_iDriverMdlSequence;
+	float m_flDriverAnimTime;
+	float m_flTime;
+	float m_flDmgTime;
 
 	// surfaces grip/speed multipliers
 	float surf_DirtMult;
@@ -177,6 +182,11 @@ public:
 	int m_iGearStep; // maxspeed / 5
 	int m_iGear; // not saved
 	int m_iLastGear; // to track the gear change, for sound, or maybe some effects
+
+	// impacts
+	Vector m_vecImpactPoint;
+	float m_flImpact; // speed lost to hits since the last think
+	void VehicleImpact( const Vector &point, float speedChange ) { m_vecImpactPoint = point; m_flImpact += speedChange; }
 
 	// currently not used - heli and boats are legacy (func_car_legacy)
 	bool IsBoat, IsHeli;

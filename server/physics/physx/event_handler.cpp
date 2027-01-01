@@ -320,12 +320,33 @@ void EventHandler::onContact(const PxContactPairHeader &pairHeader, const PxCont
 		const PxContactPair &pair = pairs[i];
 
 		// ragdoll-vs-world impact fires once, on first contact (not while resting)
-		if (FBitSet(pair.events, PxPairFlag::eNOTIFY_TOUCH_FOUND)) {
+		if (FBitSet(pair.events, PxPairFlag::eNOTIFY_TOUCH_FOUND))
+		{
 			queueRagdollImpact(pairHeader, pair);
 			queueRagdollScrape(pairHeader, pair);
 		}
 
-		if (!FBitSet(pair.events, PxPairFlag::eNOTIFY_TOUCH_PERSISTS)) {
+		for( int side = 0; side < 2; side++ )
+		{
+			edict_t *e = (edict_t *)pairHeader.actors[side]->userData;
+			if( !e || !FClassnameIs( &e->v, "func_car_new" ) )
+				continue; // only moves on to the other side of this pair
+
+			PxRigidBody *body = pairHeader.actors[side]->is<PxRigidBody>();
+			PxContactPairPoint pts[8];
+			const PxU32 count = pair.extractContacts( pts, 8 );
+			if( !body || count == 0 )
+				continue;
+
+			PxVec3 total( 0.0f );
+			for( PxU32 p = 0; p < count; p++ )
+				total += pts[p].impulse;
+
+			CBaseEntity::Instance( e )->VehicleImpact( Vector( pts[0].position.x, pts[0].position.y, pts[0].position.z ), total.magnitude() / body->getMass() );
+		}
+
+		if (!FBitSet(pair.events, PxPairFlag::eNOTIFY_TOUCH_PERSISTS))
+		{
 			continue; // was "return", which silently dropped the remaining pairs of the batch
 		}
 

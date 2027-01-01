@@ -419,6 +419,7 @@ public:
 	virtual bool GetRenderTransform( matrix4x4 &out ) { return false; }
 	virtual float GetDensity( void ) const { return 0.0f; }
 	Vector GetScale( void ) const;
+	virtual void VehicleImpact( const Vector &point, float speedChange ) {}
 
 	void SetMoveDir( const Vector& v ) { pev->movedir = v; }
 	void SetBaseVelocity( const Vector& v ) { pev->basevelocity = v; }

@@ -3,6 +3,7 @@
 #include "cbase.h"
 #include "player.h"
 #include "studio.h"
+#include "game/game.h"
 
 #define STANCE_GAIN 6.0f // stance change (degrees) from resting to fully compressed or hanging
 #define MAX_WHEEL_LEAN 25.0f
@@ -268,8 +269,8 @@ void CCarNew::Spawn( void )
 	if( m_flWheelScale <= 0 ) m_flWheelScale = 1;
 	if( m_flWheelWidth <= 0 ) m_flWheelWidth = 10;
 	if( m_flTravel <= 0 ) m_flTravel = 8;
-	if( m_flMaxSpeed <= 0 ) m_flMaxSpeed = 1000;
-	if( m_flMaxSpeedBackwards <= 0 ) m_flMaxSpeedBackwards = 300;
+	if( m_flMaxSpeed <= 0 ) m_flMaxSpeed = 120; // km/h
+	if( m_flMaxSpeedBackwards <= 0 ) m_flMaxSpeedBackwards = 30; // km/h
 	if( m_flAccelRate <= 0 ) m_flAccelRate = 350;
 	if( m_flBackAccelRate <= 0 ) m_flBackAccelRate = 100;
 	if( m_flBrakeRate <= 0 ) m_flBrakeRate = 250;
@@ -309,15 +310,9 @@ void CCarNew::Spawn( void )
 	UTIL_SetSize( pev, Vector( -r, -r, mins.z ), Vector( r, r, maxs.z ));
 	UTIL_SetOrigin( this, GetLocalOrigin( ));
 
-	// one convex hull around the whole model
-	m_pUserData = WorldPhysic->CreateBodyFromEntity( this );
-	if( !m_pUserData )
-	{
-		ALERT( at_error, "func_car_new: couldn't create the physics body\n" );
-		UTIL_Remove( this );
-		return;
-	}
-
+	// convert km/h to units, they are just for mapper's convenicence
+	m_flMaxSpeed *= 15.0f;
+	m_flMaxSpeedBackwards *= 15.0f;
 	m_iGearStep = m_flMaxSpeed / m_iMaxGears;
 
 	SetThink( &CCarNew::Setup );
@@ -492,6 +487,16 @@ void CCarNew::Setup( void )
 		}
 	}
 
+	// do this step last, because the car can already rotate before parenting stuff to it
+	// one convex hull around the whole model
+	m_pUserData = WorldPhysic->CreateBodyFromEntity( this );
+	if( !m_pUserData )
+	{
+		ALERT( at_error, "func_car_new: couldn't create the physics body\n" );
+		UTIL_Remove( this );
+		return;
+	}
+
 	m_bReady = true;
 	SetThink( &CCarNew::CarThink );
 	SetNextThink( 0 );
@@ -528,10 +533,10 @@ void CCarNew::PhysicsStep( float flStep )
 	const Vector up = m.GetUp();
 	const Vector fwd = m.GetForward();
 
+	const float gravity = g_psv_gravity->value;
 	const float share = WorldPhysic->GetMass( this ) * 0.25f; // mass carried by one wheel
-	const float stiffness = share * CVAR_GET_FLOAT( "sv_gravity" ) / m_flTravel; // rests at the attachments
+	const float stiffness = share * gravity / m_flTravel; // rests at the attachments
 	const float damping = 1.4f * sqrt( stiffness * share );
-	const float gravity = CVAR_GET_FLOAT( "sv_gravity" );
 	const float surface = m_flSurfaceMult > 0 ? m_flSurfaceMult : 1.0f;
 	// the whole engine goes to the wheels that touch something, not a quarter to each
 	const float drivenShare = share * 4.0f / Q_max( 1, m_iWheelsOnGround );
@@ -640,6 +645,8 @@ void CCarNew::PhysicsStep( float flStep )
 void CCarNew::CarThink( void )
 {
 	SetNextThink( 0 );
+
+	pev->sequence = 0; // keep the sequence for now
 
 	if( !GetRenderTransform( m_matCar ))
 		WorldPhysic->GetTransform( this, m_matCar );
@@ -759,7 +766,7 @@ void CCarNew::CarThink( void )
 		float smoke_vel = -35.0f;
 		if( !bGoingForward )
 			smoke_vel = 35.0f;
-		const Vector v_smoke_vel = pev->velocity + gpGlobals->v_forward * smoke_vel;
+		const Vector v_smoke_vel = GetAbsVelocity() + gpGlobals->v_forward * smoke_vel;
 		for( int i = 0; i < 2; i++ )
 		{
 			if( m_hExhaust[i] )
@@ -963,8 +970,18 @@ void CCarNew::CarThink( void )
 			}
 		}
 
-	//	if( Upshifting && bForward() ) // shake body only when upshifting and gas pressed
-	//		AccelAddX_ShiftAdd = 1.25f;
+		// shake body only when upshifting and gas pressed
+		if( Upshifting && bForward() && m_iWheelsOnGround == 4 )
+		{
+			const Vector up = m_matCar.GetUp();
+			const Vector arm = m_matCar.GetForward() * 64.0f;
+			const Vector center = m_matCar.VectorTransform( m_vecWheelCenter );
+			const float kick = WorldPhysic->GetMass( this ) * 15.0f; // strength
+
+			// equal and opposite forces, so the car only pitches and isn't lifted
+			WorldPhysic->AddImpulse( this, up * kick, center + arm, 1.0f );
+			WorldPhysic->AddImpulse( this, up * -kick, center - arm, 1.0f );
+		}
 	}
 
 	if( AbsCarSpeed < 15.0f && bBack() && bForward() ) // heating up the tires
@@ -1034,27 +1051,27 @@ void CCarNew::CarThink( void )
 		}
 	}
 
-	// add "sound shake" on some surfaces
-	const float SndShake = m_flChassisShake * /*SuspHardness*/ AbsCarSpeed * 0.0001f;
-	m_flEngPitch += RANDOM_FLOAT( -SndShake, SndShake );
-	m_flEngPitch = bound( 80, m_flEngPitch, 250 );
-
-	int EngFlags = SND_CHANGE_PITCH;
-	float EngVol = 1.0f;
-
-	if( HasSpawnFlags( SF_CAR_ELECTRIC ) )
+	if( m_iszEngineSnd )
 	{
-		EngFlags |= SND_CHANGE_VOL;
-		EngVol = AbsCarSpeed / m_flMaxSpeed;
-	}
+		// add "sound shake" on some surfaces
+		const float SndShake = m_flChassisShake * /*SuspHardness*/ AbsCarSpeed * 0.0001f;
+		m_flEngPitch += RANDOM_FLOAT( -SndShake, SndShake );
+		m_flEngPitch = bound( 80, m_flEngPitch, 250 );
 
-	if( m_hDriver )
-	{
-		if( m_iszEngineSnd )
+		int EngFlags = SND_CHANGE_PITCH;
+		float EngVol = 1.0f;
+
+		if( HasSpawnFlags( SF_CAR_ELECTRIC ) )
+		{
+			EngFlags |= SND_CHANGE_VOL;
+			EngVol = AbsCarSpeed / m_flMaxSpeed;
+		}
+
+		if( m_hDriver )
 			EMIT_SOUND_DYN( edict(), CHAN_WEAPON, STRING( m_iszEngineSnd ), EngVol, ATTN_NORM, EngFlags, (int)(m_bBroken ? m_flEngPitch * 0.65f : m_flEngPitch) );
+		else if( !HasSpawnFlags( SF_CAR_STARTSILENT ) )
+			EMIT_SOUND_DYN( edict(), CHAN_WEAPON, STRING( m_iszIdleSnd ), 1.0f, ATTN_NORM, SND_CHANGE_PITCH, PITCH_NORM );
 	}
-	else if( m_iszIdleSnd && !HasSpawnFlags( SF_CAR_STARTSILENT ))
-		EMIT_SOUND_DYN( edict(), CHAN_WEAPON, STRING( m_iszIdleSnd ), 1.0f, ATTN_NORM, SND_CHANGE_PITCH, PITCH_NORM );
 
 	// add gear whine
 	if( m_hDriver && HasSpawnFlags( SF_CAR_GEARWHINE ) )
@@ -1081,7 +1098,95 @@ void CCarNew::CarThink( void )
 
 	// add turnwheel wobbling :)
 	const float NewTurnWheelShake = RANDOM_FLOAT( -m_flChassisShake, m_flChassisShake ) * AbsCarSpeed * 0.01f;
-	//AddTurnWheelShake = UTIL_Approach( NewTurnWheelShake, AddTurnWheelShake, 50 * gpGlobals->frametime );
+	m_flAddTurnWheelShake = UTIL_Approach( NewTurnWheelShake, m_flAddTurnWheelShake, 50 * gpGlobals->frametime );
+	// turn the wheel
+	CBaseAnimating *ChassisMdl = (CBaseAnimating *)(CBaseEntity *)this;
+	ChassisMdl->SetBlending( 0, (-m_flSteer * 2.0f) + m_flAddTurnWheelShake );
+
+	//----------------------------
+	// timed effects
+	//----------------------------
+
+	bool bTookDamage = false;
+	float fDriverDamage = 0.0f;
+
+	// do timing stuff each 0.5 seconds
+	if( m_flImpact > 0.0f && (gpGlobals->time > m_flTime) )
+	{
+		if( m_hDriver && m_flImpact > 300.0f )
+		{
+			bTookDamage = true;
+			fDriverDamage = m_flImpact * 0.025f;
+		}
+
+		if( m_flImpact > 100.0f )
+		{
+			// apply collision effects
+			UTIL_Sparks( m_vecImpactPoint );
+
+			switch( RANDOM_LONG( 0, 3 ) )
+			{
+			case 0: EMIT_SOUND( edict(), CHAN_STATIC, "func_car/car_impact1.wav", 1, ATTN_NORM ); break;
+			case 1: EMIT_SOUND( edict(), CHAN_STATIC, "func_car/car_impact2.wav", 1, ATTN_NORM ); break;
+			case 2: EMIT_SOUND( edict(), CHAN_STATIC, "func_car/car_impact3.wav", 1, ATTN_NORM ); break;
+			case 3: EMIT_SOUND( edict(), CHAN_STATIC, "func_car/car_impact4.wav", 1, ATTN_NORM ); break;
+			}
+		}
+
+		m_flTime = gpGlobals->time + 0.5f;
+	}
+
+	//----------------------------
+	// driver model
+	//----------------------------
+	if( m_hDriverMdl )
+	{
+		int f = 1;
+		if( m_flCarSpeed < -10.0f ) f = -1; // ¯\_(ツ)_/¯
+		CBaseAnimating *DriverMdl = (CBaseAnimating *)(CBaseEntity *)m_hDriverMdl;
+		DriverMdl->SetBlending( 0, (f * -m_flSteer * 2.0f) + m_flAddTurnWheelShake );
+
+		bool SpecialAnim = false;
+
+		if( m_flCarSpeed >= 0 || m_bHeatingTires )
+			m_iDriverMdlSequence = DriverMdl->LookupSequence( "idle" );
+		else if( m_flCarSpeed < 25 && bBack() )
+			m_iDriverMdlSequence = DriverMdl->LookupSequence( "lookback" );
+
+		// special anims, reserve a second
+		if( m_flImpact > 100.0f )
+		{
+			SpecialAnim = true;
+
+			if( m_flCarSpeed > 0.0f )
+				m_iDriverMdlSequence = DriverMdl->LookupSequence( "damage_small" );
+			else if( m_flCarSpeed < 0.0f )
+				m_iDriverMdlSequence = DriverMdl->LookupSequence( "damage_small_back" );
+		}
+
+		if( bTookDamage )
+		{
+			m_iDriverMdlSequence = DriverMdl->LookupSequence( "damage" );
+			SpecialAnim = true;
+		}
+
+		if( DriverMdl->pev->sequence != m_iDriverMdlSequence && m_flDriverAnimTime < gpGlobals->time )
+		{
+			DriverMdl->pev->sequence = m_iDriverMdlSequence;
+			DriverMdl->pev->frame = 0;
+			DriverMdl->ResetSequenceInfo();
+			if( SpecialAnim )
+				m_flDriverAnimTime = gpGlobals->time + 0.5f;
+		}
+	}
+
+	m_flImpact = 0.0f;
+
+	if( m_hDriver && bTookDamage && fDriverDamage > 10.0f )
+	{
+		UTIL_ScreenShakeLocal( m_hDriver, GetAbsOrigin(), AbsCarSpeed * 0.01, 100, 1, 300, true );
+		TakeDamage( pev, pev, fDriverDamage, DMG_CRUSH ); // m_hDriver can become NULL after this, if player dies
+	}
 }
 
 void CCarNew::UpdateCamera( void )
@@ -1320,7 +1425,7 @@ void CCarNew::UpdateCamera( void )
 			CamOrg.y = m_vecCamera2LocalOrigin.y + m_flCameraMoving;
 
 			// add "soft seat" effect (usually secondary camera is an interior, but if it's any other (hood, wheel) I guess it's fine too)
-			if( m_flChassisShake > 0.0f && m_flAbsCarSpeed > 0.0f )
+			if( m_flChassisShake > 0.0f && m_flAbsCarSpeed > 25.0f )
 			{
 				if( !m_flSoftSeatUpdateTime )
 					m_flSoftSeatUpdateTime = gpGlobals->time;
@@ -1332,7 +1437,7 @@ void CCarNew::UpdateCamera( void )
 				{
 					m_flSoftSeatPosZ_prev = m_flSoftSeatPosZ_cur;
 					m_flSoftSeatPosZ_new = RANDOM_FLOAT( -m_flChassisShake, m_flChassisShake );
-					m_flSoftSeatUpdateTime = gpGlobals->time + (RANDOM_FLOAT( 0.1f, 0.2f ) - (0.00005f * m_flAbsCarSpeed));
+					m_flSoftSeatUpdateTime = gpGlobals->time + (RANDOM_FLOAT( 0.1f, 0.25f ) - (0.00005f * m_flAbsCarSpeed));
 				}
 
 				m_flSoftSeatPosZ_cur = lerp( m_flSoftSeatPosZ_cur, m_flSoftSeatPosZ_new, gpGlobals->frametime * m_flChassisShake );
@@ -1493,7 +1598,7 @@ void CCarNew::Exit( void )
 	};
 
 	// the hull trace ignores this car, so also ask PhysX, which doesn't
-	const Vector playerSize( 16, 16, 36 );
+	static const Vector playerSize( 16, 16, 36 );
 	Vector spot = g_vecZero;
 	bool found = false;
 

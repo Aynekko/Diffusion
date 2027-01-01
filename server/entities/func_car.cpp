@@ -2564,6 +2564,7 @@ void CCarLegacy::Drive( void )
 	bool TookDamage = false;
 	float DriverDamage = 0.0f;
 
+	// CarTouch isn't used. I can't remember why I added it
 	if( CarTouch )
 		CarSpeed *= 0.5;
 	
