@@ -38,6 +38,7 @@ public:
 	int TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType );
 	void OnRemove( void );
 	void PhysicsStep( float flStep ); // called before every PhysX substep
+	bool GetRenderTransform( matrix4x4 &out ); // pose between two physics steps
 	void SetupTireSoundAtSurface( int wheelnum, float AbsCarSpeed, float *fChassisShake, float *surf_Mult );
 
 	void Setup( void );
@@ -97,6 +98,10 @@ public:
 
 	// not saved
 	matrix4x4 m_matCar;
+	matrix4x4 m_matPrev;		// pose before the latest physics step
+	bool m_bHavePrev;
+	int m_iWheelsOnGround;
+	float m_flSurfaceMult;
 	float m_flThrottle;
 	bool m_bHandbrake;
 	float m_flWheelOffset[4];	// suspension position relative to the attachment

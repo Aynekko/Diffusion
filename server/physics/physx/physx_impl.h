@@ -210,6 +210,9 @@ public:
 	bool WheelCast( CBaseEntity *pIgnore, const Vector &center, const Vector &forward, const Vector &up, float radius, float width, float drop, float &distance, Vector &point, Vector &normal ) override;
 	physx::PxConvexMesh *WheelMesh( void );
 	physx::PxConvexMesh *m_pWheelMesh = nullptr;
+	physx::PxMaterial *m_pVehicleMaterial = nullptr;
+	bool SpotIsFree( const Vector &center, const Vector &halfExtents ) override;
+	void BlendTransform( CBaseEntity *pEntity, const matrix4x4 &previous, matrix4x4 &out ) override;
 
 private:
 	// misc routines

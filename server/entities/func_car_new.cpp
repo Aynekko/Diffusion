@@ -89,6 +89,7 @@ BEGIN_DATADESC( CCarNew )
 	DEFINE_FIELD( m_iGearStep, FIELD_INTEGER ),
 	DEFINE_FIELD( m_iLastGear, FIELD_INTEGER ),
 	DEFINE_FIELD( m_iMaxGears, FIELD_INTEGER ),
+	DEFINE_FIELD( m_flShiftingTime, FIELD_FLOAT ),
 	DEFINE_FIELD( m_bBroken, FIELD_BOOLEAN ),
 	DEFINE_FUNCTION( Setup ),
 	DEFINE_FUNCTION( CarThink ),
@@ -201,6 +202,7 @@ void CCarNew::KeyValue( KeyValueData *pkvd )
 	else if( FStrEq( key, "maxgears" ) ) pInt = &m_iMaxGears;
 	else if( FStrEq( key, "enginesnd" ) ) pString = &m_iszEngineSnd;
 	else if( FStrEq( key, "idlesnd" ) ) pString = &m_iszIdleSnd;
+	else if( FStrEq( key, "shiftingtime" ) ) pFloat = &m_flShiftingTime;
 
 	if( pString )
 	{
@@ -235,6 +237,7 @@ void CCarNew::Precache( void )
 	m_edLastViewEnt = NULL;
 	m_flCameraMoving = 0.0f;
 
+	PRECACHE_MODEL( "sprites/muzzleflash2.spr" ); // exhaust pops
 	PRECACHE_SOUND_FOLDER( "func_car" );
 	PRECACHE_SOUND_FOLDER( "func_car/tires" );
 
@@ -272,7 +275,7 @@ void CCarNew::Spawn( void )
 	if( m_flBrakeRate <= 0 ) m_flBrakeRate = 250;
 	if( m_flMaxSteer <= 0 ) m_flMaxSteer = 32;
 	if( m_flGrip <= 0 ) m_flGrip = 1.2f;
-	if( !m_flShiftingTime <= 0 ) m_flShiftingTime = 0.2f;
+	if( m_flShiftingTime <= 0 ) m_flShiftingTime = 0.2f;
 	if( !m_iMaxGears )
 		m_iMaxGears = 5;
 	else if( m_iMaxGears > 7 )
@@ -385,6 +388,7 @@ void CCarNew::Setup( void )
 		pWheel->pev->movetype = MOVETYPE_NOCLIP;
 		pWheel->pev->solid = SOLID_NOT;
 		pWheel->pev->scale = m_flWheelScale;
+		pWheel->pev->iuser2 = (front ? m_flFrontRadius : m_flRearRadius) + 5; // how far the tire sound code looks for the ground
 		pWheel->SetParent( this );
 		pWheel->SetLocalOrigin( m_vecWheelPos[i] );
 		m_hWheel[i] = pWheel;
@@ -493,6 +497,16 @@ void CCarNew::Setup( void )
 	SetNextThink( 0 );
 }
 
+bool CCarNew::GetRenderTransform( matrix4x4 &out )
+{
+	if( !m_bHavePrev )
+		return false;
+
+	// physics runs at 100 Hz, so the car must be drawn with blended position, between the last two physics steps
+	WorldPhysic->BlendTransform( this, m_matPrev, out );
+	return true;
+}
+
 // suspension and tires. Runs at the fixed physics rate, so it doesn't depend on FPS
 void CCarNew::PhysicsStep( float flStep )
 {
@@ -509,12 +523,19 @@ void CCarNew::PhysicsStep( float flStep )
 
 	matrix4x4 m;
 	WorldPhysic->GetTransform( this, m );
+	m_matPrev = m; // the pose before this step
+	m_bHavePrev = true;
 	const Vector up = m.GetUp();
 	const Vector fwd = m.GetForward();
 
 	const float share = WorldPhysic->GetMass( this ) * 0.25f; // mass carried by one wheel
 	const float stiffness = share * CVAR_GET_FLOAT( "sv_gravity" ) / m_flTravel; // rests at the attachments
 	const float damping = 1.4f * sqrt( stiffness * share );
+	const float gravity = CVAR_GET_FLOAT( "sv_gravity" );
+	const float surface = m_flSurfaceMult > 0 ? m_flSurfaceMult : 1.0f;
+	// the whole engine goes to the wheels that touch something, not a quarter to each
+	const float drivenShare = share * 4.0f / Q_max( 1, m_iWheelsOnGround );
+	int wheelsOnGround = 0;
 
 	for( int i = 0; i < 4; i++ )
 	{
@@ -558,14 +579,14 @@ void CCarNew::PhysicsStep( float flStep )
 		}
 
 		m_flWheelOffset[i] = bound( -m_flTravel, compression - m_flTravel, m_flTravel );
+		wheelsOnGround++;
 
 		Vector vel;
 		WorldPhysic->GetPointVelocity( this, contact, vel );
 
-		const float spring = stiffness * compression - damping * DotProduct( vel, up );
-		if( spring <= 0 )
-			continue;
-		WorldPhysic->AddImpulse( this, up * (spring * flStep), attach, 1.0f );
+		const float spring = Q_max( 0.0f, stiffness * compression - damping * DotProduct( vel, up ));
+		if( spring > 0 )
+			WorldPhysic->AddImpulse( this, up * (spring * flStep), attach, 1.0f );
 
 		// tire forces
 		wheelFwd = (wheelFwd - normal * DotProduct( wheelFwd, normal )).Normalize();
@@ -587,19 +608,21 @@ void CCarNew::PhysicsStep( float flStep )
 		}
 		else if( m_flThrottle > 0 )
 		{
+			// gravity * wheelFwd.z cancels the slope, so accel works uphill like on flat ground
 			if( speed < -10 ) drive = share * m_flBrakeRate * 2 * flStep; // brake
-			else if( speed < m_flMaxSpeed ) drive = share * m_flAccelRate * flStep;
+			else if( speed < m_flMaxSpeed * surface ) drive = drivenShare * Q_max( 0.0f, m_flAccelRate * surface + gravity * wheelFwd.z ) * flStep;
 		}
 		else if( m_flThrottle < 0 )
 		{
 			if( speed > 10 ) drive = -share * m_flBrakeRate * 2 * flStep;
-			else if( speed > -m_flMaxSpeedBackwards ) drive = -share * m_flBackAccelRate * 0.6f * flStep;
+			else if( speed > -m_flMaxSpeedBackwards * surface ) drive = drivenShare * Q_min( 0.0f, gravity * wheelFwd.z - m_flBackAccelRate * surface ) * flStep;
 		}
 		else
 			drive = -speed * share * Q_min( 1.0f, 0.4f * flStep ); // rolling resistance
 
 		// a tire can't push harder than friction allows
-		const float limit = m_flGrip * spring * flStep;
+		// a wheel that barely touches still gets some grip, or a car resting on its belly can't move
+		const float limit = m_flGrip * Q_max( spring, share * gravity * 0.5f ) * flStep;
 		const float total = sqrt( drive * drive + side * side );
 		if( total > limit )
 		{
@@ -610,13 +633,16 @@ void CCarNew::PhysicsStep( float flStep )
 		WorldPhysic->AddImpulse( this, wheelFwd * drive + wheelSide * side, contact, 1.0f );
 		m_flWheelSpin[i] = fmod( m_flWheelSpin[i] + speed * flStep / radius * (180.0f / M_PI), 360.0f );
 	}
+
+	m_iWheelsOnGround = wheelsOnGround;
 }
 
 void CCarNew::CarThink( void )
 {
 	SetNextThink( 0 );
 
-	WorldPhysic->GetTransform( this, m_matCar );
+	if( !GetRenderTransform( m_matCar ))
+		WorldPhysic->GetTransform( this, m_matCar );
 	UTIL_MakeVectors( GetAbsAngles() );
 
 	m_flCarSpeed = DotProduct( GetAbsVelocity(), m_matCar.GetForward() ); // negative when reversing
@@ -691,7 +717,7 @@ void CCarNew::CarThink( void )
 	float ChassisShake2 = 0.0f;
 	float ChassisShake3 = 0.0f;
 	float ChassisShake4 = 0.0f;
-	float surf_CurrentMult = 1.0f;
+	m_flSurfaceMult = 1.0f;
 	float surf_Mult1 = 1.0f;
 	float surf_Mult2 = 1.0f;
 	float surf_Mult3 = 1.0f;
@@ -713,7 +739,7 @@ void CCarNew::CarThink( void )
 	}
 
 	m_flChassisShake = (ChassisShake1 + ChassisShake2 + ChassisShake3 + ChassisShake4) * 0.25f;
-	surf_CurrentMult = (surf_Mult1 + surf_Mult2 + surf_Mult3 + surf_Mult4) * 0.25f;
+	m_flSurfaceMult = (surf_Mult1 + surf_Mult2 + surf_Mult3 + surf_Mult4) * 0.25f; // used by PhysicsStep
 
 	//----------------------------
 	// exhaust fx
@@ -756,7 +782,7 @@ void CCarNew::CarThink( void )
 					m_bHeatingTires
 					|| (bForward() && bGoingForward)
 					|| (bBack() && !bGoingForward)
-					|| (AbsCarSpeed == 0.0f && bUp() && (bForward() || bBack()))
+					|| (AbsCarSpeed < 5.0f && bUp() && (bForward() || bBack()))
 					)
 				)
 			{
@@ -853,15 +879,15 @@ void CCarNew::CarThink( void )
 	bool GearUpdate = false;
 	bool Upshifting = false;
 
-	if( m_flCarSpeed <= 0 || (m_flCarSpeed > 0 && !bBack() && !bUp() && bForward()) ) // do not mess with gears during braking, only shift when gas is pressed
+	if( m_flCarSpeed <= 5.0f || (m_flCarSpeed > 5.0f && !bBack() && !bUp() && bForward()) ) // do not mess with gears during braking, only shift when gas is pressed
 	{
 		if( !HasSpawnFlags( SF_CAR_ELECTRIC ) )
 		{
 			if( !m_bShifting )
 			{
-				if( m_flCarSpeed < 0 )
+				if( m_flCarSpeed < -5.0f )
 					m_iGear = 8; // R
-				else if( m_flCarSpeed > 0 )
+				else if( m_flCarSpeed > 5.0f )
 				{
 					m_iGear = 1 + (int)(AbsCarSpeed / m_iGearStep);
 					if( m_iGear > m_iMaxGears )
@@ -944,6 +970,7 @@ void CCarNew::CarThink( void )
 	if( AbsCarSpeed < 15.0f && bBack() && bForward() ) // heating up the tires
 	{
 		m_bHeatingTires = true;
+		m_flHeatingMult = UTIL_Approach( 7.0f, m_flHeatingMult, 2.5f * gpGlobals->frametime );
 		if( m_flEngPitch < 200 )
 			m_flEngPitch = UTIL_Approach( 200, m_flEngPitch, 45 * gpGlobals->frametime );
 		else
@@ -964,7 +991,7 @@ void CCarNew::CarThink( void )
 
 	if( !m_bHeatingTires )
 	{
-		if( AbsCarSpeed == 0.0f && bUp() )
+		if( AbsCarSpeed < 5.0f && bUp() )
 		{
 			// same stuff as heating tires, but we are just revving the engine
 			if( bForward() || bBack() )
@@ -977,9 +1004,9 @@ void CCarNew::CarThink( void )
 			else
 				m_flEngPitch -= 150 * gpGlobals->frametime;
 		}
-		else if( ((m_flCarSpeed < 0) || bBack() || bUp()) && !HasSpawnFlags( SF_CAR_ELECTRIC ) ) // going backwards or braking
+		else if( ((m_flCarSpeed < -5.0f) || bBack() || bUp()) && !HasSpawnFlags( SF_CAR_ELECTRIC ) ) // going backwards or braking
 		{
-			if( m_flCarSpeed < 0 )
+			if( m_flCarSpeed < -5.0f )
 			{
 				m_flEngPitch = 80 + 150 * (AbsCarSpeed / m_flMaxSpeedBackwards) + (5 * m_flHeatingMult);
 				// close to max speed?
@@ -1021,11 +1048,16 @@ void CCarNew::CarThink( void )
 		EngVol = AbsCarSpeed / m_flMaxSpeed;
 	}
 
-	if( m_iszEngineSnd )
-		EMIT_SOUND_DYN( edict(), CHAN_WEAPON, STRING( m_iszEngineSnd ), EngVol, ATTN_NORM, EngFlags, (int)(m_bBroken ? m_flEngPitch * 0.65f : m_flEngPitch) );
+	if( m_hDriver )
+	{
+		if( m_iszEngineSnd )
+			EMIT_SOUND_DYN( edict(), CHAN_WEAPON, STRING( m_iszEngineSnd ), EngVol, ATTN_NORM, EngFlags, (int)(m_bBroken ? m_flEngPitch * 0.65f : m_flEngPitch) );
+	}
+	else if( m_iszIdleSnd && !HasSpawnFlags( SF_CAR_STARTSILENT ))
+		EMIT_SOUND_DYN( edict(), CHAN_WEAPON, STRING( m_iszIdleSnd ), 1.0f, ATTN_NORM, SND_CHANGE_PITCH, PITCH_NORM );
 
 	// add gear whine
-	if( HasSpawnFlags( SF_CAR_GEARWHINE ) )
+	if( m_hDriver && HasSpawnFlags( SF_CAR_GEARWHINE ) )
 	{
 		float WhinePitch = 90 + (10 * AbsCarSpeed) / (m_flMaxSpeed * 0.35f) + m_iGear;
 		WhinePitch = bound( 90, WhinePitch, 120 );
@@ -1378,6 +1410,7 @@ void CCarNew::Enter( CBasePlayer *pPlayer )
 {
 	m_hDriver = pPlayer;
 	pPlayer->m_hCar = this;
+	pev->spawnflags &= ~SF_CAR_STARTSILENT; // idles from now on
 	pPlayer->m_flFOV = CAR_FOV;
 	m_vecLastPlayerAngles = m_hDriver->pev->v_angle;
 	m_edLastViewEnt = NULL;
@@ -1443,7 +1476,7 @@ void CCarNew::Exit( void )
 	// reset player's angles, look in the vehicle direction
 	if( !(pPlayer->pev->effects & EF_UPSIDEDOWN) )
 	{
-		pPlayer->SetAbsAngles( GetAbsAngles() );
+		pPlayer->SetAbsAngles( Vector( 0, GetAbsAngles().y, 0 )); // no pitch or roll for the player
 		pPlayer->pev->fixangle = TRUE;
 	}
 
@@ -1459,17 +1492,28 @@ void CCarNew::Exit( void )
 		center - gpGlobals->v_forward * length, center + gpGlobals->v_forward * length,
 	};
 
-	Vector spot = GetAbsOrigin() + Vector( 0, 0, maxs.z + 40 ); // the roof, if all else fails
-	for( int i = 0; i < 4; i++ )
+	// the hull trace ignores this car, so also ask PhysX, which doesn't
+	const Vector playerSize( 16, 16, 36 );
+	Vector spot = g_vecZero;
+	bool found = false;
+
+	for( int i = 0; i < 4 && !found; i++ )
 	{
 		TraceResult hull, line;
 		UTIL_TraceHull( spots[i], spots[i], dont_ignore_monsters, human_hull, edict(), &hull );
 		UTIL_TraceLine( center, spots[i], ignore_monsters, edict(), &line );
-		if( !hull.fStartSolid && !hull.fAllSolid && line.flFraction == 1.0f )
+		if( !hull.fStartSolid && !hull.fAllSolid && line.flFraction == 1.0f && WorldPhysic->SpotIsFree( spots[i], playerSize ))
 		{
 			spot = spots[i];
-			break;
+			found = true;
 		}
+	}
+
+	// otherwise above the car, going up until clear of it
+	for( int i = 0; i < 10 && !found; i++ )
+	{
+		spot = GetAbsOrigin() + Vector( 0, 0, maxs.z + 40 + i * 16 );
+		found = WorldPhysic->SpotIsFree( spot, playerSize );
 	}
 
 	m_hDriver = NULL;
@@ -1577,6 +1621,7 @@ void CCarNew::SetupTireSoundAtSurface( int wheelnum, float AbsCarSpeed, float *f
 	CBaseEntity *pWheelX = m_hWheel[wheelnum - 1];
 
 	*fChassisShake = 0.0f;
+	const bool rear = m_vecWheelPos[wheelnum - 1].x < m_vecWheelCenter.x;
 
 	// trace down from the wheel origin
 	Vector Tex_vecStart = pWheelX->GetAbsOrigin();
@@ -1652,13 +1697,13 @@ void CCarNew::SetupTireSoundAtSurface( int wheelnum, float AbsCarSpeed, float *f
 	float tirevolume = AbsCarSpeed * 0.001f * 0.5f;
 	int tirepitch = 60 + ((AbsCarSpeed - ((2 - wheelnum) * 1000.0f)) * 0.03f); // move the pitch slightly, using wheelnum :)
 
-	if( (m_bHeatingTires || m_flHeatingMult > 1.0f) && wheelnum > 2 )
+	if( (m_bHeatingTires || m_flHeatingMult > 1.0f) && rear )
 	{
 		tirepitch = 60 + 10 * m_flHeatingMult;
 		tirevolume = m_flHeatingMult * 0.05f;
 		soundtype = handbrakesoundtype;
 		*fChassisShake = 0.5f * m_flHeatingMult;
-		if( (pev->flags & FL_ONGROUND) && !Particle ) // assume all wheels on ground, and no particle was set, so it's asphalt...
+		if( m_iWheelsOnGround > 0 && !Particle ) // assume all wheels on ground, and no particle was set, so it's asphalt...
 		{
 			Particle = true;
 			Type = 0;
@@ -1668,7 +1713,7 @@ void CCarNew::SetupTireSoundAtSurface( int wheelnum, float AbsCarSpeed, float *f
 	{
 		tirepitch += 130 + (2 - wheelnum);
 		soundtype = handbrakesoundtype;
-		if( (pev->flags & FL_ONGROUND) && !Particle ) // assume all wheels on ground, and no particle was set, so it's asphalt...
+		if( m_iWheelsOnGround > 0 && !Particle ) // assume all wheels on ground, and no particle was set, so it's asphalt...
 		{
 			Particle = true;
 			Type = 0;
@@ -1704,7 +1749,7 @@ void CCarNew::SetupTireSoundAtSurface( int wheelnum, float AbsCarSpeed, float *f
 	else
 		pWheelX->pev->iuser3 = 0;
 
-	if( m_bHeatingTires && wheelnum > 2 )
+	if( m_bHeatingTires && rear )
 		pWheelX->pev->fuser1 = 100 * m_flHeatingMult;
 	else
 		pWheelX->pev->fuser1 = AbsCarSpeed;
@@ -1724,7 +1769,7 @@ void CCarNew::SetupTireSoundAtSurface( int wheelnum, float AbsCarSpeed, float *f
 
 			if( pev->waterlevel != 0 )
 				adddirt_speed = gpGlobals->frametime * 0.5f;
-			else if( m_bHeatingTires && wheelnum > 2 )
+			else if( m_bHeatingTires && rear )
 				adddirt_speed = gpGlobals->frametime * m_flHeatingMult * 0.05f;
 			else
 				adddirt_speed = 0.05f * gpGlobals->frametime * AbsCarSpeed * 0.001f;

@@ -33,6 +33,44 @@ namespace
 	};
 }
 
+// is there room for a box here? Sees vehicles and the world
+bool CPhysicPhysX::SpotIsFree( const Vector &center, const Vector &halfExtents )
+{
+	if( !m_pScene )
+		return true;
+
+	WheelRayFilter filter( NULL );
+	PxQueryFilterData data( PxQueryFlag::eSTATIC | PxQueryFlag::eDYNAMIC | PxQueryFlag::ePREFILTER | PxQueryFlag::eANY_HIT );
+	PxOverlapBuffer hit;
+
+	return !m_pScene->overlap( PxBoxGeometry( halfExtents.x, halfExtents.y, halfExtents.z ),
+		PxTransform( PxVec3( center.x, center.y, center.z )), hit, data, &filter );
+}
+
+// pose between "previous" and the actor's current one, by how far we are into the next step
+void CPhysicPhysX::BlendTransform( CBaseEntity *pEntity, const matrix4x4 &previous, matrix4x4 &out )
+{
+	PxActor *pActor = ActorFromEntity( pEntity );
+	PxRigidActor *pRigid = pActor ? pActor->is<PxRigidActor>() : NULL;
+	if( !pRigid )
+		return;
+
+	float mat[16];
+	matrix4x4( previous ).CopyToArray( mat );
+	PxTransform from = PxTransform( PxMat44( mat ) );
+	from.q.normalize();
+	PxTransform to = pRigid->getGlobalPose();
+
+	float t = bound( 0.0f, (float)(m_flAccumulator * 100.0), 1.0f ); // steps are 1/100 s
+	if( (to.p - from.p).magnitudeSquared() > 100.0f * 100.0f )
+		t = 1.0f; // it was teleported
+
+	const float sign = from.q.dot( to.q ) < 0.0f ? -1.0f : 1.0f;
+	PxTransform pose( from.p + (to.p - from.p) * t, (from.q * (1.0f - t) + to.q * (t * sign)).getNormalized( ));
+	PxMat44 poseMat( pose );
+	out = matrix4x4( const_cast<float *>( poseMat.front( )));
+}
+
 bool CPhysicPhysX::RayCast( CBaseEntity *pIgnore, const Vector &start, const Vector &end, float &fraction, Vector &normal )
 {
 	const Vector delta = end - start;
@@ -155,6 +193,23 @@ void CPhysicPhysX::SetCenterOfMass( CBaseEntity *pEntity, const Vector &localPos
 
 	// if something ends up inside the car, push it out gently instead of launching the car
 	pBody->setMaxDepenetrationVelocity( 200.0f );
+
+	// mark it as a vehicle (players don't push it) and let the body slide, so it can't hang on its belly
+	if( !m_pVehicleMaterial )
+	{
+		m_pVehicleMaterial = m_pPhysics->createMaterial( 0.1f, 0.1f, 0.1f );
+		m_pVehicleMaterial->setFrictionCombineMode( PxCombineMode::eMIN );
+	}
+
+	PxShape *shapes[8];
+	const PxU32 count = pBody->getShapes( shapes, 8 );
+	for( PxU32 i = 0; i < count; i++ )
+	{
+		PxFilterData filterData = shapes[i]->getSimulationFilterData();
+		filterData.word0 |= k_FilterVehicle;
+		shapes[i]->setSimulationFilterData( filterData );
+		shapes[i]->setMaterials( &m_pVehicleMaterial, 1 );
+	}
 }
 
 #endif // USE_PHYSICS_ENGINE

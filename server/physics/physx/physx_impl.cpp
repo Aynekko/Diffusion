@@ -212,6 +212,10 @@ void CPhysicPhysX::InitPhysic( void )
 				return PxFilterFlag::eSUPPRESS;
 			}
 
+			if( ((filterData0.word0 & k_FilterVehicle) && (filterData1.word0 & k_FilterCharacter)) ||
+				((filterData1.word0 & k_FilterVehicle) && (filterData0.word0 & k_FilterCharacter)) )
+				return PxFilterFlag::eSUPPRESS;
+
 			if( filterData0.word2 != 0 && filterData0.word2 == filterData1.word2 )
 			{
 				if( (filterData0.word3 & (1u << filterData1.word1)) || (filterData1.word3 & (1u << filterData0.word1)) )
@@ -3638,6 +3642,10 @@ bool CPhysicPhysX::UpdateEntityTransform( CBaseEntity *pEntity )
 	PxTransform pose = pDynamicActor->getGlobalPose();
 	PxMat44 poseMat( pose );
 	matrix4x4 m( const_cast<float *>(poseMat.front()) );
+
+	matrix4x4 smooth;
+	if( pEntity->GetRenderTransform( smooth ) )
+		m = smooth;
 
 	Vector angles = m.GetAngles();
 	Vector origin = m.GetOrigin();

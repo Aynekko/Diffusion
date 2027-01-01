@@ -24,6 +24,7 @@ enum PhysFilterGroup : physx::PxU32
 	k_FilterConveyor    = (1u << 0),	// conveyor surface
 	k_FilterRagdollPart = (1u << 1),	// ragdoll body part (debris)
 	k_FilterCharacter   = (1u << 2),	// living character hull
+	k_FilterVehicle = (1u << 3),
 };
 
 class CollisionFilterData

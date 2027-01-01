@@ -95,6 +95,8 @@ public:
 	virtual float GetMass( CBaseEntity * pEntity ) { return 0.0f; }
 	virtual void SetCenterOfMass( CBaseEntity * pEntity, const Vector & localPos ) {}
 	virtual bool WheelCast( CBaseEntity *pIgnore, const Vector &center, const Vector &forward, const Vector &up, float radius, float width, float drop, float &distance, Vector &point, Vector &normal ) { return false; }
+	virtual bool SpotIsFree( const Vector &center, const Vector &halfExtents ) { return true; }
+	virtual void BlendTransform( CBaseEntity *pEntity, const matrix4x4 &previous, matrix4x4 &out ) {}
 };
 
 extern void GameInitNullPhysics( void ); // shutdown simulation for some reasons
