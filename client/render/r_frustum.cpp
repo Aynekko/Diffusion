@@ -103,13 +103,23 @@ void CFrustum :: InitOrthogonal( const matrix4x4 &view, float xLeft, float xRigh
 
 void CFrustum :: InitBoxFrustum( const Vector &org, float radius )
 {
-	for( int i = 0; i < 6; i++ )
+	static const Vector orient[] =
 	{
-		// setup normal for each direction
-		Vector normal = g_vecZero;
-		normal[((i >> 1) + 1) % 3] = (i & 1) ? 1.0f : -1.0f;
-		SetPlane( i, normal, DotProduct( org, normal ) - radius );
-	}
+		Vector( 0, -1, 0 ),
+		Vector( 0,  1, 0 ),
+		Vector( 0, 0, -1 ),
+		Vector( 0, 0,  1 ),
+		Vector( -1, 0, 0 ),
+		Vector( 1, 0, 0 ),
+	};
+
+	// Preserve the original -Y, +Y, -Z, +Z, -X, +X plane order.
+	SetPlane( FRUSTUM_LEFT, orient[FRUSTUM_LEFT], -org.y - radius );
+	SetPlane( FRUSTUM_RIGHT, orient[FRUSTUM_RIGHT], org.y - radius );
+	SetPlane( FRUSTUM_BOTTOM, orient[FRUSTUM_BOTTOM], -org.z - radius );
+	SetPlane( FRUSTUM_TOP, orient[FRUSTUM_TOP], org.z - radius );
+	SetPlane( FRUSTUM_FAR, orient[FRUSTUM_FAR], -org.x - radius );
+	SetPlane( FRUSTUM_NEAR, orient[FRUSTUM_NEAR], org.x - radius );
 }
 
 void CFrustum :: InitProjectionFromMatrix( const matrix4x4 &projection )
