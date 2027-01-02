@@ -85,6 +85,10 @@ void CEnvModel::Spawn(void)
 	}
 
 	Precache();
+
+	// set movement type for interpolation
+	if( m_hParent )
+		pev->movetype = MOVETYPE_NOCLIP;
 	
 	SET_MODEL(edict(), STRING(pev->model));
 	

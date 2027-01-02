@@ -8,6 +8,7 @@
 
 #define STANCE_GAIN 6.0f // stance change (degrees) from resting to fully compressed or hanging
 #define MAX_WHEEL_LEAN 25.0f
+#define TURRET_PITCH_LIMIT 30.0f // degrees up and down, relative to the car
 
 void CCarNew::SetView( const edict_t *a, const edict_t *b )
 {
@@ -660,6 +661,7 @@ void CCarNew::CarThink( void )
 	if( !GetRenderTransform( m_matCar ))
 		WorldPhysic->GetTransform( this, m_matCar );
 	UTIL_MakeVectors( GetAbsAngles() );
+	const bool bUpsideDown = m_matCar.GetUp().z < -0.1f; // roof tilted more than 90 degrees from upright
 
 	m_flCarSpeed = DotProduct( GetAbsVelocity(), m_matCar.GetForward() ); // negative when reversing
 	m_flAbsCarSpeed = fabs( m_flCarSpeed );
@@ -1115,7 +1117,6 @@ void CCarNew::CarThink( void )
 	//----------------------------
 	// timed effects
 	//----------------------------
-
 	bool bTookDamage = false;
 	float fDriverDamage = 0.0f;
 
@@ -1198,47 +1199,53 @@ void CCarNew::CarThink( void )
 	//----------------------------
 	if( m_hDriver && m_hTankTower )
 	{
-		const bool bAimingView = (m_hDriver->pev->button & IN_ATTACK2);
-		// rotate tower
-		Vector TowerAngles = GetAbsAngles();
+		const bool bAimingView = !bUpsideDown && (m_hDriver->pev->button & IN_ATTACK2); // not allowed to aim when car is upside down
+		const Vector carFwd = m_matCar.GetForward();
+		const Vector carUp = m_matCar.GetUp();
+		const Vector carLeft = CrossProduct( carUp, carFwd );
+
+		// relative to the car. Zero is straight ahead
+		float pitch = 0.0f, yaw = 0.0f;
 
 		if( bAimingView || m_bCamUnlocked )
 		{
-			// turret moves almost freely because we use it as a camera
-			TowerAngles = m_hCamera->GetAbsAngles();
-			TowerAngles.x *= 0.35f; // let's not get carried away...
-			m_vecCamera2Rotation.x = 0.0f;
-			m_vecCamera2Rotation.y = 0.0f;
+			// express the view direction in the car's own axes, so the turret stays mounted when the car rolls
+			Vector dir;
+			g_engfuncs.pfnAngleVectors( m_vecFreeCamRotation, dir, NULL, NULL );
+			const float x = DotProduct( dir, carFwd );
+			const float y = DotProduct( dir, carLeft );
+			const float z = DotProduct( dir, carUp );
+			yaw = atan2( y, x ) * (180.0f / M_PI);
+			pitch = -atan2( z, sqrt( x * x + y * y )) * (180.0f / M_PI);
 		}
-		else
+		else if( m_bSecondaryCamera )
 		{
-			TowerAngles.y += m_flTankTowerRotationOffset;
-			TowerAngles.y += m_vecCamera2Rotation.y;
-			TowerAngles.x += m_vecCamera2Rotation.x;
+			// the camera is already relative to the car
+			pitch = m_vecCamera2LocalAngles.x + m_vecCamera2Rotation.x;
+			yaw = m_vecCamera2LocalAngles.y + m_vecCamera2Rotation.y;
 		}
 
-		if( bAimingView || m_bCamUnlocked )
-			m_hTankTower->SetAbsAngles( TowerAngles );
-		else
-			m_hTankTower->SetLocalAngles( TowerAngles );
+		pitch = bound( -TURRET_PITCH_LIMIT, AngleNormalize( pitch ), TURRET_PITCH_LIMIT );
+		m_hTankTower->SetLocalAngles( Vector( pitch, yaw, 0 ));
+
+		// while aiming, the view is the turret, so keep the free camera inside the turret's limit
+		if( bAimingView )
+		{
+			const float p = pitch * (M_PI / 180.0f);
+			const float y = yaw * (M_PI / 180.0f);
+			const Vector dir = carFwd * (cos( p ) * cos( y )) + carLeft * (cos( p ) * sin( y )) - carUp * sin( p );
+			m_vecFreeCamRotation.x = -asin( bound( -1.0f, dir.z, 1.0f )) * (180.0f / M_PI);
+			m_vecFreeCamRotation.y = atan2( dir.y, dir.x ) * (180.0f / M_PI);
+			m_vecCameraAngles = m_vecFreeCamRotation;
+		}
 
 		if( (m_hDriver->pev->button & IN_ATTACK) && (gpGlobals->time > m_flLastShootTime + 1) )
 		{
-			// use forward vector of the tower
+			// use forward vector of the turret
 			Vector TowerAbsAngles = m_hTankTower->GetAbsAngles();
 			UTIL_MakeVectors( TowerAbsAngles );
 			Vector RocketOrg = m_hTankTower->GetAbsOrigin() + gpGlobals->v_forward * 50;
 			Vector RocketAng = TowerAbsAngles;
-
-			if( !m_bCamUnlocked )
-				RocketAng = TowerAbsAngles; // just forward
-
-			if( !m_bCamUnlocked && !bAimingView )
-			{
-				RocketAng.z = 0;
-				if( !m_bSecondaryCamera )
-					RocketAng.x = 0;
-			}
 
 			RocketAng.x -= 5.0f; // aim higher
 			CBaseEntity *pRocket = CBaseEntity::Create( "apc_projectile", RocketOrg, RocketAng, m_hDriver->edict() );
@@ -1284,7 +1291,8 @@ void CCarNew::UpdateCamera( void )
 
 	//	const float ChassisAngleX = pChassis->GetAbsAngles().x;
 	const float ChassisAngleY = GetAbsAngles().y;
-	const bool bAimingView = (m_hTankTower && (m_hDriver->pev->button & IN_ATTACK2));
+	const bool bUpsideDown = m_matCar.GetUp().z < -0.1f; // roof tilted more than 90 degrees from upright
+	const bool bAimingView = !bUpsideDown && (m_hDriver->pev->button & IN_ATTACK2); // not allowed to aim when car is upside down
 
 	if( m_bMouseHasMoved )
 	{
@@ -1296,6 +1304,8 @@ void CCarNew::UpdateCamera( void )
 			m_flMouseTouchedOFF = 0.0f;
 			if( !m_bSecondaryCamera )
 			{
+				if( !m_bCamUnlocked && !bAimingView )
+					SyncPlayerPitch();
 				m_bCamUnlocked = true;
 			}
 		}
@@ -1421,6 +1431,7 @@ void CCarNew::UpdateCamera( void )
 					m_vecFreeCamRotation = m_hCamera2->GetAbsAngles();
 
 				SetView( m_hDriver->edict(), m_hTankTower->edict() );
+				SyncPlayerPitch();
 				m_edLastViewEnt = m_hTankTower->edict();
 			}
 		}
@@ -1429,13 +1440,7 @@ void CCarNew::UpdateCamera( void )
 			if( m_edLastViewEnt != m_hCamera->edict() )
 			{
 				if( m_hTankTower && m_edLastViewEnt == m_hTankTower->edict() )
-				{
-					// adjust main camera X angle, because the tower's X was scaled
-					Vector a = m_hDriver->GetAbsAngles();
-					a.x = m_hTankTower->GetAbsAngles().x;
-					m_hDriver->SetAbsAngles( a );
-					m_hDriver->pev->fixangle = TRUE;
-				}
+					SyncPlayerPitch(); // the turret's limit was narrower than the mouse's
 				SetView( m_hDriver->edict(), m_hCamera->edict() );
 				m_edLastViewEnt = m_hCamera->edict();
 			}
@@ -1443,15 +1448,30 @@ void CCarNew::UpdateCamera( void )
 
 		Vector CamOrg;
 
-		if( m_bMouseHasMoved )
+		if( m_flPitchSyncTime > 0.0f )
 		{
-			// get player's turn angle, see if it's changed
-			// check the direction of the camera movement
-			const float deltaYaw = UTIL_AngleDiff( m_hDriver->pev->v_angle.y, m_vecLastPlayerAngles.y );
-			const float deltaPitch = UTIL_AngleDiff( m_hDriver->pev->v_angle.x, m_vecLastPlayerAngles.x );
-			m_vecFreeCamRotation.x = AngleNormalize( m_vecFreeCamRotation.x + deltaPitch );
-			m_vecFreeCamRotation.y = AngleNormalize( m_vecFreeCamRotation.y + deltaYaw );
+			// wait until the client has the angles we sent, its mouse values are still the old ones
+			if( fabs( UTIL_AngleDiff( m_hDriver->pev->v_angle.x, m_vecFreeCamRotation.x )) < 5.0f || gpGlobals->time > m_flPitchSyncTime )
+				m_flPitchSyncTime = 0.0f;
 		}
+		else
+		{
+			if( m_bMouseHasMoved )
+			{
+				// get player's turn angle, see if it's changed
+				// check the direction of the camera movement
+				const float deltaYaw = UTIL_AngleDiff( m_hDriver->pev->v_angle.y, m_vecLastPlayerAngles.y );
+				const float deltaPitch = UTIL_AngleDiff( m_hDriver->pev->v_angle.x, m_vecLastPlayerAngles.x );
+				m_vecFreeCamRotation.y = AngleNormalize( m_vecFreeCamRotation.y + deltaYaw );
+				if( bAimingView )
+					m_vecFreeCamRotation.x += deltaPitch;
+			}
+
+			// free camera takes the mouse pitch as it is, so it can't drift out of range
+			if( !bAimingView )
+				m_vecFreeCamRotation.x = m_hDriver->pev->v_angle.x;
+		}
+		m_vecFreeCamRotation.x = bound( -89.0f, AngleNormalize( m_vecFreeCamRotation.x ), 89.0f );
 
 		// save it so third-person camera will respond properly when we let go of the mouse
 		m_vecCameraAngles = m_vecFreeCamRotation;
@@ -1479,10 +1499,10 @@ void CCarNew::UpdateCamera( void )
 				// when we switch FROM the aiming view to the secondary camera, the position must reflect the direction we were looking in
 				if( m_hTankTower && m_edLastViewEnt == m_hTankTower->edict() )
 				{
-					m_vecCamera2Rotation.x = m_hTankTower->GetAbsAngles().x;
-					// I don't know why this works.
-					const float delta = UTIL_AngleDiff( m_hTankTower->GetAbsAngles().y, GetAbsAngles().y );
-					m_vecCamera2Rotation.y = AngleNormalize( delta );
+					// both are relative to the car. The limits below then pick the nearest side
+					const Vector turret = m_hTankTower->GetLocalAngles();
+					m_vecCamera2Rotation.x = AngleNormalize( turret.x - m_vecCamera2LocalAngles.x );
+					m_vecCamera2Rotation.y = AngleNormalize( turret.y - m_vecCamera2LocalAngles.y );
 				}
 
 				SetView( m_hDriver->edict(), m_hCamera2->edict() );
@@ -1580,10 +1600,22 @@ void CCarNew::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useTy
 	}
 }
 
+void CCarNew::SyncPlayerPitch( void )
+{
+	// give the player's view the camera's pitch, so mouse up/down has its full range again
+	Vector angles = m_hDriver->pev->v_angle;
+	angles.x = bound( -89.0f, AngleNormalize( m_vecFreeCamRotation.x ), 89.0f );
+	angles.z = 0;
+	m_hDriver->SetAbsAngles( angles );
+	m_hDriver->pev->fixangle = TRUE;
+	m_flPitchSyncTime = gpGlobals->time + 0.5f;
+}
+
 void CCarNew::Enter( CBasePlayer *pPlayer )
 {
 	m_hDriver = pPlayer;
 	pPlayer->m_hCar = this;
+	m_flPitchSyncTime = 0.0f;
 	pev->spawnflags &= ~SF_CAR_STARTSILENT; // idles from now on
 	pPlayer->m_flFOV = CAR_FOV;
 	m_vecLastPlayerAngles = m_hDriver->pev->v_angle;
@@ -1716,7 +1748,7 @@ void CCarNew::Exit( void )
 
 	if( m_hTankTower )
 	{
-		m_hTankTower->SetLocalAngles( Vector( 0, m_flTankTowerRotationOffset, 0 ) );
+		m_hTankTower->SetLocalAngles( g_vecZero );
 	}
 
 	for( int i = 0; i < 2; i++ )

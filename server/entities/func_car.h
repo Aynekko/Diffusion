@@ -142,6 +142,8 @@ public:
 
 	// camera-related
 	void UpdateCamera( void );
+	void SyncPlayerPitch( void );
+	float m_flPitchSyncTime; // not saved
 	EHANDLE m_hCamera;
 	EHANDLE m_hCamera2; // optional
 	string_t m_iszCamera2;
