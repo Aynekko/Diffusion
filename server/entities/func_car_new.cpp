@@ -4,6 +4,7 @@
 #include "player.h"
 #include "studio.h"
 #include "game/game.h"
+#include "weapons/weapons.h"
 
 #define STANCE_GAIN 6.0f // stance change (degrees) from resting to fully compressed or hanging
 #define MAX_WHEEL_LEAN 25.0f
@@ -272,7 +273,7 @@ void CCarNew::Spawn( void )
 	if( m_flMaxSpeed <= 0 ) m_flMaxSpeed = 120; // km/h
 	if( m_flMaxSpeedBackwards <= 0 ) m_flMaxSpeedBackwards = 30; // km/h
 	if( m_flAccelRate <= 0 ) m_flAccelRate = 350;
-	if( m_flBackAccelRate <= 0 ) m_flBackAccelRate = 100;
+	if( m_flBackAccelRate <= 0 ) m_flBackAccelRate = 200;
 	if( m_flBrakeRate <= 0 ) m_flBrakeRate = 250;
 	if( m_flMaxSteer <= 0 ) m_flMaxSteer = 32;
 	if( m_flGrip <= 0 ) m_flGrip = 1.2f;
@@ -356,8 +357,8 @@ bool CCarNew::ReadWheelPositions( void )
 			AngleQuaternion( angle, q );
 			p = matrix3x4( pos, q ).VectorTransform( p );
 		}
-		m_vecWheelPos[i] = p;
-		m_vecWheelCenter += p * 0.25f;
+		m_vecWheelPos[i] = p * pev->scale;
+		m_vecWheelCenter += m_vecWheelPos[i] * 0.25f;
 	}
 	return true;
 }
@@ -446,14 +447,22 @@ void CCarNew::Setup( void )
 		{
 			m_hDriverMdl->pev->effects |= EF_NODRAW;
 			m_hDriverMdl->pev->movetype = MOVETYPE_NOCLIP;
+			if( !m_hDriverMdl->m_iParent )
+				m_hDriverMdl->SetParent( this );
 		}
 	}
 
 	m_hTankTower = NULL;
 	if( m_iszTankTower )
+	{
 		m_hTankTower = UTIL_FindEntityByTargetname( NULL, STRING( m_iszTankTower ) );
-	if( m_hTankTower )
-		m_hTankTower->pev->movetype = MOVETYPE_NOCLIP;
+		if( m_hTankTower )
+		{
+			m_hTankTower->pev->movetype = MOVETYPE_NOCLIP;
+			if( !m_hTankTower->m_iParent )
+				m_hTankTower->SetParent( this );
+		}
+	}
 
 	m_flExhaustNumPops = 0.0f;
 	m_hExhaust[0] = NULL;
@@ -1051,7 +1060,7 @@ void CCarNew::CarThink( void )
 		}
 	}
 
-	if( m_iszEngineSnd )
+	if( m_hDriver && m_iszEngineSnd )
 	{
 		// add "sound shake" on some surfaces
 		const float SndShake = m_flChassisShake * /*SuspHardness*/ AbsCarSpeed * 0.0001f;
@@ -1064,14 +1073,14 @@ void CCarNew::CarThink( void )
 		if( HasSpawnFlags( SF_CAR_ELECTRIC ) )
 		{
 			EngFlags |= SND_CHANGE_VOL;
-			EngVol = AbsCarSpeed / m_flMaxSpeed;
+			EngVol = bound( 0.0f, AbsCarSpeed / m_flMaxSpeed, 1.0f );
 		}
 
-		if( m_hDriver )
-			EMIT_SOUND_DYN( edict(), CHAN_WEAPON, STRING( m_iszEngineSnd ), EngVol, ATTN_NORM, EngFlags, (int)(m_bBroken ? m_flEngPitch * 0.65f : m_flEngPitch) );
-		else if( !HasSpawnFlags( SF_CAR_STARTSILENT ) )
-			EMIT_SOUND_DYN( edict(), CHAN_WEAPON, STRING( m_iszIdleSnd ), 1.0f, ATTN_NORM, SND_CHANGE_PITCH, PITCH_NORM );
+		EMIT_SOUND_DYN( edict(), CHAN_WEAPON, STRING( m_iszEngineSnd ), EngVol, ATTN_NORM, EngFlags, (int)(m_bBroken ? m_flEngPitch * 0.65f : m_flEngPitch) );
 	}
+
+	if( !m_hDriver && m_iszIdleSnd && !HasSpawnFlags( SF_CAR_STARTSILENT ) )
+		EMIT_SOUND_DYN( edict(), CHAN_WEAPON, STRING( m_iszIdleSnd ), 1.0f, ATTN_NORM, SND_CHANGE_PITCH, PITCH_NORM );
 
 	// add gear whine
 	if( m_hDriver && HasSpawnFlags( SF_CAR_GEARWHINE ) )
@@ -1111,7 +1120,7 @@ void CCarNew::CarThink( void )
 	float fDriverDamage = 0.0f;
 
 	// do timing stuff each 0.5 seconds
-	if( m_flImpact > 0.0f && (gpGlobals->time > m_flTime) )
+	if( m_flImpact > 100.0f && (gpGlobals->time > m_flTime) )
 	{
 		if( m_hDriver && m_flImpact > 300.0f )
 		{
@@ -1119,18 +1128,15 @@ void CCarNew::CarThink( void )
 			fDriverDamage = m_flImpact * 0.025f;
 		}
 
-		if( m_flImpact > 100.0f )
-		{
-			// apply collision effects
-			UTIL_Sparks( m_vecImpactPoint );
+		// apply collision effects
+		UTIL_Sparks( m_vecImpactPoint );
 
-			switch( RANDOM_LONG( 0, 3 ) )
-			{
-			case 0: EMIT_SOUND( edict(), CHAN_STATIC, "func_car/car_impact1.wav", 1, ATTN_NORM ); break;
-			case 1: EMIT_SOUND( edict(), CHAN_STATIC, "func_car/car_impact2.wav", 1, ATTN_NORM ); break;
-			case 2: EMIT_SOUND( edict(), CHAN_STATIC, "func_car/car_impact3.wav", 1, ATTN_NORM ); break;
-			case 3: EMIT_SOUND( edict(), CHAN_STATIC, "func_car/car_impact4.wav", 1, ATTN_NORM ); break;
-			}
+		switch( RANDOM_LONG( 0, 3 ) )
+		{
+		case 0: EMIT_SOUND( edict(), CHAN_STATIC, "func_car/car_impact1.wav", 1, ATTN_NORM ); break;
+		case 1: EMIT_SOUND( edict(), CHAN_STATIC, "func_car/car_impact2.wav", 1, ATTN_NORM ); break;
+		case 2: EMIT_SOUND( edict(), CHAN_STATIC, "func_car/car_impact3.wav", 1, ATTN_NORM ); break;
+		case 3: EMIT_SOUND( edict(), CHAN_STATIC, "func_car/car_impact4.wav", 1, ATTN_NORM ); break;
 		}
 
 		m_flTime = gpGlobals->time + 0.5f;
@@ -1148,25 +1154,24 @@ void CCarNew::CarThink( void )
 
 		bool SpecialAnim = false;
 
-		if( m_flCarSpeed >= 0 || m_bHeatingTires )
-			m_iDriverMdlSequence = DriverMdl->LookupSequence( "idle" );
+		if( m_flCarSpeed >= -5.0f || m_bHeatingTires )
+			m_iDriverMdlSequence = DRIVER_ANIM_IDLE;
 		else if( m_flCarSpeed < 25 && bBack() )
-			m_iDriverMdlSequence = DriverMdl->LookupSequence( "lookback" );
+			m_iDriverMdlSequence = DRIVER_ANIM_LOOKBACK;
 
-		// special anims, reserve a second
 		if( m_flImpact > 100.0f )
 		{
 			SpecialAnim = true;
 
 			if( m_flCarSpeed > 0.0f )
-				m_iDriverMdlSequence = DriverMdl->LookupSequence( "damage_small" );
+				m_iDriverMdlSequence = DRIVER_ANIM_DMGSMALL;
 			else if( m_flCarSpeed < 0.0f )
-				m_iDriverMdlSequence = DriverMdl->LookupSequence( "damage_small_back" );
+				m_iDriverMdlSequence = DRIVER_ANIM_DMGSMALLBACK;
 		}
 
 		if( bTookDamage )
 		{
-			m_iDriverMdlSequence = DriverMdl->LookupSequence( "damage" );
+			m_iDriverMdlSequence = DRIVER_ANIM_DMG;
 			SpecialAnim = true;
 		}
 
@@ -1175,17 +1180,81 @@ void CCarNew::CarThink( void )
 			DriverMdl->pev->sequence = m_iDriverMdlSequence;
 			DriverMdl->pev->frame = 0;
 			DriverMdl->ResetSequenceInfo();
-			if( SpecialAnim )
+			if( SpecialAnim ) // special anims, reserve some time to let it play
 				m_flDriverAnimTime = gpGlobals->time + 0.5f;
 		}
 	}
 
 	m_flImpact = 0.0f;
 
-	if( m_hDriver && bTookDamage && fDriverDamage > 10.0f )
+	if( m_hDriver && bTookDamage && fDriverDamage > 5.0f )
 	{
 		UTIL_ScreenShakeLocal( m_hDriver, GetAbsOrigin(), AbsCarSpeed * 0.01, 100, 1, 300, true );
 		TakeDamage( pev, pev, fDriverDamage, DMG_CRUSH ); // m_hDriver can become NULL after this, if player dies
+	}
+
+	//----------------------------
+	// shoot!
+	//----------------------------
+	if( m_hDriver && m_hTankTower )
+	{
+		const bool bAimingView = (m_hDriver->pev->button & IN_ATTACK2);
+		// rotate tower
+		Vector TowerAngles = GetAbsAngles();
+
+		if( bAimingView || m_bCamUnlocked )
+		{
+			// turret moves almost freely because we use it as a camera
+			TowerAngles = m_hCamera->GetAbsAngles();
+			TowerAngles.x *= 0.35f; // let's not get carried away...
+			m_vecCamera2Rotation.x = 0.0f;
+			m_vecCamera2Rotation.y = 0.0f;
+		}
+		else
+		{
+			TowerAngles.y += m_flTankTowerRotationOffset;
+			TowerAngles.y += m_vecCamera2Rotation.y;
+			TowerAngles.x += m_vecCamera2Rotation.x;
+		}
+
+		if( bAimingView || m_bCamUnlocked )
+			m_hTankTower->SetAbsAngles( TowerAngles );
+		else
+			m_hTankTower->SetLocalAngles( TowerAngles );
+
+		if( (m_hDriver->pev->button & IN_ATTACK) && (gpGlobals->time > m_flLastShootTime + 1) )
+		{
+			// use forward vector of the tower
+			Vector TowerAbsAngles = m_hTankTower->GetAbsAngles();
+			UTIL_MakeVectors( TowerAbsAngles );
+			Vector RocketOrg = m_hTankTower->GetAbsOrigin() + gpGlobals->v_forward * 50;
+			Vector RocketAng = TowerAbsAngles;
+
+			if( !m_bCamUnlocked )
+				RocketAng = TowerAbsAngles; // just forward
+
+			if( !m_bCamUnlocked && !bAimingView )
+			{
+				RocketAng.z = 0;
+				if( !m_bSecondaryCamera )
+					RocketAng.x = 0;
+			}
+
+			RocketAng.x -= 5.0f; // aim higher
+			CBaseEntity *pRocket = CBaseEntity::Create( "apc_projectile", RocketOrg, RocketAng, m_hDriver->edict() );
+
+			if( pRocket )
+			{
+				UTIL_MakeVectors( RocketAng );
+				pRocket->SetAbsVelocity( gpGlobals->v_forward * 3500 );
+				PlayClientSound( m_hTankTower, 248 );
+			}
+
+			m_flLastShootTime = gpGlobals->time;
+
+			// bring back the car vectors
+			UTIL_MakeVectors( GetAbsAngles() );
+		}
 	}
 }
 
@@ -1525,6 +1594,7 @@ void CCarNew::Enter( CBasePlayer *pPlayer )
 	m_vecNewCameraAngles = g_vecZero;
 	m_vecNewCameraAngles.y = m_vecCameraAngles.y;
 	m_flTurboAccum = 0.0f;
+	m_flTmpMainCameraHeightLerper = 0.0f;
 
 	for( int i = 0; i < 2; i++ )
 	{
@@ -1646,11 +1716,7 @@ void CCarNew::Exit( void )
 
 	if( m_hTankTower )
 	{
-		Vector TowerAngles = GetAbsAngles();
-
-		TowerAngles = GetLocalAngles();
-		TowerAngles.y += m_flTankTowerRotationOffset;
-		m_hTankTower->SetLocalAngles( TowerAngles );
+		m_hTankTower->SetLocalAngles( Vector( 0, m_flTankTowerRotationOffset, 0 ) );
 	}
 
 	for( int i = 0; i < 2; i++ )
@@ -1837,16 +1903,13 @@ void CCarNew::SetupTireSoundAtSurface( int wheelnum, float AbsCarSpeed, float *f
 		{
 			EMIT_SOUND_DYN( pWheelX->edict(), CHAN_ITEM, pTireSounds[soundtype], tirevolume, ATTN_NORM, SND_CHANGE_VOL | SND_CHANGE_PITCH, tirepitch );
 			pWheelX->pev->fuser3 = gpGlobals->time + RANDOM_FLOAT( 0.025f, 0.1f );
+			m_bTireSoundOn[wheelnum - 1] = true;
 		}
 	}
-	else
+	else if( m_bTireSoundOn[wheelnum - 1] )
 	{
 		EMIT_SOUND( pWheelX->edict(), CHAN_ITEM, "common/null.wav", 0, 0 ); // this works...
-
-		//	STOP_SOUND( pWheelX->edict(), CHAN_ITEM, pTireSounds[soundtype] );
-
-		//	EMIT_SOUND( pWheelX->edict(), CHAN_ITEM, "common/null.wav", 0.2, 3.0 );
-		//	STOP_SOUND( pWheelX->edict(), CHAN_ITEM, "common/null.wav" );
+		m_bTireSoundOn[wheelnum - 1] = false;
 	}
 
 	if( Particle && pev->waterlevel == 0 ) // TODO allow water particles

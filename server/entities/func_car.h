@@ -23,6 +23,15 @@
 #define CAR_CAMERA_MOUSE_WAIT_ON 0.15f // mouse must be moved for this amount of seconds to trigger free camera
 #define CAR_CAMERA_MOUSE_WAIT_OFF 1.25f // camera will go back to normal when mouse isn't moved for this amount of seconds
 
+enum
+{
+	DRIVER_ANIM_IDLE = 0,
+	DRIVER_ANIM_LOOKBACK,
+	DRIVER_ANIM_DMG,
+	DRIVER_ANIM_DMGSMALL,
+	DRIVER_ANIM_DMGSMALLBACK
+};
+
 //===============================================================================================================
 // PhysX-based car
 //===============================================================================================================
@@ -121,6 +130,8 @@ public:
 	float m_flDriverAnimTime;
 	float m_flTime;
 	float m_flDmgTime;
+	float m_flLastShootTime;
+	bool m_bTireSoundOn[4];
 
 	// surfaces grip/speed multipliers
 	float surf_DirtMult;
